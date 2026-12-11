@@ -184,10 +184,11 @@ gate from being served, since Cloudflare deploys every push.
 
 Open for the demo since it asks to be indexed
 ([0018](../decisions/0018-the-demo-asks-to-be-indexed-and-names-formancy-ai-health-as-its-address.md)):
-formancy.ai's sitemap listing https://formancy.ai/health/, a change in
-that repository, not made on 22 November 2026; and pages of Health's own,
-as Formancy Report has, which the record did not take and does not
-foreclose. A search engine reads the page in one language, English unless
+pages of Health's own, as Formancy Report has, which the record did not
+take and does not foreclose. formancy.ai's sitemap, open here when the
+record was taken, has listed https://formancy.ai/health/ since that
+repository's 0241, as read on 11 December 2026; nothing here checks that
+it still does. A search engine reads the page in one language, English unless
 its renderer asks for another, and one that runs no script reads only its
 title and its English description: the page's other languages have no
 address of their own.
