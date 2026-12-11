@@ -17,8 +17,8 @@ packages at work. Neither is sent now, and every other header is as it
 was; the page names https://formancy.ai/health/, its Worker's route, as
 its canonical address, held to the route by `scripts/demo.test.mjs`, and
 its description says in a sentence what it shows. formancy.ai's sitemap
-is to list it, a change in that repository; nothing here checks that a
-search engine indexes it.
+lists it, since that repository's 0241, as read on 11 December 2026;
+nothing here checks that a search engine indexes it.
 
 **The legal notice and the privacy review are answered, and are no longer drafts.** The operator
 has no commercial register entry or VAT number, and the privacy review says what was read from the

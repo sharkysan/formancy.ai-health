@@ -106,11 +106,12 @@ address, which `scripts/demo.test.mjs` and the demo's browser gate hold.
 The rest lives outside this repository, and nothing here can read or
 check it:
 
-- **formancy.ai's sitemap**, in that repository, is to list
-  https://formancy.ai/health/. Read on 22 November 2026, formancy.ai's
-  `robots.txt` allowed every path and named
-  `https://formancy.ai/sitemap.xml`, whose pages did not include
-  `/health/`.
+- **formancy.ai's sitemap**, in that repository, lists
+  https://formancy.ai/health/ (formancy.ai 0241). Read on 11 December
+  2026, formancy.ai's `robots.txt` allowed every path and named
+  `https://formancy.ai/sitemap.xml`, whose index names
+  `https://formancy.ai/sitemap-pages.xml`, which lists `/health/`; on
+  22 November 2026 it did not.
 - **Whether a search engine has read the page or indexed it**, which only
   the search engine's own tools for a site's owner show.
 - **A header Cloudflare's zone adds**, an `X-Robots-Tag` among them, which

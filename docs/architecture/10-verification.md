@@ -169,7 +169,7 @@ What it does not cover:
   exactness guard holds of the packages alone; that the built page holds
   no valid AHV number, which the identifiers guard holds of the files git
   would commit and not of a build; whether a search engine indexes the
-  page, and formancy.ai's sitemap, which is to list it, where
+  page, and whether formancy.ai's sitemap still lists it, where
   [`scripts/demo.test.mjs`](../../scripts/demo.test.mjs) and the browser
   gate hold only that the page and its headers ask for nothing and that
   it names its Worker's route as canonical

@@ -139,10 +139,10 @@ the headers `scripts/demo-headers.mjs` decides carry no `X-Robots-Tag`,
 the page no `robots` meta, and the page names https://formancy.ai/health/,
 the Worker's route and the one address it is served at, as its canonical
 one; `pnpm demo`'s address and the gate's are local, and the page does
-not name them. formancy.ai's `robots.txt` allowed every path when read on
-22 November 2026, and its sitemap, formancy.ai's file, is to list the
-address. Nothing here reads either, or whether a search engine indexes
-the page
+not name them. formancy.ai's `robots.txt` allowed every path, and its
+sitemap, formancy.ai's file, listed the address (formancy.ai 0241), when
+read on 11 December 2026. Nothing here reads either, or whether a search
+engine indexes the page
 ([REPO-METADATA](../../.github/REPO-METADATA.md#search-engines)).
 
 ## Where the gates run
