@@ -10,6 +10,16 @@ later.
 
 ## Unreleased
 
+**The corpus, and the guide's install line, move to Formancy Report
+0.3.0**, the release that draws PDF/A-2b (formancy.ai-report 0057), which
+H09 needs to attach a PDF/A-2b and prove it here. The referral letter,
+drawn plain as before, is the same 18,938 bytes Report 0.1.0 drew, so its
+register changed only in the releases it names, its layout did not move,
+and nothing a package writes changed. A reader of the guide installs
+Report 0.3.0's runtime and renderer, which bring `@formancy/spec` 0.12.0
+under `@formancy/report-spec` where 0.1.0 brought 0.5.0; the README's
+compatibility table follows health-corpus's manifest.
+
 **The demo at formancy.ai/health/ asks to be indexed** (0018). It said
 `noindex`, in an `X-Robots-Tag` on every file it served and in its page,
 so a search found the repository and never the one page that shows the

@@ -18,7 +18,7 @@
 // one call from a report to a document -- brings such an admission with the
 // decision that allows it. None does yet: health-document attaches a PDF's
 // bytes and depends on no renderer, and health-corpus, which renders the
-// corpus's PDFs with Report 0.1.0, is private and never walked (0008).
+// corpus's PDFs with Report 0.3.0, is private and never walked (0008).
 //
 // FHIRPath is refused today. `fhirpath`, the TypeScript engine, and
 // `@lhncbc/ucum-lhc`, which it depends on, declare "SEE LICENSE IN

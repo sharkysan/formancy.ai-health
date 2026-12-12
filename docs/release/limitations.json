@@ -407,7 +407,7 @@
         },
         {
           "area": "demo",
-          "says": "The demo's letter is the corpus's PDF, rendered by Formancy Report 0.1.0 when the page is built and refused unless it is the registered bytes, so it does not change with the answers, and a build on a machine that renders other bytes deploys nothing.",
+          "says": "The demo's letter is the corpus's PDF, rendered by Formancy Report 0.3.0 when the page is built and refused unless it is the registered bytes, so it does not change with the answers, and a build on a machine that renders other bytes deploys nothing.",
           "heldBy": "scripts/validator/letter.test.mjs"
         },
         {
@@ -492,7 +492,7 @@
         },
         {
           "area": "forms",
-          "says": "The packages read forms through `@formancy/spec` 0.6.0, and Formancy Report 0.1.0 depends on 0.5.0, so an application that installs Report 0.1.0 beside them holds both copies; Report hashes its own definitions with its copy and names none of its types, so nothing one copy makes reaches the other."
+          "says": "The packages read forms through `@formancy/spec` 0.6.0, and Formancy Report 0.3.0 depends on 0.12.0, so an application that installs Report 0.3.0 beside them holds both copies; Report hashes its own definitions with its copy and names none of its types, so nothing one copy makes reaches the other."
         }
       ]
     },
