@@ -61,13 +61,13 @@ const RULES = {
   'not-pdf':
     'its bytes do not begin with a PDF header, %PDF-1.0 to %PDF-1.7 or %PDF-2.0, and end with %%EOF on a line of its own, so nothing says they are a PDF; nothing here reads a PDF further',
   unproved:
-    'it declares a PDF profile that no gate here has proved its producer makes, and a declaration is never taken on trust: until one is proved, only a plain PDF is attached',
+    'it declares a PDF profile, or a producer of one, that no gate here has proved, and a declaration is never taken on trust: a PDF is attached as plain, or as the PDF/A a producer a gate here proved makes',
   absent: 'it is absent, and the resource needs it from the host: nothing here makes one up',
   dangling: 'it refers to a resource the Bundle does not hold, and a document holds every resource it refers to',
   unreferenced: 'the Composition does not refer to it, directly or through another entry, and a document holds only what its Composition refers to',
   'duplicate-entry': 'it names a Bundle entry by a fullUrl another entry has, and a document names each entry once',
   mismatch:
-    'it says of an attachment what the bytes the attachment carries or names do not have -- their size, their hash, or the media type their Binary says -- so a receiver would be told of one PDF and given another',
+    'it says of an attachment what the bytes the attachment carries or names do not have -- their size, their hash, the media type their Binary says, or the PDF/A part and conformance their own metadata declares -- so a receiver would be told of one PDF and given another',
   // What a country's guide asks of a host's input and the input does not
   // hold (0009). An identifier is a person's or an organisation's, so a
   // refusal of one says what is wrong with its form and never a digit.

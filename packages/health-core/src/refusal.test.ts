@@ -108,6 +108,22 @@ describe('a refusal', () => {
     expect(refusal.message).not.toContain('undefined')
   })
 
+  // A PDF/A is attached once a gate here has proved its producer (0019), so
+  // the words of `unproved` name the producer and stop saying only a plain
+  // PDF is attached, which a host would then read as no PDF/A ever being
+  // admitted; and `mismatch` names the PDF/A part and conformance a PDF's
+  // own metadata declares, the fault a host already branches on it for,
+  // since a PDF declared PDF/A-2b whose metadata says otherwise is one PDF
+  // told of and another given.
+  test('for a PDF/A, unproved names its producer and mismatch the PDF/A its bytes declare', () => {
+    expect(new Refusal('unproved', 'pdf.producer').message).toBe(
+      'pdf.producer: it declares a PDF profile, or a producer of one, that no gate here has proved, and a declaration is never taken on trust: a PDF is attached as plain, or as the PDF/A a producer a gate here proved makes',
+    )
+    expect(new Refusal('mismatch', 'pdf.bytes').message).toBe(
+      'pdf.bytes: it says of an attachment what the bytes the attachment carries or names do not have -- their size, their hash, the media type their Binary says, or the PDF/A part and conformance their own metadata declares -- so a receiver would be told of one PDF and given another',
+    )
+  })
+
   // A country's profiles refuse what its guide asks and a host's input does
   // not hold: an identifier not of its system's form, one whose check
   // digit its other digits do not give, a resource the document carries
