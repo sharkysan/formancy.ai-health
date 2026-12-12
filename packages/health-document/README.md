@@ -10,7 +10,9 @@ once, naming where and never a value. No framework, no Node, no network,
 and no dependency but health-core, whose readers of a host's context it
 reads the context with. Decision
 [0008](../../docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)
-says why each part is as it is, and what it costs.
+says why each part is as it is, and what it costs, and
+[0019](../../docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)
+why a PDF/A-2b is attached from one producer alone.
 
 ```ts
 import { writeJson } from '@formancy/health-core'
@@ -56,15 +58,33 @@ attached -- and read back unchanged: the tests decode what was written and
 compare every byte, and health-corpus does the same with Node's base64 on
 the PDF Formancy Report renders.
 
-What the host says the PDF is, `profile`, is checked, never assumed:
+What the host says the PDF is, `profile`, and for a PDF/A who made it,
+`producer`, are checked, never assumed. A receiver archives a document as
+PDF/A because its sender said so:
 
 | Declared | Here |
 | --- | --- |
-| `PDF` | Attached, when its first line is a header ISO 32000 defines (`%PDF-1.0` to `%PDF-1.7`, `%PDF-2.0`) and its last `%%EOF` alone. Nothing else of it is read: no parser, and nothing said of whether it is well formed. |
-| `PDF/A-1a` to `PDF/A-4f` | Refused, as `unproved`: no gate here has proved that a producer makes PDF/A, and a receiver archives a document as PDF/A because its sender said so. veraPDF arrives with H09, on a Report release that writes it. |
+| `PDF` | Attached, when its first line is a header ISO 32000 defines (`%PDF-1.0` to `%PDF-1.7`, `%PDF-2.0`) and its last `%%EOF` alone. Nothing else of it is read: no parser, and nothing said of whether it is well formed. A `producer` is not read. |
+| `PDF/A-2b`, with `producer: '@formancy/report-render-pdf@0.3.0'` | Attached, when it is a PDF as above and its own XMP metadata identifies it as part 2, conformance B: every `<pdfaid:part>` reads exactly `2` and every `<pdfaid:conformance>` exactly `B`, one of each at least. veraPDF, in the validator gate, judges the letter that renderer draws with `pdfa: '2b'`, decoded from the Bundles this package wrote, and finds it PDF/A-2b. |
+| `PDF/A-2b`, without a producer | Refused, as `absent` at `pdf.producer`. |
+| `PDF/A-2b`, from any other producer -- Report's browser entry, another release, any other renderer | Refused, as `unproved` at `pdf.producer`, the bytes not read. The producer is compared exactly: an import specifier and that package's version. |
+| `PDF/A-2b`, the bytes not identifying themselves so | Refused, as `mismatch` at `pdf.bytes`, quoting nothing of them. A render made without `pdfa: '2b'` is the realistic case. |
+| Every other PDF/A level, `PDF/A-1a` to `PDF/A-4f` | Refused, as `unproved` at `pdf.profile`: no gate here proves a producer of it. |
 | Anything else, `PDF/UA-1` among them | Refused, as `unmapped`. |
 
-`PROVED_PDF_PROFILES` is the list of what is attached: `['PDF']`.
+`PROVED_PDF_PROFILES` is the list of what is attached, `['PDF', 'PDF/A-2b']`,
+and `PROVED_PDF_PRODUCERS` the producers proved for each PDF/A,
+`{ 'PDF/A-2b': ['@formancy/report-render-pdf@0.3.0'] }`: Formancy Report
+0.3.0's Node entry, the release the corpus renders with. A Health release
+that moves its corpus to another Report moves the list with it.
+
+The identification is read by a linear scan of the copy, with no regular
+expression and no decoding. It proves what the bytes say of themselves:
+not that the identification found is the one the catalog's `/Metadata`
+names, and not that the PDF conforms, which veraPDF shows of the corpus's
+letter alone, not of a template of yours. A forged identification passes,
+and the claim is the host's. Nothing writes a profile or a producer into a
+resource: the DocumentReference is the same for every profile.
 
 The context gives the DocumentReference's `status` (`current`,
 `superseded`, `entered-in-error`), `type` and `category` by one coding

@@ -82,11 +82,14 @@ a skipped page's value is left out; a hidden item's value is refused
 ## 6.3 A PDF becomes a document
 
 ```
-host ── toDocumentReference({ bytes, profile }, { status, type, subject, date, title, binary? })
+host ── toDocumentReference({ bytes, profile, producer? }, { status, type, subject, date, title, binary? })
    │
    ├─ the PDF and the context read for the members they name   one more ──▶ `unmapped`
-   ├─ profile: 'PDF' ── or a PDF/A level ──▶ `unproved`; any other name ──▶ `unmapped`
+   ├─ profile: 'PDF', or 'PDF/A-2b' ── another PDF/A level ──▶ `unproved`; any other name ──▶ `unmapped`
+   ├─ for PDF/A-2b, producer: one PROVED_PDF_PRODUCERS names   none ──▶ `absent`; another ──▶ `unproved`
    ├─ bytes: a Uint8Array, copied once; first line a PDF header, last line %%EOF
+   ├─ for PDF/A-2b, the copy says <pdfaid:part>2 and <pdfaid:conformance>B,
+   │  every one, one at least, read by a linear scan              else `mismatch`
    ├─ size and SHA-1 computed from the copy
    ▼
 DocumentReference: application/pdf, the bytes as base64 in the attachment,
@@ -111,6 +114,10 @@ headings, each escaped by xhtmlText
 
 Every refusal of both comes at once, at a path from `pdf` or `context`
 ([0008](../decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)).
+The DocumentReference is the same for every profile: nothing writes a
+profile or a producer into it, and the bytes are not read for an
+identification when the producer is refused
+([0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 Holding each attachment to its bytes reads and hashes them again; what that
 costs, measured, is in the record. The narrative, the claims and the
 refusal of a member no context names are [0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)'s.
@@ -172,11 +179,12 @@ node scripts/validator.mjs --java <java>
    │
    ├─ 1. the registers checked                       a wrong one ──▶ nothing runs
    ├─ 2. the Java: as new as the pin asks            older ──▶ nothing runs
-   ├─ 3. the JAR and every package fetched into .fhir-cache/,
+   ├─ 3. the JAR, veraPDF's JAR and every package fetched into .fhir-cache/,
    │     each refused unless its SHA-256 is the registered one;
    │     the validator's package cache holds those and no others
    ├─ 4. the corpus made: Questionnaires and responses of the synthetic forms,
-   │     documents of the referral letter Report renders, the CH ORF document of a
+   │     documents of the referral letter Report renders, plain and as PDF/A-2b,
+   │     each declared so, the CH ORF document of a
    │     synthetic referral, resources built by hand,
    │     and resources broken on purpose, then checked   a wrong one ──▶ the validator
    │     and each written by writeJson                               is not run
@@ -185,13 +193,23 @@ node scripts/validator.mjs --java <java>
    ├─ 6. judged: an error, or a warning warnings.json does not name, fails;
    │     a broken resource accepted, or refused for something else, fails;
    │     a package loaded and not registered, or registered and not loaded, fails
+   ├─ 7. veraPDF run once, every proxy a dead port, --flavour 2b --format json,
+   │     over each PDF decoded from a Bundle the corpus declares PDF/A-2b
+   │     and over the plain letter, the control
+   ├─ 8. judged: a declared PDF not the registered letter's bytes, judged as
+   │     another flavour, or failing a rule, fails; a control that complies,
+   │     a run that crashed, skipped a file or wrote no report, fails
    ▼
-test-results/validator.json, with the corpus, the outcomes and the console beside it
+test-results/validator.json, with a pdfa section, and the corpus, the outcomes,
+the console and veraPDF's report beside it
 ```
 
-[`scripts/validator.mjs`](../../scripts/validator.mjs) is the runner;
+[`scripts/validator.mjs`](../../scripts/validator.mjs) is the runner and
+[`scripts/validator/pdfa.mjs`](../../scripts/validator/pdfa.mjs) runs and
+judges veraPDF;
 [0005](../decisions/0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md)
-says why each step is there.
+and [0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)
+say why each step is there.
 
 ## 6.6 A release
 

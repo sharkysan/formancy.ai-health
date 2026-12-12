@@ -20,6 +20,50 @@ Report 0.3.0's runtime and renderer, which bring `@formancy/spec` 0.12.0
 under `@formancy/report-spec` where 0.1.0 brought 0.5.0; the README's
 compatibility table follows health-corpus's manifest.
 
+**health-document attaches a PDF/A-2b from Formancy Report 0.3.0, and the
+validator gate proves it with veraPDF**
+([0019](docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
+The Swiss EPD and the German ePA ask for an unstructured document as
+PDF/A, as the plan's section 14 reads them, and every PDF/A declaration was
+refused, since no gate here proved a producer; H10 and H13 waited for it.
+Now:
+
+- `Pdf` takes a `producer`, the import specifier the host rendered
+  through and its exact version, and `PROVED_PDF_PRODUCERS` names the
+  producers proved: `'@formancy/report-render-pdf@0.3.0'`, Report's Node
+  entry, for `PDF/A-2b`. `PROVED_PDF_PROFILES` is `['PDF', 'PDF/A-2b']`.
+- A PDF declared `PDF/A-2b` is attached when that producer is named and
+  the PDF's own XMP metadata says part 2, conformance B, read by a
+  linear scan of its bytes. Without a producer it is refused as `absent`
+  at `pdf.producer`; from another, Report's browser entry and other
+  releases included, as `unproved` there; a PDF that does not say so of
+  itself, such as a render made without `pdfa: '2b'`, as `mismatch` at
+  `pdf.bytes`. Every other PDF/A level is refused as `unproved`, as
+  before, and the words of `unproved` and `mismatch` say so. Nothing
+  writes a profile or a producer into a resource.
+- The validator gate runs veraPDF 1.30.3, registered by SHA-256 in
+  `docs/release/verapdf.json` with a floor of 1.30.2 for five advisories,
+  offline, with the PDF/A-2b flavour forced, on every PDF the corpus
+  declares PDF/A-2b, decoded from its Bundles, each the registered letter
+  and compliant, and on the plain letter, which must fail. Its licence,
+  GPL-3.0-or-later or MPL-2.0, which the dependency policy refuses, is
+  admitted for the gate alone. The release report fails a run that did not
+  judge them; G4 cites the gate and stays open in part.
+- health-corpus renders the letter plain and as PDF/A-2b, both registered
+  by their bytes in `docs/release/letter.json`, and the corpus holds the
+  PDF/A-2b in the attachment and in a Binary. A test fails when the
+  producers health-document admits are not health-corpus's Report.
+- The demo attaches the PDF/A-2b letter, and its case refused on purpose
+  is now a plain letter declared PDF/A-2b; the getting-started guide
+  renders its letter with `pdfa: '2b'` and declares it so, and on 0.1.0,
+  which has no `producer`, attaches it as `'PDF'`.
+
+What it costs: one Report release per Health release, so a host upgrades
+Report with Health; Report's Node entry and PDF/A-2b alone, so no PDF/A
+from a browser render and no PDF/A-1b; and veraPDF proves the corpus's
+letter, not a host's template, while the identification proves what the
+bytes say of themselves, not that they conform.
+
 **The demo at formancy.ai/health/ asks to be indexed** (0018). It said
 `noindex`, in an `X-Robots-Tag` on every file it served and in its page,
 so a search found the repository and never the one page that shows the

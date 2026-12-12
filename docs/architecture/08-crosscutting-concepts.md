@@ -138,6 +138,14 @@ even when an administrator wrote them
   nothing attached; a document's entries are written and read back, so the
   Bundle shares nothing with the host's objects
   ([0008](../decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)).
+- **A PDF/A says so itself, and is never parsed.** A PDF declared PDF/A-2b
+  is read for its XMP identification by a linear scan of the copy, one
+  pass for each element, with no regular expression that can backtrack
+  and no stream decoded, and a refusal quotes nothing of it; 10 MB of
+  openings that never close are refused in linear time, which a case
+  holds. It proves what the bytes say of themselves, not conformance,
+  which veraPDF shows of the corpus's letter in the gate alone
+  ([0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 - **What is checked is what is carried.** health-ch copies the host's
   answers once, by health-core's writer and reader, and checks the copy,
   so an object that reads one way and copies another -- a getter, a Proxy
@@ -212,6 +220,11 @@ which is what holds it, beside review of a global reached some other way.
 The gate's validator runs with no HTTP at all; a package it would have
 fetched stops it
 ([0005](../decisions/0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md)).
+veraPDF has no option that turns its network off, so the gate runs it with
+every HTTP and HTTPS proxy pointed at a dead port and the system's proxies
+ignored; its verdicts on the gate's files were the same without them,
+measured on 12 December 2026
+([0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 
 The demo's page sends what a visitor types nowhere ([0012](../decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md)). The policy it is
 served under allows it no connection and no form action, scripts,
@@ -248,9 +261,12 @@ script and a `/cdn-cgi/` script injected into its HTML as it is served
   states ([0005](../decisions/0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md)),
   and a licence the policy refuses is admitted only by a decision, for one
   entry at its exact version: 0009 admits CC-BY-4.0 for IHE's formatCode
-  package, which CH Core needs and the gate only downloads
+  package, which CH Core needs and the gate only downloads, and 0019
+  admits GPL-3.0-or-later or MPL-2.0 for veraPDF 1.30.3, which the gate
+  downloads and runs on the corpus and no package carries
   (`ADMITTED_LICENCES` in
-  [`registers.mjs`](../../scripts/validator/registers.mjs), [0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
+  [`registers.mjs`](../../scripts/validator/registers.mjs), [0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md),
+  [0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 - **HL7's marks.** FHIR names the standard and nothing of the product's;
   `NOTICE`, the README and every published package's README, the page npm
   shows of it, carry HL7's notice for use without permission, word for

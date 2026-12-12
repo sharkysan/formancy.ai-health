@@ -377,7 +377,8 @@ plain letter beside it does. What that proves is the corpus letter's: a
 template of yours, drawn by the same renderer, is judged by no gate here,
 and health-document's check reads what the bytes say of themselves, not
 whether they conform. A plain PDF is attached as `'PDF'`, with no
-producer.
+producer
+([0019](./decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 
 The Composition comes first, then your entries in your order, every
 reference resolved before anything is written: an entry the Composition
@@ -481,7 +482,8 @@ and what CH ORF asks of a document that this one does not write, is
   checked by its first and last lines, or as PDF/A-2b from a producer a
   gate here proved, whose own metadata says so; every other PDF/A is
   refused, and a PDF/A-2b of a template of yours is proved by no gate here
-  ([0008](./decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)).
+  ([0008](./decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md),
+  [0019](./decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 - **Decide anything clinical.** What a resource says is what your
   application handed over.
 

@@ -26,15 +26,15 @@ Taken by a script from the built demo and held to the text it shows, as every pi
 - **Exports a formancy form as a Questionnaire** in SDC 4.0.0, HL7's Structured Data Capture guide for forms: one item per field, translated into the languages the host asks for ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md)).
 - **Exports a submission as a QuestionnaireResponse** to that Questionnaire, each answer of its item's type ([0007](./docs/decisions/0007-a-formancy-submission-is-a-questionnaireresponse-of-the-same-mapping-refused-whole-where-an-answer-cannot-be-one.md)).
 - **Carries a PDF in a DocumentReference**, such as one Formancy Report rendered, by its own bytes, and assembles a document Bundle: the Composition first, then only what it refers to, every reference resolved ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)).
+- **Attaches a PDF/A-2b from Formancy Report 0.3.0**, declared so, when the host names Report's Node renderer as its producer and the PDF's own metadata says part 2, conformance B; veraPDF, in the validator gate, judges that renderer's letter as PDF/A-2b, decoded from the Bundles the packages wrote, and every other PDF/A declaration is refused ([0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 - **Writes a Swiss referral as a CH ORF 3.0.2 document**, HL7 Switzerland's Order & Referral by Form: the patient and author in the profiles of CH Core 6.0.0, Switzerland's base guide, the orders in CH ORF's, and the answers to the referral's form. A GLN, GS1's number for a practitioner or an organisation, and an AHV number, the Swiss social-insurance number, are refused when their form or check digit is wrong, where the HL7 FHIR validator only warns ([0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
 - **Refuses rather than leaves out**: what a profile cannot say refuses the whole export, with every refusal at once, each naming where and never quoting a value ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md) to [0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
 - **Keeps every digit**: a decimal travels as its text, so `70.50` stays `70.50`, never through a JavaScript number, and the same input gives the same bytes ([0004](./docs/decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)).
 - **Judged by the HL7 FHIR validator**, in a gate of its own: offline, against pinned guide packages, over what the packages write of a synthetic corpus ([0005](./docs/decisions/0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md), [the validator gate](#the-validator-gate)).
 - **A demo at https://formancy.ai/health/** fills a synthetic Swiss referral in your browser and shows what the packages make of it ([Try it](#try-it), [0012](./docs/decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md)).
 
-Planned and not here: PDF/A, and with it documents for Switzerland's
-electronic patient record, the CH EPR, once a gate here proves a producer
-of PDF/A; extraction from a QuestionnaireResponse; and the profiles of
+Planned and not here: documents for Switzerland's electronic patient
+record, the CH EPR, which carry a PDF/A; extraction from a QuestionnaireResponse; and the profiles of
 Germany and then, only when a customer pays for them, of the United
 Kingdom, Austria and Europe, in the order [the formats](#the-formats-it-targets)
 give. [Not in 0.1.0](#not-in-010) lists those, and what 0.1.0 refuses.
@@ -45,7 +45,10 @@ give. [Not in 0.1.0](#not-in-010) lists those, and what 0.1.0 refuses.
 > carries the signed SBOM and release report of the run that published
 > them. What 0.1.0 holds is in
 > [the changelog](./CHANGELOG.md#010--2026-10-19), and whom it is for
-> [below](#what-010-is).
+> [below](#what-010-is). Since 12 December 2026, `main`, which no release
+> holds yet, also attaches a PDF/A-2b that Formancy Report 0.3.0 rendered,
+> proved by veraPDF in the validator gate, as
+> [the changelog's Unreleased](./CHANGELOG.md#unreleased) says.
 
 **Start with [the getting-started guide](./docs/getting-started.md)**: from
 an empty npm project to a Questionnaire, its response, a document Bundle
@@ -93,7 +96,7 @@ and Formancy Health draws no Questionnaire
 
 <img src="./docs/images/readme/demo-on-purpose.webp" width="1440" alt="Five cases in a grid of three columns, the last cell empty, each saying what is broken and the refusal its package states: the form's spec version, a rule the mapping cannot say, the patient's AHV number, the practitioner's GLN and the plain letter declared PDF/A-2b.">
 
-*Fixed inputs, each broken in one way and run through the package that refuses it: a form in a spec version nothing here reads, a rule an SDC enableWhen cannot say, an AHV number and a GLN whose check digits are wrong, which the HL7 FHIR validator only warns of, and a plain letter declared PDF/A-2b, which its own metadata contradicts. Each refusal names where, never the value: “context.patient.ahvn13: its check digit is not the one its identifier system computes from its other digits” ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md), [0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md), [0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)).*
+*Fixed inputs, each broken in one way and run through the package that refuses it: a form in a spec version nothing here reads, a rule an SDC enableWhen cannot say, an AHV number and a GLN whose check digits are wrong, which the HL7 FHIR validator only warns of, and a plain letter declared PDF/A-2b, which its own metadata contradicts. Each refusal names where, never the value: “context.patient.ahvn13: its check digit is not the one its identifier system computes from its other digits” ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md), [0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md), [0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md), [0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).*
 
 <details>
 <summary>More: The Questionnaire read out</summary>
@@ -143,7 +146,7 @@ open one is still open, are in
 
 ### Not in 0.1.0
 
-- **PDF/A, and with it the CH EPR's MHD document.** No gate here proves a producer of PDF/A yet, so every PDF/A declaration is refused ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)).
+- **PDF/A, and with it the CH EPR's MHD document.** In 0.1.0 no gate proves a producer of PDF/A, so every PDF/A declaration is refused ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)). `main` attaches a PDF/A-2b from Formancy Report 0.3.0's Node renderer, which the validator gate proves ([0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)); the MHD document is still to come.
 - **Extraction**: no resource is extracted from a QuestionnaireResponse.
 - **Germany, the United Kingdom, Austria and Europe.** CH Core and CH ORF are the only national profiles; the [formats](#the-formats-it-targets) say which come next.
 - **File, signature, ranking, matrix and rich-text items**, which refuse the form, naming the field ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md)).
@@ -224,7 +227,7 @@ terminology guide.
 | --- | --- |
 | [`@formancy/health-core`](./packages/health-core/README.md) | The FHIR version every resource is written for, R4 4.0.1; FHIR R4's primitives, each held to its type; and a writer and a reader of FHIR JSON that keep every digit ([0004](./docs/decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)). |
 | [`@formancy/health-questionnaire`](./packages/health-questionnaire/README.md) | A formancy form, read through `@formancy/spec`, as an SDC 4.0.0 Questionnaire, and a submission of it as a QuestionnaireResponse, each refused whole where it cannot be one ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md), [0007](./docs/decisions/0007-a-formancy-submission-is-a-questionnaireresponse-of-the-same-mapping-refused-whole-where-an-answer-cannot-be-one.md)). |
-| [`@formancy/health-document`](./packages/health-document/README.md) | A PDF's bytes as a DocumentReference, in its attachment or in a Binary beside it, and a document Bundle of what its Composition refers to ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)). |
+| [`@formancy/health-document`](./packages/health-document/README.md) | A PDF's bytes as a DocumentReference, in its attachment or in a Binary beside it, and a document Bundle of what its Composition refers to ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)); on `main`, a PDF/A-2b from a producer the validator gate proves, when its own metadata says so ([0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)). |
 | [`@formancy/health-ch`](./packages/health-ch/README.md) | Switzerland: a CH ORF 3.0.2 document of a referral, its patient and author in CH Core 6.0.0's profiles, with a GLN and an AHV number held to their check digits ([0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)). |
 
 None of them has a framework, a Node API or a network call; each package's
@@ -315,6 +318,12 @@ registers, and it runs with no terminology server and no HTTP access. An
 error fails the gate, and so does a warning that
 `scripts/validator/warnings.json` does not name with its reason; a
 resource broken on purpose must be refused for exactly what it breaks.
+In the same run, veraPDF, fetched by the SHA-256
+[`docs/release/verapdf.json`](./docs/release/verapdf.json) registers and run
+with every proxy pointed at a dead port, judges as PDF/A-2b every PDF the
+corpus declares so, decoded from the Bundles the packages wrote, and the
+plain letter beside them, which must fail
+([0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 
 ```bash
 pnpm build                                      # the corpus is written by the package as built
@@ -328,12 +337,12 @@ What a pass shows, at the versions the table below names, with no error
 and no warning but the registered ones, is that the validator accepts:
 
 - the Questionnaires and responses health-questionnaire makes of the corpus's forms and submissions, against SDC;
-- the document Bundles health-document makes of the corpus's PDF, against FHIR R4;
+- the document Bundles health-document makes of the corpus's PDF, against FHIR R4, and the PDF/A-2b they carry, which veraPDF finds compliant;
 - the CH ORF documents health-ch makes of the corpus's referrals, against CH ORF and CH Core with CH Term.
 
 It does not show that a resource the corpus lacks would pass, nor what
 offline leaves unchecked -- a code from LOINC, SNOMED CT or UCUM, a language tag's
-registration, a media type -- nor the PDF itself:
+registration, a media type -- nor a plain PDF, nor a PDF/A-2b but the corpus's letter:
 [Verification](./docs/architecture/10-verification.md#103-what-a-conformance-claim-covers)
 lists what the claim does not cover.
 

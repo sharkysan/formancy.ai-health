@@ -21,6 +21,13 @@ to them.
   validator loads, by exact version, with packages.fhir.org's address for
   it, its SHA-256, its canonical and its licence as its package.json
   states them, and which registered packages declare it.
+- **[`verapdf.json`](verapdf.json)**: veraPDF, which the gate runs on every
+  PDF the corpus declares PDF/A-2b and on a plain control, one release's
+  command-line JAR from Maven Central, by its version, address, SHA-256,
+  size, the Java its classes need, its licence, which
+  [0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md) admits for this release
+  alone, and the oldest release the gate may run, with the advisories that
+  set it.
 
 Each file's `$comment` says what its fields mean. A download that is not
 the registered bytes is refused before anything runs it; a run that loads
@@ -64,10 +71,12 @@ against the downloads and the run, in the validator job.
 
 ### The letter's bytes
 
-**[`letter.json`](letter.json)** registers the referral letter's PDF,
-which health-corpus renders with Formancy Report, by its size and SHA-256,
-and the Report releases that rendered it. It is the PDF the corpus's
-document Bundles carry and the one the demo's build carries into its page,
+**[`letter.json`](letter.json)** registers the referral letter's two PDFs,
+which health-corpus renders with Formancy Report, plain and with
+`pdfa: '2b'`, each by its size and SHA-256, and the Report releases that
+rendered them. They are the PDFs the corpus's document Bundles carry --
+veraPDF judging the PDF/A-2b, and the plain one as a control that must
+fail -- and the ones the demo's build carries into its page,
 and each renders it on a machine of its own: the gate on GitHub's runner,
 the demo's build on Cloudflare's, both through Report's renderer and the
 zlib of that machine's Node. So both take it through
@@ -179,7 +188,11 @@ expects -- by its verdict or by the row's own counts -- reporting another
 validator or another JAR than [`validator.json`](validator.json) pins, run
 against another register than [`ig-packages.json`](ig-packages.json),
 loading anything else, or not recording an offline run, each as the gate
-measured it while it ran; the validator job's run of the registers
+measured it while it ran; its veraPDF run missing, of another release or
+JAR than [`verapdf.json`](verapdf.json) pins or without its dead proxies,
+leaving a resource the corpus declares PDF/A-2b with no PDF judged from
+it, judging one as another flavour or finding one not compliant, or
+finding the plain control compliant; the validator job's run of the registers
 failing; the demo's browser gate leaving no results in a browser
 `scripts/browsers.mjs` names, ending in an error, failing a check, not
 making a pass it planned or making one with no check in it, launching

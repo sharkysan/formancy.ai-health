@@ -97,7 +97,7 @@
       ]
     },
     "0005": {
-      "reviewed": "sha256:99197d84d02e5d32cf58d484daa1a6a6309d9185ae0edca03f6cda39f99ea68b",
+      "reviewed": "sha256:df54c750a5a332890b1535352e332eaf2c4d545ed382ed32272892609429c457",
       "limitations": [
         {
           "area": "conformance",
@@ -233,13 +233,8 @@
       ]
     },
     "0008": {
-      "reviewed": "sha256:f37133d43af77998d999be5f21e5584ebe4e99ef5177567dd9d08d4271d528f5",
+      "reviewed": "sha256:f7ef1c82bd3ebd2e88905931664d5d2df24a5b72e98fc9d8db3b60eab5c3f270",
       "limitations": [
-        {
-          "area": "documents",
-          "says": "Every PDF/A declaration is refused, so no CH EPR or ePA document can be made until a gate here proves a producer of PDF/A.",
-          "heldBy": "packages/health-document/src/pdf.test.ts"
-        },
         {
           "area": "documents",
           "says": "A plain PDF is told from an error page or a cut download by its first and last lines alone, so a PDF broken inside is attached, and one with a comment or whitespace after `%%EOF`, which PDF readers tolerate, is refused."
@@ -352,7 +347,7 @@
       "none": "It documents the architecture and holds the documents to the repository; it costs a contributor an edit per change, and nothing a release ships costs a user, an integrator or an operator anything because of it."
     },
     "0011": {
-      "reviewed": "sha256:ab3c31d517cd5c64da72ac4108f0a93906560aedb89dbb3716ce30dd4098e1e4",
+      "reviewed": "sha256:f5a6a560939dbf2e2375b09dcb7826899241d81815b04973bc0ea494e10fbf27",
       "limitations": [
         {
           "area": "release",
@@ -393,7 +388,7 @@
       ]
     },
     "0012": {
-      "reviewed": "sha256:7cc7e0941f01fdbe60a6c3e225c3e287324893febad8a03fa132f61bfbcfff18",
+      "reviewed": "sha256:aa4f753cd12d8ea047f8cf5e7394eab302f2e431258006ba185aef67835bc1c3",
       "limitations": [
         {
           "area": "demo",
@@ -539,6 +534,38 @@
         {
           "area": "demo",
           "says": "Nothing in this repository checks that a search engine indexes the demo, what it shows of it, or that formancy.ai's sitemap lists it, and what Cloudflare's zone adds to the demo's headers is read by hand after a deploy."
+        }
+      ]
+    },
+    "0019": {
+      "reviewed": "sha256:1f21d3496312cdbebf5b27ef833dc9a6516cf8b5310c46af2d6003e87c2fa7e0",
+      "limitations": [
+        {
+          "area": "documents",
+          "says": "A PDF/A is attached only as PDF/A-2b and only from Formancy Report 0.3.0's Node renderer, named by the host as its producer: a PDF/A-1b, which the German ePA may ask for, any other level, and a PDF/A-2b from Report's browser entry or any other producer are refused.",
+          "heldBy": "packages/health-document/src/pdf.test.ts"
+        },
+        {
+          "area": "documents",
+          "says": "Each Health release admits a PDF/A-2b from the one Report release its corpus renders with, so a host upgrades Report with Health, and a Report release it wants waits for a Health release that admits it.",
+          "heldBy": "scripts/validator/pdfa.test.mjs"
+        },
+        {
+          "area": "documents",
+          "says": "A PDF declared PDF/A-2b is held to what its own metadata says, part 2 and conformance B, read anywhere in its bytes, not to conforming: a forged identification passes, and the claim is the host's."
+        },
+        {
+          "area": "conformance",
+          "says": "veraPDF judges the corpus's letter as Report 0.3.0 draws it, decoded from the Bundles the packages wrote, and nothing more: a PDF/A-2b of a host's own template, its fonts, images and colours, is judged by no gate here."
+        },
+        {
+          "area": "conformance",
+          "says": "Running the validator gate also downloads veraPDF from Maven Central, whose licence the dependency policy refuses and admits for the gate alone, and runs it on the gate's Java, with every proxy pointed at a dead port.",
+          "heldBy": "scripts/validator/registers.test.mjs"
+        },
+        {
+          "area": "demo",
+          "says": "The demo's page carries the letter twice, as PDF/A-2b and plain for the case refused on purpose, and is the larger by it."
         }
       ]
     }
