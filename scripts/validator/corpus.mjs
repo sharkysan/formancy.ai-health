@@ -10,7 +10,7 @@
 // both sets from the package and holds the forms and submissions to them
 // -- and the document Bundles `@formancy/health-document`, as built, makes
 // of the referral letter `@formancy/health-corpus` renders with Formancy
-// Report 0.1.0 (0008): the PDF in the DocumentReference's attachment, the
+// Report 0.3.0 (0008): the PDF in the DocumentReference's attachment, the
 // PDF in a Binary beside it, and the PDF beside a QuestionnaireResponse of
 // the intake; the CH ORF document `@formancy/health-ch`, as built, makes of
 // a synthetic referral, against CH ORF 3.0.2 on CH Core 6.0.0 (0009,
@@ -277,7 +277,7 @@ export function documentResponse(toQuestionnaireResponse, names) {
 /**
  * The documents, accepted and broken: what `@formancy/health-document`
  * makes of `@formancy/health-corpus`'s referral letter, the PDF
- * `@formancy/report-render-pdf` 0.1.0 rendered, and that output with one
+ * `@formancy/report-render-pdf` 0.3.0 rendered, and that output with one
  * thing R4's document rules ask for taken out, or one thing the package
  * refuses put back (0008). A dangling reference and an entry the
  * Composition does not reach are refused by the package before it writes

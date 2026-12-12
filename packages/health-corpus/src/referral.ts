@@ -1,5 +1,5 @@
 /**
- * A referral letter, in Swiss German, as a Formancy Report 0.1.0
+ * A referral letter, in Swiss German, as a Formancy Report 0.3.0
  * definition, and the data a host would resolve it with: what the corpus
  * renders a PDF from (0008).
  *

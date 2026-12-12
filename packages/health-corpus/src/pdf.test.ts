@@ -15,7 +15,7 @@ describe("the corpus's PDF", () => {
     expect(outcome.valid ? [] : outcome.errors.map((error) => `${error.code} ${error.path}`)).toEqual([])
   })
 
-  // Rendered by @formancy/report-render-pdf 0.1.0's Node entry: a PDF, by
+  // Rendered by @formancy/report-render-pdf 0.3.0's Node entry: a PDF, by
   // its first and last lines, of the size a one-page letter in one
   // embedded font has. What its pages say is Report's to prove, on the
   // PDF, with PDF.js (formancy.ai-report 0003).
@@ -40,10 +40,11 @@ describe("the corpus's PDF", () => {
     expect(result.ok).toBe(true)
   })
 
-  // The acceptance: a declared PDF profile without proof is refused. Report
-  // 0.1.0 writes no PDF/A, and nothing here has proved it would (plan 14),
-  // so its PDF declared PDF/A is refused, naming the declaration and
-  // nothing of the PDF.
+  // The acceptance: a declared PDF profile without proof is refused. This
+  // letter is drawn plain -- Report 0.3.0 draws PDF/A-2b only when asked,
+  // and nothing here has proved what it draws then (plan 14) -- so its PDF
+  // declared PDF/A is refused, naming the declaration and nothing of the
+  // PDF.
   test.each(['PDF/A-1b', 'PDF/A-2b'] as const)('declared %s, is refused as unproved', (profile) => {
     const result = toDocumentReference({ bytes: pdf, profile }, referralContext('data'))
     expect(result.ok ? [] : result.refusals.map((refusal) => `${refusal.rule} ${refusal.path}`)).toEqual(['unproved pdf.profile'])

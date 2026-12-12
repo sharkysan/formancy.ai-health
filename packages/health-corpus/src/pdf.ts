@@ -1,6 +1,6 @@
 /**
  * The corpus's PDF: the referral letter, resolved by Formancy Report
- * 0.1.0's runtime and drawn by its renderer, `@formancy/report-render-pdf`'s
+ * 0.3.0's runtime and drawn by its renderer, `@formancy/report-render-pdf`'s
  * Node entry, with pdfmake (formancy.ai-report 0005, 0011). These are
  * Report's released packages at exact versions, test support only: no
  * published package here depends on Report (0002, 0008).

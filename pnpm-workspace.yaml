@@ -38,10 +38,9 @@ catalog:
   axe-core: ^4.13.0
   playwright: ^1.63.0
 
-# pnpm installs nothing released less than a day ago. Formancy Report 0.1.0,
-# from this repository's own rightsholder, was released on 16 October 2026
-# and taken by health-corpus the next morning, for the PDFs H06 attaches;
-# each release is named, so a later one waits its day as any other does.
+# pnpm installs nothing released less than a day ago. Each release taken
+# sooner is named, so a later one waits its day as any other does: Formancy
+# Report 0.3.0, released on 23 November 2026, waited, and needs no entry.
 # formancy 0.6.0, released on 18 October 2026 with formancy.ai's room in
 # @formancy/themes, was taken the same day, for the packages and the demo.
 # formancy 0.12.0, released on 31 October 2026 with @formancy/code-style, the
@@ -51,9 +50,5 @@ minimumReleaseAgeExclude:
   - '@formancy/core@0.6.0'
   - '@formancy/expressions@0.6.0'
   - '@formancy/react@0.6.0'
-  - '@formancy/report-core@0.1.0'
-  - '@formancy/report-render-pdf@0.1.0'
-  - '@formancy/report-runtime@0.1.0'
-  - '@formancy/report-spec@0.1.0'
   - '@formancy/spec@0.6.0'
   - '@formancy/themes@0.6.0'
