@@ -230,7 +230,7 @@ terminology guide.
 None of them has a framework, a Node API or a network call; each package's
 README shows a call of it, and what it does not do or prove. Beside them,
 `@formancy/health-corpus` is private test support: the referral letter it
-renders with Formancy Report 0.1.0, the only place Report is a dependency,
+renders with Formancy Report 0.3.0, the only place Report is a dependency,
 and the documents the validator gate judges. Neither it nor `apps/demo` is
 published.
 
@@ -350,9 +350,9 @@ lists what the claim does not cover.
 | What the validator loads with them | `hl7.fhir.xver-extensions#0.1.0`, `hl7.terminology.r4#6.2.0`, `hl7.fhir.uv.extensions.r4#5.2.0`, `hl7.terminology#7.4.0`, `hl7.fhir.uv.extensions#5.3.0`, `hl7.terminology.r5#7.1.0`, `hl7.fhir.uv.extensions.r5#5.2.0`, `hl7.terminology.r4#7.1.0`, `hl7.fhir.uv.xver-r5.r4#0.1.0`, `hl7.fhir.uv.tools.r4#1.1.2`, `hl7.fhir.r4.examples#4.0.1`, `hl7.fhir.uv.extensions.r4#5.3.0-ballot-tc1`, `hl7.terminology.r4#6.5.0`, `hl7.terminology.r4#7.0.1`, `hl7.terminology.r4#6.3.0`, `ihe.formatcode.fhir#1.4.0`, `ch.fhir.ig.ch-term#3.3.0`, `ch.fhir.ig.ch-core#6.0.0`, `hl7.fhir.uv.sdc#3.0.0` | `docs/release/ig-packages.json` |
 | The HL7 FHIR validator | 7.0.2, released 2026-10-15, SHA-256 `e3e50f06b806`… | `docs/release/validator.json` |
 | Java, for the validator | 17 or later | `docs/release/validator.json` |
-| `@formancy/report-render-pdf` | 0.1.0 | the manifest of `@formancy/health-corpus` |
-| `@formancy/report-runtime` | 0.1.0 | the manifest of `@formancy/health-corpus` |
-| `@formancy/report-spec` | 0.1.0 | the manifest of `@formancy/health-corpus` |
+| `@formancy/report-render-pdf` | 0.3.0 | the manifest of `@formancy/health-corpus` |
+| `@formancy/report-runtime` | 0.3.0 | the manifest of `@formancy/health-corpus` |
+| `@formancy/report-spec` | 0.3.0 | the manifest of `@formancy/health-corpus` |
 | `@formancy/spec` | 0.6.0 | the manifest of `@formancy/health-ch`, `@formancy/health-questionnaire` |
 | Node | `>=22.13.0`; CI runs 22 | the root `engines`; `.node-version` |
 | TypeScript | 6.0.3, declared `~6.0.3` | `pnpm-workspace.yaml` |

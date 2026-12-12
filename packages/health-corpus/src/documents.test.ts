@@ -40,7 +40,7 @@ const digits = (value: FhirJson) => (value as { readonly text: string }).text
 const sha1 = (bytes: Uint8Array) => createHash('sha1').update(bytes).digest('base64')
 
 describe("the corpus's PDF, attached to a document", () => {
-  // The acceptance: PDF bytes from @formancy/report-render-pdf 0.1.0,
+  // The acceptance: PDF bytes from @formancy/report-render-pdf 0.3.0,
   // attached and read back unchanged. Decoded here by Node's own base64,
   // not by health-core's, from the JSON text the Bundle was written as,
   // and compared byte for byte.

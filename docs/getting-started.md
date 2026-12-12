@@ -79,10 +79,10 @@ To render the PDF section 4 attaches, Formancy Report's runtime and
 renderer, at the release the corpus renders with:
 
 ```sh guide=node
-npm install --save-exact @formancy/report-runtime@0.1.0 @formancy/report-render-pdf@0.1.0
+npm install --save-exact @formancy/report-runtime@0.3.0 @formancy/report-render-pdf@0.3.0
 ```
 
-Report 0.1.0 brings an `@formancy/spec` of its own, 0.5.0, which npm
+Report 0.3.0 brings an `@formancy/spec` of its own, 0.12.0, which npm
 installs under `@formancy/report-spec`, beside the 0.6.0 above: Report
 hashes its own definitions with it, and none of its types is the form's,
 so nothing of it reaches the form your program types. An application that

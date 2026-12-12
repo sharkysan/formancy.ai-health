@@ -121,7 +121,7 @@ the validator gate judges what the packages write
 `scripts/validator.mjs`, its modules, corpus and synthetic forms in
 `scripts/validator/`, and the registers of what it runs in `docs/release/`;
 and `@formancy/health-corpus`, private test support, renders the PDF the
-documents carry with Formancy Report 0.1.0 (0008). Beside them too, and
+documents carry with Formancy Report 0.3.0 (0008). Beside them too, and
 not product code, `apps/demo`, `@formancy/health-demo`, private: the page
 at formancy.ai/health/ (0012), which fills the corpus's synthetic referral
 with formancy's React renderer and shows what the packages make of it;
@@ -162,7 +162,7 @@ further only where a part has its own reason to change:
    (formancy.ai-report 0016).
 7. `health-corpus` -- test support, private and never published: the
    referral letter it renders with Formancy Report's released packages at
-   exactly 0.1.0, the only place Report is a dependency, and the documents
+   exactly 0.3.0, the only place Report is a dependency, and the documents
    health-document makes of it, which the validator gate judges (0008).
    The validator's runner, corpus and synthetic forms stay in
    `scripts/validator/` and the registers in `docs/release/`: the forms

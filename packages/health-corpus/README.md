@@ -1,13 +1,13 @@
 # @formancy/health-corpus
 
 Formancy Health's test support, private and never published: a synthetic
-referral letter as a Formancy Report definition, the PDF Report 0.1.0
+referral letter as a Formancy Report definition, the PDF Report 0.3.0
 renders of it, and the document Bundles `@formancy/health-document` makes
 of that PDF, as the validator gate judges them. Decision
 [0008](../../docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)
 says why it exists and what it may import.
 
-It depends on Report's released packages at exactly 0.1.0 --
+It depends on Report's released packages at exactly 0.3.0 --
 `@formancy/report-spec`, `@formancy/report-runtime` and
 `@formancy/report-render-pdf`, whose Node entry draws the PDF with pdfmake
 -- and on health-core and health-document. No published package depends

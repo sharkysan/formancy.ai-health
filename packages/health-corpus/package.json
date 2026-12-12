@@ -2,7 +2,7 @@
   "name": "@formancy/health-corpus",
   "version": "0.1.0",
   "private": true,
-  "description": "Formancy Health's test support, never published: the PDFs Formancy Report 0.1.0 renders for the documents the packages build, and the fixtures that prove them.",
+  "description": "Formancy Health's test support, never published: the PDFs Formancy Report 0.3.0 renders for the documents the packages build, and the fixtures that prove them.",
   "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",
   "sideEffects": false,
@@ -25,9 +25,9 @@
   "dependencies": {
     "@formancy/health-core": "workspace:*",
     "@formancy/health-document": "workspace:*",
-    "@formancy/report-render-pdf": "0.1.0",
-    "@formancy/report-runtime": "0.1.0",
-    "@formancy/report-spec": "0.1.0"
+    "@formancy/report-render-pdf": "0.3.0",
+    "@formancy/report-runtime": "0.3.0",
+    "@formancy/report-spec": "0.3.0"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "catalog:",

@@ -56,8 +56,8 @@ describe('the limitations a run shows', () => {
   })
 
   // The suites can load two versions of one upstream package -- the
-  // packages' `@formancy/spec` 0.6.0, and the 0.5.0 Formancy Report 0.1.0
-  // brings health-corpus (0015). What a clean install resolved at the top
+  // packages' `@formancy/spec` 0.6.0, and the copy Formancy Report brings
+  // health-corpus, 0.5.0 under Report 0.1.0 as here (0015). What a clean install resolved at the top
   // of a project is what the published packages load there, where one
   // depends on the package: so it is held to the versions the suites ran
   // them against, the shipped rows, and Report's copy excuses none of it --
@@ -88,9 +88,10 @@ describe('the limitations a run shows', () => {
 
   // A package no published package depends on is in a project only for
   // what the guide installs beside the tarballs -- Report, and the
-  // `@formancy/expressions` 0.5.0 Report brings, beside the 0.6.0 the
-  // demo's engine does -- so any version a suite loaded of it is one a
-  // suite ran; said against one row, the other's would read as never run.
+  // `@formancy/expressions` Report brings, 0.5.0 under Report 0.1.0 as
+  // here, beside the 0.6.0 the demo's engine does -- so any version a suite
+  // loaded of it is one a suite ran; said against one row, the other's
+  // would read as never run.
   test('count what an install resolved of a package no published package depends on as run when any suite loaded it', () => {
     const guide = (version) =>
       derivedLimitations(

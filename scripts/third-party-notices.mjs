@@ -51,7 +51,7 @@
 // script with no licence text of its own beside it -- are not ported: the
 // demo bundles no such script, and a list for nothing would be a list
 // nobody checks. The letter's PDF, which the page's own module carries,
-// embeds a subset of Roboto, as every PDF Formancy Report 0.1.0 renders
+// embeds a subset of Roboto, as every PDF Formancy Report 0.3.0 renders
 // does (0008): a document made with the face, which the face's OFL-1.1
 // leaves outside its terms ("The requirement for fonts to remain under
 // this license does not apply to any document created using the Font
