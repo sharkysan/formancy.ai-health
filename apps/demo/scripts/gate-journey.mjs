@@ -44,8 +44,9 @@ export const TYPED = ' Geändert: Łódź, Tiếng Việt, Ελληνικά, К�
  * writes them, and the PDF.
  */
 export async function corpusBytes() {
-  const { PDF: pdf } = await registeredLetters(documents.renderReferral)
-  const entries = corpus({ core, questionnaire, documents, pdf, ch })
+  const letters = await registeredLetters(documents.renderReferral)
+  const pdf = letters.PDF
+  const entries = corpus({ core, questionnaire, documents, letters, ch })
   return { files: Object.fromEntries(entries.map((entry) => [entry.file, core.writeJson(entry.resource)])), pdf }
 }
 

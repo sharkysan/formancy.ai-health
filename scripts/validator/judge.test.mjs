@@ -178,6 +178,22 @@ describe('the run', () => {
   })
 })
 
+describe('a resource row', () => {
+  // What the corpus declared a document's PDF to be travels with its row,
+  // so that the results file, and the release report reading it, know
+  // which resources hold a PDF declared PDF/A, and veraPDF's verdict on
+  // each can be found for it (0019). A row without it would leave a
+  // declared PDF/A that veraPDF never judged unnoticed.
+  test('says what the corpus declared its PDF to be, and nothing for a resource that declares none', () => {
+    const corpus = [{ ...accepted('bundle-document-pdfa-2b-as-data.json'), declares: 'PDF/A-2b' }, accepted('questionnaire.json')]
+    const { resources } = run(corpus, [outcome('bundle-document-pdfa-2b-as-data.json', []), outcome('questionnaire.json', [])])
+    expect(resources.map((row) => row.declares)).toEqual(['PDF/A-2b', undefined])
+    expect('declares' in resources[1]).toBe(false)
+    const { resources: unjudged } = run([{ ...accepted('bundle-document-pdfa-2b-in-binary.json'), declares: 'PDF/A-2b' }], [])
+    expect(unjudged[0]).toEqual({ file: 'bundle-document-pdfa-2b-in-binary.json', expect: 'accepted', declares: 'PDF/A-2b', verdict: 'not judged' })
+  })
+})
+
 describe('corpusProblems', () => {
   // A corpus that does not say what it expects cannot be judged: an empty
   // list would read as "refused for nothing", which every accepted

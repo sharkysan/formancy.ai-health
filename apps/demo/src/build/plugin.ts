@@ -95,13 +95,16 @@ export function sampleOf(): Sample {
   return JSON.parse(JSON.stringify(sample)) as Sample
 }
 
-let letter: Promise<Uint8Array> | undefined
+let letters: ReturnType<typeof registeredLetters> | undefined
 
-/** The letter's PDF: rendered once a build, and only as the bytes the register holds. */
-export function letterOf(): Promise<Uint8Array> {
-  letter ??= registeredLetters(documents.renderReferral, JSON.parse(readOutside(LETTER))).then((letters) => letters.PDF)
-  return letter
+/** The letter's PDFs, plain and PDF/A-2b: rendered once a build, and only as the bytes the register holds. */
+export function lettersOf(): ReturnType<typeof registeredLetters> {
+  letters ??= registeredLetters(documents.renderReferral, JSON.parse(readOutside(LETTER)))
+  return letters
 }
+
+/** The plain letter's PDF, of `lettersOf`. */
+export const letterOf = async (): Promise<Uint8Array> => (await lettersOf()).PDF
 
 /** One accepted or broken resource of the validator gate's corpus, as scripts/validator/corpus.mjs makes it. */
 export interface CorpusEntry {
@@ -162,8 +165,9 @@ export function pinned(packages: readonly Registered[], id: string, loadedAs?: s
 
 /** What the page states, read where the repository holds it, after its first resources are shown to be the corpus's. */
 export async function factsOf(): Promise<Facts> {
-  const pdf = await letterOf()
-  const entries = corpus({ core, questionnaire, documents, pdf, ch }) as readonly CorpusEntry[]
+  const letters = await lettersOf()
+  const pdf = letters.PDF
+  const entries = corpus({ core, questionnaire, documents, letters, ch }) as readonly CorpusEntry[]
   const files = corpusFiles(byFile(firstOf(sampleOf(), pdf)), entries)
   const { packages } = JSON.parse(readOutside(IG_PACKAGES)) as { readonly packages: readonly Registered[] }
   const manifest = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')) as { readonly dependencies: { readonly '@formancy/react': string } }

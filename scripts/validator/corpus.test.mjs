@@ -54,6 +54,7 @@ const documentPackage = await import(pathToFileURL(DOCUMENT).href)
 const documents = await import(pathToFileURL(CORPUS).href)
 const ch = await import(pathToFileURL(CH).href)
 const pdf = await documents.renderReferral()
+const letters = { PDF: pdf, 'PDF/A-2b': await documents.renderReferral('PDF/A-2b') }
 // @formancy/spec as health-questionnaire resolves it: the version it maps.
 const fromQuestionnaire = createRequire(join(repo, 'packages', 'health-questionnaire', 'package.json'))
 const { FIELD_TYPES, RULE_KINDS } = await import(pathToFileURL(fromQuestionnaire.resolve('@formancy/spec')).href)
@@ -234,7 +235,7 @@ describe('the corpus of the validator gate', () => {
   // the package's: made by toQuestionnaire and toQuestionnaireResponse,
   // never typed into the corpus.
   test('is made by the package, which accepts every form and submission of it', () => {
-    const entries = corpus({ core, questionnaire: questionnairePackage, documents, pdf, ch })
+    const entries = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch })
     const resource = (file) => entries.filter((entry) => entry.file === file)[0]?.resource
     expect(resource('questionnaire-referral-intake.json')).toEqual(exported(intake, intakeContext).questionnaire)
     expect(resource('questionnaire-minimal-v1.json')).toEqual(exported(minimal, minimalContext).questionnaire)
@@ -244,7 +245,7 @@ describe('the corpus of the validator gate', () => {
   // Every document the gate is told is the package's is health-document's,
   // made of the PDF Report rendered: never typed into the corpus.
   test('holds documents health-document made of the PDF Report rendered', () => {
-    const entries = corpus({ core, questionnaire: questionnairePackage, documents, pdf, ch })
+    const entries = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch })
     const resource = (file) => entries.filter((entry) => entry.file === file)[0]?.resource
     const made = (document) => {
       const result = documents.referralDocument(document)
@@ -254,13 +255,39 @@ describe('the corpus of the validator gate', () => {
     expect(resource('bundle-document-pdf-in-binary.json')).toEqual(made({ pdf, placement: 'binary' }))
     const response = documentResponse(toQuestionnaireResponse, documents.NAMES)
     expect(resource('bundle-document-with-questionnaireresponse.json')).toEqual(made({ pdf, placement: 'data', response }))
+    const pdfa = letters['PDF/A-2b']
+    expect(resource('bundle-document-pdfa-2b-as-data.json')).toEqual(made({ pdf: pdfa, placement: 'data', profile: 'PDF/A-2b' }))
+    expect(resource('bundle-document-pdfa-2b-in-binary.json')).toEqual(made({ pdf: pdfa, placement: 'binary', profile: 'PDF/A-2b' }))
+  })
+
+  // A PDF/A health-document admits is admitted because the gate judged one:
+  // for every profile it proves a producer of, the corpus holds a document
+  // of that profile with its bytes in the attachment and in a Binary,
+  // declared so, for veraPDF to judge decoded from what the package wrote
+  // (0019). A profile proved and in no document would be a claim nothing
+  // here judged.
+  test('holds a document of each placement for every profile health-document proves a producer of', () => {
+    const entries = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch })
+    const proved = Object.keys(documentPackage.PROVED_PDF_PRODUCERS)
+    expect(proved.length, 'health-document proves no PDF/A, so this compares nothing').toBeGreaterThan(0)
+    for (const profile of proved) {
+      const declared = entries.filter((entry) => entry.expect === 'accepted' && entry.declares === profile)
+      expect(
+        declared
+          .map((entry) => placements([entry.resource]))
+          .flatMap((held) => [...held])
+          .sort(),
+        profile,
+      ).toEqual(['data', 'url'])
+    }
+    expect(entries.filter((entry) => entry.declares !== undefined && entry.expect !== 'accepted')).toEqual([])
   })
 
   // The CH ORF document the gate is told is the package's is health-ch's,
   // made of the synthetic referral, with the answers health-questionnaire
   // made of the intake: never typed into the corpus.
   test('holds the CH ORF document health-ch made of the synthetic referral', () => {
-    const entries = corpus({ core, questionnaire: questionnairePackage, documents, pdf, ch })
+    const entries = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch })
     const resource = (file) => entries.filter((entry) => entry.file === file)[0]?.resource
     const result = ch.toChOrfDocument(chOrfContext(questionnairePackage, ch))
     expect(result.ok).toBe(true)
@@ -275,7 +302,7 @@ describe('the corpus of the validator gate', () => {
   // document carries, so the page's response and its document show one
   // resource, judged twice.
   test("holds the demo's Questionnaire, response and CH ORF document as the packages made them of its referral", () => {
-    const entries = corpus({ core, questionnaire: questionnairePackage, documents, pdf, ch })
+    const entries = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch })
     const resource = (file) => entries.filter((entry) => entry.file === file)[0]?.resource
     expect(resource('questionnaire-demo-referral.json')).toEqual(exported(demoReferral, demoReferralContext).questionnaire)
     const response = answered(demoReferral, demoReferralAnswers, { ...demoResponseContext, profiles: [ch.PROFILES.questionnaireResponse] })
@@ -429,7 +456,7 @@ describe('the resources of the validator gate', () => {
       'QuestionnaireResponse',
       'ServiceRequest',
     ])
-    const accepted = corpus({ core, questionnaire: questionnairePackage, documents, pdf, ch }).filter((entry) => entry.expect === 'accepted')
+    const accepted = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch }).filter((entry) => entry.expect === 'accepted')
     const held = new Set(accepted.flatMap((entry) => [...resourceTypes(entry.resource)]))
     expect([...written].filter((type) => !held.has(type)).sort()).toEqual([])
   })
@@ -439,7 +466,7 @@ describe('the resources of the validator gate', () => {
   test('hold the PDF in every place health-document puts it, in documents the gate must accept', () => {
     const written = placements(PROBES.toDocumentReference())
     expect([...written].sort()).toEqual(['data', 'url'])
-    const accepted = corpus({ core, questionnaire: questionnairePackage, documents, pdf, ch }).filter((entry) => entry.expect === 'accepted')
+    const accepted = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch }).filter((entry) => entry.expect === 'accepted')
     const held = placements(accepted.map((entry) => entry.resource))
     expect([...written].filter((place) => !held.has(place))).toEqual([])
   })
