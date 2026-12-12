@@ -130,6 +130,15 @@ is review's. This section names the larger costs without restating them.
   Nothing it measures is what formancy.ai serves,
   which [`RELEASING.md`](../../RELEASING.md#the-demo-on-formancyai) checks
   by hand after a deploy ([0012](../decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md)).
+- **WebKit's leg installs its system libraries through apt**, from the
+  runner's mirror, under a step timeout of ten minutes that the comment
+  in [`gates.yml`](../../.github/workflows/gates.yml) measures. The
+  download grows as the runner image ages, from 114 MB on a new image to
+  220 MB on 12 December 2026, and on 11 December a mirror serving 461 kB/s
+  failed `main`'s run, under the five minutes the step had then, with
+  nothing of the change at fault; a re-run passed. A slow enough mirror
+  fails the leg again, and a re-run is the remedy: nothing here caches
+  the packages or pins the image's age.
 - **The demo's notices miss what Vite folds as text**: a package
   stylesheet a stylesheet @imports, a file under the inline limit, a
   constant copied into its user
