@@ -294,14 +294,26 @@ jobs:
 
       # WebKit's system libraries -- GTK, GStreamer, WPE and libsoup -- and
       # only WebKit's, as formancy.ai-data's leg installs them: the other
-      # legs run no apt. Not measured on a runner yet; Playwright's own
-      # Linux image, which has them, is where WebKit was measured (0014).
-      # install-deps runs apt-get through sudo itself. Skipped by a typo in
-      # the condition, WebKit fails to launch, naming what is missing.
+      # legs run no apt. Playwright's own Linux image, which has them, is
+      # where WebKit was measured (0014). install-deps runs apt-get through
+      # sudo itself. Skipped by a typo in the condition, WebKit fails to
+      # launch, naming what is missing.
+      #
+      # Ten minutes, read on 12 December 2026 from the logs of every run of
+      # this step since it was added on 18 October: apt also upgrades what
+      # the runner image holds, more as the image ages, so the download is
+      # 114 MB on a new image, nothing upgraded, and was 220 MB on
+      # 12 December, 41 upgraded. The runs that passed took 23 to 97 s, at
+      # most 51 s of it outside the download; the one that failed fetched
+      # 138 MB at 461 kB/s, five minutes, and the five-minute bound this
+      # replaces cut it off unpacking. 220 MB at 461 kB/s is about eight
+      # minutes, and 51 s more about nine. A slower mirror or a larger
+      # download fails the leg, as an apt that hangs should, and a re-run is
+      # the remedy.
       - name: WebKit's system libraries
         if: matrix.browser == 'webkit'
         run: pnpm --filter @formancy/health-demo exec playwright install-deps webkit
-        timeout-minutes: 5
+        timeout-minutes: 10
 
       # turbo builds the packages the demo imports first (turbo.json's
       # `dependsOn`); the gate then builds and serves the page it measures,
