@@ -49,7 +49,8 @@ const built = (name) => join(repo, 'packages', name, 'dist', 'index.mjs')
 const NAMES = ['health-core', 'health-questionnaire', 'health-corpus', 'health-ch']
 if (!NAMES.every((name) => existsSync(built(name)))) throw new Error('scripts/terminology.test.mjs reads the packages as built: run pnpm build first')
 const [core, questionnaire, documents, ch] = await Promise.all(NAMES.map((name) => import(pathToFileURL(built(name)).href)))
-const entries = corpus({ core, questionnaire, documents, pdf: await documents.renderReferral(), ch })
+const letters = { PDF: await documents.renderReferral(), 'PDF/A-2b': await documents.renderReferral('PDF/A-2b') }
+const entries = corpus({ core, questionnaire, documents, letters, ch })
 
 /**
  * Each LOINC code a resource here may hold, why, and the LOINC display

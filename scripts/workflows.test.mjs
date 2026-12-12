@@ -725,8 +725,9 @@ describe('the validator job', () => {
   })
 
   // A download cache would only ever save a download: what is restored is
-  // used once its hash is the registered one. It holds the downloads and
-  // never the unpacked package cache, which the validator writes into.
+  // used once its hash is the registered one. It holds the downloads --
+  // the validator, the packages and veraPDF (0019) -- and never the
+  // unpacked package cache, which the validator writes into.
   test('caches the downloads alone, keyed on the registers', () => {
     const cache = job.steps.find((step) => String(step.uses).startsWith('actions/cache@') && String(step.with?.path).includes('.fhir-cache'))
     expect(
@@ -734,8 +735,8 @@ describe('the validator job', () => {
         .split('\n')
         .map((line) => line.trim())
         .filter(Boolean),
-    ).toEqual(['.fhir-cache/validator', '.fhir-cache/packages'])
-    expect(cache.with.key).toBe("fhir-cache-${{ hashFiles('docs/release/validator.json', 'docs/release/ig-packages.json') }}")
+    ).toEqual(['.fhir-cache/validator', '.fhir-cache/packages', '.fhir-cache/verapdf'])
+    expect(cache.with.key).toBe("fhir-cache-${{ hashFiles('docs/release/validator.json', 'docs/release/ig-packages.json', 'docs/release/verapdf.json') }}")
   })
 
   // The results are the evidence a conformance claim cites, and a failed

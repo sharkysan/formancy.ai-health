@@ -1,0 +1,21 @@
+{
+  "$comment": "veraPDF, the PDF/A validator the validator gate runs on every PDF a corpus Bundle carries and the corpus declares PDF/A, and on a plain control that must fail (0019): the command-line JAR of one release, fetched from Maven Central and refused unless its SHA-256 is this one. Read on 12 December 2026: the hash from the bytes Maven Central serves and from its cli-1.30.3.jar.sha256, which agreed with each other and with formancy.ai-report's register; `bytes` from the file; `java`, the oldest Java the JAR runs on, from its classes, which are version 52 (its manifest says Build-Jdk-Spec: 17); `released`, the date veraPDF-apps tagged v1.30.3 (Maven Central's copy is of the next day); `licence` from cli-1.30.3.pom, GPLv3+ or MPLv2+, and its parent verapdf-parent 1.30.1's <licenses>, GPL-3.0 and MPL-2.0. That licence is one the dependency policy refuses, admitted for this release alone by 0019, since the gate downloads it in CI and no package of this product carries it. `floor` is the oldest release the gate may run: GitHub's advisory database, read the same day, gives five advisories of 29 July 2026 against veraPDF's validation model and parser at 1.30.1 and before -- three XML external entity flaws and two denials of service on font and CMap programs -- each fixed in 1.30.2, and none affects 1.30.3. Read by scripts/validator.mjs and scripts/compatibility.mjs; held by scripts/validator/registers.test.mjs. A new release is adopted by changing all of it in one commit, its licence read again, with a CHANGELOG line saying why.",
+  "id": "org.verapdf.apps:cli",
+  "version": "1.30.3",
+  "released": "2026-10-07",
+  "url": "https://repo1.maven.org/maven2/org/verapdf/apps/cli/1.30.3/cli-1.30.3.jar",
+  "sha256": "4c8acbaeb16405456c8d6d76deac8cf40d94618cb4e33aedf44e51ee1b68be91",
+  "bytes": 16057132,
+  "java": 8,
+  "licence": "GPL-3.0-or-later OR MPL-2.0",
+  "floor": {
+    "version": "1.30.2",
+    "advisories": [
+      "CVE-2026-54078 (GHSA-3jh7-wm29-q568)",
+      "CVE-2026-54079 (GHSA-36mm-w85j-3q2j)",
+      "CVE-2026-54080 (GHSA-jrmc-qg6p-94fp)",
+      "CVE-2026-54081 (GHSA-7c26-995w-6f47)",
+      "CVE-2026-54082 (GHSA-cg9x-g3gm-h5h6)"
+    ]
+  }
+}

@@ -485,7 +485,8 @@ jobs:
           path: |
             .fhir-cache/validator
             .fhir-cache/packages
-          key: fhir-cache-${{ hashFiles('docs/release/validator.json', 'docs/release/ig-packages.json') }}
+            .fhir-cache/verapdf
+          key: fhir-cache-${{ hashFiles('docs/release/validator.json', 'docs/release/ig-packages.json', 'docs/release/verapdf.json') }}
 
       - run: node scripts/validator.mjs --java "$JAVA_HOME/bin/java"
 

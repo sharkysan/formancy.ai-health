@@ -36,6 +36,18 @@ function serving(bytes, status = 200) {
   return { fetch, calls }
 }
 
+describe('layout', () => {
+  // veraPDF's JAR lives beside the validator's, under its own name and
+  // version, in the directory the validator job caches: a JAR at another
+  // version is never the one a pin names, and one outside the cached
+  // directories would be fetched on every run (0019).
+  test("puts veraPDF's JAR under its version, beside the validator's", () => {
+    const where = layout(join('/', 'cache'))
+    expect(where.verapdf({ version: '1.30.3' })).toBe(join('/', 'cache', 'verapdf', '1.30.3', 'cli.jar'))
+    expect(where.jar({ version: '7.0.2' })).toBe(join('/', 'cache', 'validator', '7.0.2', 'validator_cli.jar'))
+  })
+})
+
 describe('fetchVerified', () => {
   const BYTES = Buffer.from('the validator, as registered')
 

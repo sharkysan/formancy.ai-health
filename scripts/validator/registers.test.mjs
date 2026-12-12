@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { fhirVersionIn } from '../compatibility.mjs'
 import { layout, sha256File } from './cache.mjs'
-import { packageKey, packageProblems, pinProblems, readRegisters } from './registers.mjs'
+import { packageKey, packageProblems, pinProblems, readRegisters, veraPdfProblems } from './registers.mjs'
 
 /**
  * The registers a conformance claim rests on (0005): the validator the gate
@@ -28,7 +28,7 @@ import { packageKey, packageProblems, pinProblems, readRegisters } from './regis
  * job runs them, and sets `VALIDATOR_GATE_RAN`, under which none may skip.
  */
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const { pin, packages } = readRegisters(repo)
+const { pin, packages, verapdf } = readRegisters(repo)
 const where = layout(join(repo, '.fhir-cache'))
 const RESULTS = join(repo, 'test-results', 'validator.json')
 
@@ -61,11 +61,12 @@ const unpacked = (() => {
 // having checked nothing. So where the job says the gate ran, the files
 // they read must all be there.
 test.runIf(process.env.VALIDATOR_GATE_RAN === 'true')('skips nothing where the validator gate has run', () => {
-  expect({ jar: existsSync(where.jar(pin)), tarballs: cached, unpacked, results: existsSync(RESULTS) }).toEqual({
+  expect({ jar: existsSync(where.jar(pin)), tarballs: cached, unpacked, results: existsSync(RESULTS), verapdf: existsSync(where.verapdf(verapdf)) }).toEqual({
     jar: true,
     tarballs: true,
     unpacked: true,
     results: true,
+    verapdf: true,
   })
 })
 
@@ -123,6 +124,65 @@ describe('the validator pin', () => {
     async () => {
       expect(await sha256File(where.jar(pin))).toBe(pin.sha256)
       expect(statSync(where.jar(pin)).size).toBe(pin.bytes)
+    },
+    HASHING,
+  )
+})
+
+describe("veraPDF's register", () => {
+  const V = 'docs/release/verapdf.json'
+
+  test('holds', () => {
+    expect(veraPdfProblems(verapdf)).toEqual([])
+  })
+
+  // An inexact version is a veraPDF nobody chose; one below the floor is a
+  // release the advisories it names say reads a PDF's XML with external
+  // entities; an address of another version, or not Maven Central's, is a
+  // JAR from somewhere else under this one's name; a hash that is not one
+  // checks nothing; a Java that is no version cannot be compared with the
+  // one the job installs.
+  test('refuses an inexact version, one below the floor, another address, a malformed hash and a Java that is no version', () => {
+    const at = (version) => `https://repo1.maven.org/maven2/org/verapdf/apps/cli/${version}/cli-${version}.jar`
+    expect(veraPdfProblems({ ...verapdf, version: '^1.30.3', url: at('^1.30.3') })).toEqual([
+      `${V}: version is not an exact release`,
+      `${V}: licence is not one dependency-licences.mjs allows, nor one a decision admits for ${verapdf.id}#^1.30.3`,
+    ])
+    expect(veraPdfProblems({ ...verapdf, version: '1.30.1', url: at('1.30.1') })).toEqual([
+      `${V}: version 1.30.1 is below the floor, 1.30.2, which the advisories it names set`,
+      `${V}: licence is not one dependency-licences.mjs allows, nor one a decision admits for ${verapdf.id}#1.30.1`,
+    ])
+    expect(veraPdfProblems({ ...verapdf, url: at('1.30.4') })).toEqual([`${V}: url is not Maven Central's cli JAR of ${verapdf.id} ${verapdf.version}`])
+    expect(veraPdfProblems({ ...verapdf, sha256: verapdf.sha256.toUpperCase() })).toEqual([`${V}: sha256 is not 64 lowercase hex digits`])
+    expect(veraPdfProblems({ ...verapdf, java: '8' })).toEqual([`${V}: java is not a Java major version`])
+    expect(veraPdfProblems({ ...verapdf, bytes: 0 })).toEqual([`${V}: bytes is not a size`])
+    expect(veraPdfProblems({ ...verapdf, released: '7 October 2026' })).toEqual([`${V}: released is not a date`])
+    expect(veraPdfProblems({ ...verapdf, floor: { version: '1.30.2', advisories: [] } })).toEqual([
+      `${V}: floor is not a version and the advisories that set it`,
+    ])
+  })
+
+  // veraPDF is GPL-3.0-or-later or MPL-2.0, either a licence the
+  // dependency policy refuses. It runs in the gate alone, downloaded in
+  // CI, and no package of this product carries it, so 0019 admits it for
+  // this release: a release moved is a licence to read again, and another
+  // licence is never admitted by a field.
+  test('admits its licence for the release 0019 read, and for no other', () => {
+    expect(veraPdfProblems({ ...verapdf, version: '1.30.4', url: verapdf.url.replaceAll('1.30.3', '1.30.4') })).toEqual([
+      `${V}: licence is not one dependency-licences.mjs allows, nor one a decision admits for ${verapdf.id}#1.30.4`,
+    ])
+    expect(veraPdfProblems({ ...verapdf, licence: 'GPL-3.0-only' })).toEqual([
+      `${V}: licence is not one dependency-licences.mjs allows, nor one a decision admits for ${verapdf.id}#${verapdf.version}`,
+    ])
+  })
+
+  // The bytes the gate ran are the bytes registered: checked where the
+  // validator job, or this machine's gate, downloaded them.
+  test.skipIf(!existsSync(where.verapdf(verapdf)))(
+    'is the JAR in the cache, byte for byte',
+    async () => {
+      expect(await sha256File(where.verapdf(verapdf))).toBe(verapdf.sha256)
+      expect(statSync(where.verapdf(verapdf)).size).toBe(verapdf.bytes)
     },
     HASHING,
   )

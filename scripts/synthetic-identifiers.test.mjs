@@ -37,7 +37,7 @@ const built = (name) => join(repo, 'packages', name, 'dist', 'index.mjs')
 const NAMES = ['health-core', 'health-questionnaire', 'health-corpus', 'health-ch']
 if (!NAMES.every((name) => existsSync(built(name)))) throw new Error('scripts/synthetic-identifiers.test.mjs reads the packages as built: run pnpm build first')
 const [core, questionnaire, documents, ch] = await Promise.all(NAMES.map((name) => import(pathToFileURL(built(name)).href)))
-const pdf = await documents.renderReferral()
+const letters = { PDF: await documents.renderReferral(), 'PDF/A-2b': await documents.renderReferral('PDF/A-2b') }
 
 /**
  * 756 and ten digits, each two apart by at most three points, spaces or
@@ -104,7 +104,7 @@ describe('the synthetic identifiers', () => {
 
   // The corpus's GLNs are what the warnings register says of them.
   test("hold every GLN of the corpus under GS1's prefix for examples, or with a wrong check digit", () => {
-    const entries = corpus({ core, questionnaire, documents, pdf, ch })
+    const entries = corpus({ core, questionnaire, documents, letters, ch })
     const glns = []
     const walk = (value) => {
       if (Array.isArray(value)) value.forEach(walk)

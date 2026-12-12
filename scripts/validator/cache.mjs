@@ -1,5 +1,5 @@
-// The validator and its packages, fetched by exact version, checked against
-// their registered SHA-256, and laid out where the validator reads them
+// The validator, its packages and veraPDF, fetched by exact version, checked
+// against their registered SHA-256, and laid out where the validator reads them
 // (0005). Everything is under one directory, `.fhir-cache/` by default,
 // which .gitignore names: nothing downloaded is ever committed.
 //
@@ -7,6 +7,7 @@
 //   packages/<id>#<version>.tgz               each package, as docs/release/ig-packages.json pins it
 //   home/.fhir/packages/<id>#<version>/       each package unpacked: the validator's package cache
 //   home/unpacked.json                        which packages home holds, by hash, for which validator
+//   verapdf/<version>/cli.jar                 veraPDF's command line, as docs/release/verapdf.json pins it (0019)
 //
 // `home` is the `user.home` the validator runs with, so its package cache,
 // and the fhir-settings.json it would read from a person's own home, are
@@ -32,6 +33,7 @@ export function layout(cache) {
     home: join(cache, 'home'),
     packages: join(cache, 'home', '.fhir', 'packages'),
     unpacked: join(cache, 'home', 'unpacked.json'),
+    verapdf: (pin) => join(cache, 'verapdf', pin.version, 'cli.jar'),
   }
 }
 
