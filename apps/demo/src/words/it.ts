@@ -97,7 +97,7 @@ export const it = {
   letter: {
     heading: 'La lettera, come documento',
     intro: (report) =>
-      `La lettera fittizia del corpus, che Formancy Report ${report} ha reso quando questa pagina è stata costruita. Non cambia con le vostre risposte; il Bundle di documento che la contiene è fatto qui, nel vostro browser.`,
+      `La lettera fittizia del corpus, che Formancy Report ${report} ha reso in PDF/A-2b quando questa pagina è stata costruita. Non cambia con le vostre risposte; il Bundle di documento che la contiene è fatto qui, nel vostro browser.`,
     placement: 'Dove vanno i byte del PDF',
     data: 'Nell’allegato della DocumentReference',
     binary: 'In un Binary accanto',
@@ -120,9 +120,9 @@ export const it = {
         what: 'La paziente porta un numero AVS la cui ultima cifra non è quella che danno le altre cifre.',
       },
       gln: { heading: 'Un GLN con la cifra di controllo sbagliata', what: 'Il GLN del medico termina con una cifra che le sue altre cifre non danno.' },
-      unproved: {
-        heading: 'La lettera dichiarata PDF/A-2b',
-        what: 'Il PDF della lettera è dichiarato PDF/A-2b, e nessun controllo qui ha provato che Formancy Report lo produce.',
+      'not-pdfa': {
+        heading: 'La lettera semplice dichiarata PDF/A-2b',
+        what: 'Il PDF della lettera, disegnato senza l’opzione PDF/A di Report, è dichiarato PDF/A-2b e nomina Formancy Report come produttore; i suoi metadati non dicono PDF/A-2b.',
       },
     },
   },
@@ -131,7 +131,7 @@ export const it = {
     evaluation: 'Questa demo serve a valutare il software, non a curare pazienti.',
     purpose: 'Formancy Health dice in una frase, in inglese, che cosa non è; questa pagina la mostra come le sue regole la tengono:',
     conformance: (v) =>
-      `Che cosa mostra, e che cosa no. In CI, il validatore HL7 FHIR ${v.validator} verifica offline le risorse che questo codice fa di un corpus di test sintetico: il Questionnaire contro SDC ${v.sdc} su FHIR R4 ${v.r4}; la QuestionnaireResponse contro il suo Questionnaire, SDC ${v.sdc} e il profilo di risposta di CH ORF ${v.chOrf}, e il documento CH ORF contro CH ORF ${v.chOrf} e CH Core ${v.chCore}, con CH Term ${v.chTerm}; i Bundle di documento della lettera contro FHIR R4 ${v.r4}. Il controllo del validatore in CI fallisce se il validatore trova un errore, o un avviso che il suo registro non accetta con una ragione. Le risposte d’esempio da cui parte questa pagina sono in quel corpus, e così ogni risorsa, come appare prima della vostra prima modifica. Ciò che inserite qui non è validato: questa pagina non esegue alcun validatore, e un documento fatto dei vostri dati può non essere conforme. Offline, il validatore verifica i codici solo rispetto ai sistemi di codici che quei pacchetti contengono: un codice LOINC o SNOMED CT, e un tag di lingua, non sono verificati. Non è una certificazione, né un’approvazione di HL7 o di HL7 Switzerland.`,
+      `Che cosa mostra, e che cosa no. In CI, il validatore HL7 FHIR ${v.validator} verifica offline le risorse che questo codice fa di un corpus di test sintetico: il Questionnaire contro SDC ${v.sdc} su FHIR R4 ${v.r4}; la QuestionnaireResponse contro il suo Questionnaire, SDC ${v.sdc} e il profilo di risposta di CH ORF ${v.chOrf}, e il documento CH ORF contro CH ORF ${v.chOrf} e CH Core ${v.chCore}, con CH Term ${v.chTerm}; i Bundle di documento della lettera contro FHIR R4 ${v.r4}. veraPDF ${v.verapdf} giudica il PDF della lettera, decodificato dai suoi Bundle di documento, conforme a PDF/A-2b, e un PDF semplice di controllo non conforme. Il controllo del validatore in CI fallisce se il validatore trova un errore, o un avviso che il suo registro non accetta con una ragione. Le risposte d’esempio da cui parte questa pagina sono in quel corpus, e così ogni risorsa, come appare prima della vostra prima modifica. Ciò che inserite qui non è validato: questa pagina non esegue alcun validatore, e un documento fatto dei vostri dati può non essere conforme. Offline, il validatore verifica i codici solo rispetto ai sistemi di codici che quei pacchetti contengono: un codice LOINC o SNOMED CT, e un tag di lingua, non sono verificati. Non è una certificazione, né un’approvazione di HL7 o di HL7 Switzerland.`,
     register: 'Gli avvisi che il registro accetta, e perché',
     affiliation:
       'CH Core e CH ORF sono guide di implementazione pubblicate da HL7 Switzerland. Formancy Health non è affiliato a HL7, a HL7 Switzerland o a eHealth Suisse, né approvato o certificato da loro.',

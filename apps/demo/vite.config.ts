@@ -55,8 +55,13 @@ export default defineConfig({
     // and health-corpus's documents 61.6 kB, and 89.5 kB of the page's
     // own, the letter's PDF as base64 among it. formancy 0.6.0 added
     // 8.1 kB to the 757.21 kB of 0.5.0's, measured the day before (0013);
-    // the room adds no script. The limit is that with a little room, so a
-    // dependency that grows still warns.
-    chunkSizeWarningLimit: 770,
+    // the room adds no script. On 2026-12-12 the chunk was 767.11 kB
+    // (226.98 kB gzipped) before the page carried the letter twice, and
+    // 799.11 kB (231.24 kB gzipped) after (0019): 32.00 kB more, of which
+    // 30.9 kB is the PDF/A-2b render's 23,183 bytes as base64, beside the
+    // plain one the page declares PDF/A-2b on purpose. The limit is the
+    // measurement with the room 770 left over 765.31, so a dependency that
+    // grows still warns.
+    chunkSizeWarningLimit: 804,
   },
 })

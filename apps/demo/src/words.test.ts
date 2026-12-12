@@ -13,7 +13,7 @@ import { firstLanguage, LANGUAGES, WORDS, type Language, type Versions } from '.
  * what is said. It reads index.html too, the one text the page has outside
  * them, and says which.
  */
-const VERSIONS: Versions = { validator: '7.0.2', r4: '4.0.1', sdc: '4.0.0', chOrf: '3.0.2', chCore: '6.0.0', chTerm: '3.3.0' }
+const VERSIONS: Versions = { validator: '7.0.2', r4: '4.0.1', sdc: '4.0.0', chOrf: '3.0.2', chCore: '6.0.0', chTerm: '3.3.0', verapdf: '1.30.3' }
 
 /** Every text of `words`, as rendered. */
 function texts(words: unknown): string[] {
@@ -52,6 +52,13 @@ describe("the page's words", () => {
         texts(WORDS[language]).filter((text) => text.trim() === ''),
         language,
       ).toEqual([])
+  })
+
+  // The letter is attached as PDF/A-2b because veraPDF judges it so in
+  // CI (0019): the sentence that says what CI checks names that judge, at
+  // the release its register pins, in every language.
+  test('name veraPDF at its release where they say what CI checks, in every language', () => {
+    for (const language of LANGUAGES) expect(WORDS[language].about.conformance(VERSIONS), language).toContain(`veraPDF ${VERSIONS.verapdf}`)
   })
 
   // HL7 asks a prominent first mention of its marks with ®; the lead is

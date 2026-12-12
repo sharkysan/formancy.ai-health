@@ -36,6 +36,12 @@ void askForEveryFace(document.fonts)
 // nowhere: what it says may quote what was typed.
 createRoot(root, { onCaughtError: () => undefined }).render(
   <StrictMode>
-    <Demo sample={sample} pdf={fromBase64Binary(letter, 'letter')} facts={facts} language={firstLanguage(navigator.languages)} />
+    <Demo
+      sample={sample}
+      pdf={fromBase64Binary(letter.pdfa2b, 'letter')}
+      plain={fromBase64Binary(letter.plain, 'plain letter')}
+      facts={facts}
+      language={firstLanguage(navigator.languages)}
+    />
   </StrictMode>,
 )

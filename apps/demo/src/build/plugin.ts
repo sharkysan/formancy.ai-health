@@ -1,7 +1,7 @@
 /**
  * The Vite plugin that hands the page what only the build can read, as
- * three modules (0012): the corpus's demo referral, the letter's PDF, and
- * the facts the page states. It runs in Node, where the validator corpus
+ * three modules (0012): the corpus's demo referral, the letter's two PDFs,
+ * and the facts the page states. It runs in Node, where the validator corpus
  * and health-corpus's renderer do; nothing the page loads imports this
  * file, and the page never fetches: the policy it is served under allows
  * no connection at all (scripts/demo-headers.mjs).
@@ -10,10 +10,11 @@
  *   the form, its answers and what the synthetic host says of them, which
  *   the validator gate judges.
  * - **The letter** is the PDF health-corpus renders with Formancy Report,
- *   taken through `registeredLetters`, which refuses other bytes than
- *   docs/release/letter.json registers -- the bytes the gate judged -- so a
- *   machine that renders it otherwise stops the build rather than ship a
- *   PDF nobody judged.
+ *   as PDF/A-2b, which the page attaches, and plain, which it declares
+ *   PDF/A-2b on purpose (0019), each taken through `registeredLetters`,
+ *   which refuses other bytes than docs/release/letter.json registers --
+ *   the bytes the gate judged -- so a machine that renders either otherwise
+ *   stops the build rather than ship a PDF nobody judged.
  * - **The facts**: the releases the page names, read from the registers
  *   and the manifest; HL7's and LOINC's notices and CLAUDE.md's sentence of
  *   what the product is not, through the modules the repository's guards
@@ -50,7 +51,7 @@ import {
   demoResponseContext,
 } from '../../../../scripts/validator/demo-referral.mjs'
 import { LETTER, registeredLetters } from '../../../../scripts/validator/letter.mjs'
-import { IG_PACKAGES, VALIDATOR_PIN } from '../../../../scripts/validator/registers.mjs'
+import { IG_PACKAGES, VALIDATOR_PIN, VERAPDF_PIN } from '../../../../scripts/validator/registers.mjs'
 import { byFile, FILES, firstOf, type Outcome, type Sample } from '../exports.js'
 import type { Facts } from '../facts.js'
 
@@ -103,8 +104,8 @@ export function lettersOf(): ReturnType<typeof registeredLetters> {
   return letters
 }
 
-/** The plain letter's PDF, of `lettersOf`. */
-export const letterOf = async (): Promise<Uint8Array> => (await lettersOf()).PDF
+/** The letter the page attaches, of `lettersOf`: the PDF/A-2b render, which veraPDF judges in the validator gate. */
+export const letterOf = async (): Promise<Uint8Array> => (await lettersOf())['PDF/A-2b']
 
 /** One accepted or broken resource of the validator gate's corpus, as scripts/validator/corpus.mjs makes it. */
 export interface CorpusEntry {
@@ -166,15 +167,15 @@ export function pinned(packages: readonly Registered[], id: string, loadedAs?: s
 /** What the page states, read where the repository holds it, after its first resources are shown to be the corpus's. */
 export async function factsOf(): Promise<Facts> {
   const letters = await lettersOf()
-  const pdf = letters.PDF
   const entries = corpus({ core, questionnaire, documents, letters, ch }) as readonly CorpusEntry[]
-  const files = corpusFiles(byFile(firstOf(sampleOf(), pdf)), entries)
+  const files = corpusFiles(byFile(firstOf(sampleOf(), letters['PDF/A-2b'])), entries)
   const { packages } = JSON.parse(readOutside(IG_PACKAGES)) as { readonly packages: readonly Registered[] }
   const manifest = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')) as { readonly dependencies: { readonly '@formancy/react': string } }
   const registered = JSON.parse(readOutside(LETTER)) as { readonly renderedBy: { readonly '@formancy/report-render-pdf': string } }
   return {
     versions: {
       validator: (JSON.parse(readOutside(VALIDATOR_PIN)) as { readonly version: string }).version,
+      verapdf: (JSON.parse(readOutside(VERAPDF_PIN)) as { readonly version: string }).version,
       r4: pinned(packages, 'hl7.fhir.r4.core', 'core'),
       sdc: pinned(packages, 'hl7.fhir.uv.sdc', 'ig'),
       chOrf: pinned(packages, 'ch.fhir.ig.ch-orf'),
@@ -195,8 +196,11 @@ const exporting = (value: unknown): string => `export default ${JSON.stringify(v
 /** Each module's source, by its resolved id. */
 const SOURCES: Readonly<Record<string, () => Promise<string>>> = {
   [`\0${SAMPLE_IMPORT}`]: () => Promise.resolve(exporting(sampleOf())),
-  // The PDF as canonical base64, which the page decodes with health-core.
-  [`\0${LETTER_IMPORT}`]: async () => exporting(core.toBase64Binary(await letterOf(), 'letter')),
+  // The two PDFs as canonical base64, which the page decodes with health-core.
+  [`\0${LETTER_IMPORT}`]: async () => {
+    const letters = await lettersOf()
+    return exporting({ plain: core.toBase64Binary(letters.PDF, 'letter'), pdfa2b: core.toBase64Binary(letters['PDF/A-2b'], 'letter') })
+  },
   [`\0${FACTS_IMPORT}`]: async () => exporting(await factsOf()),
 }
 

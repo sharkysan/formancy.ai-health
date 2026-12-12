@@ -22,14 +22,16 @@ import { LANGUAGES, WORDS, type Language, type Words } from './words/index.js'
 
 export interface DemoProps {
   readonly sample: Sample
-  /** The letter's PDF, the bytes the build carried. */
+  /** The letter's PDF/A-2b render, the bytes the build carried, which the page attaches. */
   readonly pdf: Uint8Array
+  /** The letter's plain render, which the page declares PDF/A-2b on purpose. */
+  readonly plain: Uint8Array
   readonly facts: Facts
   /** The language the page opens in. */
   readonly language: Language
 }
 
-export function Demo({ sample, pdf, facts, language: opening }: DemoProps) {
+export function Demo({ sample, pdf, plain, facts, language: opening }: DemoProps) {
   const [language, setLanguage] = useState<Language>(opening)
   const words = WORDS[language]
   useEffect(() => {
@@ -62,7 +64,7 @@ export function Demo({ sample, pdf, facts, language: opening }: DemoProps) {
             </p>
           }
         >
-          <Steps sample={sample} pdf={pdf} facts={facts} language={language} words={words} />
+          <Steps sample={sample} pdf={pdf} plain={plain} facts={facts} language={language} words={words} />
         </ErrorBoundary>
         <About words={words} facts={facts} />
       </main>
@@ -86,12 +88,13 @@ function useAnswers(engine: FormEngine): unknown {
 interface StepsProps {
   readonly sample: Sample
   readonly pdf: Uint8Array
+  readonly plain: Uint8Array
   readonly facts: Facts
   readonly language: Language
   readonly words: Words
 }
 
-function Steps({ sample, pdf, facts, language, words }: StepsProps) {
+function Steps({ sample, pdf, plain, facts, language, words }: StepsProps) {
   const [form, setForm] = useState<Form>(() => ({ engine: engineFor(sample.form, language, sample.answers), generation: 0, language }))
   // The engine's language is fixed for its life: another language is
   // another engine, started from the answers this one holds.
@@ -100,7 +103,7 @@ function Steps({ sample, pdf, facts, language, words }: StepsProps) {
 
   // What does not depend on the answers is made once.
   const first = useMemo(() => firstOf(sample, pdf), [sample, pdf])
-  const refused = useMemo(() => refusedOnPurpose(sample, pdf), [sample, pdf])
+  const refused = useMemo(() => refusedOnPurpose(sample, plain), [sample, plain])
   const answered = useMemo(() => answeredOf(sample, answers), [sample, answers])
 
   const json = (outcome: Outcome | undefined): string | undefined => (outcome?.kind === 'made' ? outcome.json : undefined)

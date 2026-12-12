@@ -89,7 +89,7 @@ export const en = {
   letter: {
     heading: 'The letter, as a document',
     intro: (report) =>
-      `The corpus’s synthetic letter, which Formancy Report ${report} rendered when this page was built. It does not change with your answers; the document Bundle around it is made here, in your browser.`,
+      `The corpus’s synthetic letter, which Formancy Report ${report} rendered as PDF/A-2b when this page was built. It does not change with your answers; the document Bundle around it is made here, in your browser.`,
     placement: 'Where the PDF’s bytes go',
     data: 'In the DocumentReference’s attachment',
     binary: 'In a Binary beside it',
@@ -109,9 +109,9 @@ export const en = {
         what: 'The patient carries an AHV number whose last digit is not the one its other digits give.',
       },
       gln: { heading: 'A GLN whose check digit is wrong', what: 'The practitioner’s GLN ends in a digit its other digits do not give.' },
-      unproved: {
-        heading: 'The letter declared PDF/A-2b',
-        what: 'The letter’s PDF is declared PDF/A-2b, which no gate here has proved Formancy Report makes.',
+      'not-pdfa': {
+        heading: 'The plain letter declared PDF/A-2b',
+        what: 'The letter’s PDF, drawn without Report’s PDF/A option, is declared PDF/A-2b and names Formancy Report as its producer; its own metadata does not say PDF/A-2b.',
       },
     },
   },
@@ -120,7 +120,7 @@ export const en = {
     evaluation: 'This demo is for evaluating the software, not for patient care.',
     purpose: 'Formancy Health says what it is not in one sentence, in English, which this page shows as its rules hold it:',
     conformance: (v) =>
-      `What this shows, and what it does not. In CI, the HL7 FHIR validator ${v.validator} checks the resources this code makes of a synthetic test corpus, offline: the Questionnaire against SDC ${v.sdc} on FHIR R4 ${v.r4}; the QuestionnaireResponse against its Questionnaire, SDC ${v.sdc} and CH ORF ${v.chOrf}’s profile for a response, and the CH ORF document against CH ORF ${v.chOrf} and CH Core ${v.chCore}, with CH Term ${v.chTerm}; the letter’s document Bundles against FHIR R4 ${v.r4}. CI’s validator gate fails when the validator finds an error, or a warning its register does not accept with a reason. The sample answers this page starts from are in that corpus, and so is every resource as it is shown before you change anything. What you enter here is not validated: this page runs no validator, and a document made of your input may not conform. Offline, the validator checks codes only against the code systems those packages hold: a LOINC or SNOMED CT code, and a language tag, are not checked. This is not a certification, and not an endorsement by HL7 or HL7 Switzerland.`,
+      `What this shows, and what it does not. In CI, the HL7 FHIR validator ${v.validator} checks the resources this code makes of a synthetic test corpus, offline: the Questionnaire against SDC ${v.sdc} on FHIR R4 ${v.r4}; the QuestionnaireResponse against its Questionnaire, SDC ${v.sdc} and CH ORF ${v.chOrf}’s profile for a response, and the CH ORF document against CH ORF ${v.chOrf} and CH Core ${v.chCore}, with CH Term ${v.chTerm}; the letter’s document Bundles against FHIR R4 ${v.r4}. veraPDF ${v.verapdf} judges the letter’s PDF, decoded from its document Bundles, as PDF/A-2b, and a plain control as not. CI’s validator gate fails when the validator finds an error, or a warning its register does not accept with a reason. The sample answers this page starts from are in that corpus, and so is every resource as it is shown before you change anything. What you enter here is not validated: this page runs no validator, and a document made of your input may not conform. Offline, the validator checks codes only against the code systems those packages hold: a LOINC or SNOMED CT code, and a language tag, are not checked. This is not a certification, and not an endorsement by HL7 or HL7 Switzerland.`,
     register: 'The warnings the register accepts, and why',
     affiliation:
       'CH Core and CH ORF are implementation guides published by HL7 Switzerland. Formancy Health is not affiliated with, endorsed or certified by HL7, HL7 Switzerland or eHealth Suisse.',

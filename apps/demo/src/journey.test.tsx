@@ -27,7 +27,8 @@ import { LANGUAGES, WORDS, type Language } from './words/index.js'
  * address names (src/test-setup.ts), as a browser would save them; and a
  * text in another language than the page's is known by its `lang`.
  */
-const pdf = fromBase64Binary(letter, 'letter')
+const pdf = fromBase64Binary(letter.pdfa2b, 'letter')
+const plain = fromBase64Binary(letter.plain, 'plain letter')
 const first = byFile(firstOf(sample, pdf))
 const en = WORDS.en
 /** formancy's submit button, which the page words as plain text. */
@@ -40,7 +41,7 @@ afterEach(() => {
 })
 
 function open(language: Language = 'en') {
-  return render(<Demo sample={sample} pdf={pdf} facts={facts} language={language} />)
+  return render(<Demo sample={sample} pdf={pdf} plain={plain} facts={facts} language={language} />)
 }
 
 /** The bytes a JSON region holds, by its name: what writeJson wrote. */
@@ -87,7 +88,7 @@ describe('the page, as it opens', () => {
     const rules = within(refused)
       .getAllByRole('listitem')
       .map((item) => item.querySelector('code')?.textContent)
-    expect(rules).toEqual(['version', 'unmapped', 'check-digit', 'check-digit', 'unproved'])
+    expect(rules).toEqual(['version', 'unmapped', 'check-digit', 'check-digit', 'mismatch'])
     for (const list of within(refused).getAllByRole('list')) expect(list.getAttribute('lang')).toBe('en')
   })
 

@@ -17,7 +17,7 @@ import { answeredOf, attempt, byFile, FILES, firstOf, questionnaireOf } from './
  */
 const sample = sampleOf()
 const letters = await lettersOf()
-const pdf = letters.PDF
+const pdf = letters['PDF/A-2b']
 const entries = corpus({ core, questionnaire, documents, letters, ch }) as readonly CorpusEntry[]
 
 describe("the page's first resources", () => {
