@@ -73,12 +73,15 @@ function judgeOne(entry, outcome, registered) {
   ]
 }
 
+/** What the corpus declared an entry's PDF to be, for its row: nothing where it declared none. */
+const declared = (entry) => (entry.declares === undefined ? {} : { declares: entry.declares })
+
 /**
  * The verdict: `{ resources, problems }`. `resources` is one row per corpus
  * entry, for the results file; `problems` every sentence that fails the
  * gate, empty when it passes.
  *
- * - `corpus`: `{ file, expect, why? }` per entry (scripts/validator/corpus.mjs);
+ * - `corpus`: `{ file, expect, why?, declares? }` per entry (scripts/validator/corpus.mjs);
  * - `outcomes`: readOutcomes' result;
  * - `warnings`: the register's entries, `{ id, reason }`;
  * - `pinned`: the validator version docs/release/validator.json pins;
@@ -102,7 +105,7 @@ export function judge({ corpus, outcomes, warnings, pinned, registered, loaded }
     const outcome = byFile.get(entry.file)
     if (outcome === undefined) {
       problems.push(`${entry.file} has no outcome: the validator did not judge it`)
-      return { file: entry.file, expect: entry.expect, verdict: 'not judged' }
+      return { file: entry.file, expect: entry.expect, ...declared(entry), verdict: 'not judged' }
     }
     for (const issue of outcome.issues) if (issue.severity === 'warning' && issue.id !== undefined) raised.add(issue.id)
     const wrong = judgeOne(entry, outcome, accepted)
@@ -111,6 +114,7 @@ export function judge({ corpus, outcomes, warnings, pinned, registered, loaded }
     return {
       file: entry.file,
       expect: entry.expect === 'accepted' ? 'accepted' : entry.expect.map(issueKey),
+      ...declared(entry),
       verdict: wrong.length === 0 ? 'as expected' : 'not as expected',
       refusals: refusals(outcome.issues, accepted).map(issueKey),
       registeredWarnings: outcome.issues.filter((issue) => issue.severity === 'warning' && accepted.has(issue.id)).map(nameOf),

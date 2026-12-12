@@ -25,7 +25,7 @@ import {
   factsOf,
   FACTS_IMPORT,
   LETTER_IMPORT,
-  letterOf,
+  lettersOf,
   outsideReads,
   pinned,
   SAMPLE_IMPORT,
@@ -82,15 +82,21 @@ describe("the plugin's modules", () => {
     expect(exported((await load(DEMO_MODULES[0] ?? '')).source)).toStrictEqual(original)
   })
 
-  // The letter the page carries is the one the validator gate judged: the
-  // bytes docs/release/letter.json registers, by their size and hash, and
-  // the module the page decodes them from is those bytes.
-  test('hand the page the letter as the bytes the register holds', async () => {
-    const pdf = await letterOf()
+  // The letters the page carries are the ones the validator gate judged:
+  // the bytes docs/release/letter.json registers for each render, by their
+  // size and hash, and the module the page decodes them from is those
+  // bytes -- the PDF/A-2b render the page attaches, and the plain one it
+  // declares PDF/A-2b on purpose (0019).
+  test('hand the page both letters as the bytes the register holds', async () => {
+    const letters = await lettersOf()
     const register = readLetter()
-    expect([pdf.length, sha256(pdf)]).toEqual([register.bytes, register.sha256])
+    for (const profile of ['PDF', 'PDF/A-2b'] as const)
+      expect([letters[profile].length, sha256(letters[profile])], profile).toEqual([register.renders[profile].bytes, register.renders[profile].sha256])
     const { source, watched } = await load(DEMO_MODULES[1] ?? '')
-    expect(fromBase64Binary(exported(source) as string, 'letter')).toEqual(new Uint8Array(pdf))
+    const module = exported(source) as { readonly plain: string; readonly pdfa2b: string }
+    expect(Object.keys(module).sort()).toEqual(['pdfa2b', 'plain'])
+    expect(fromBase64Binary(module.pdfa2b, 'letter')).toEqual(new Uint8Array(letters['PDF/A-2b']))
+    expect(fromBase64Binary(module.plain, 'plain letter')).toEqual(new Uint8Array(letters.PDF))
     expect(watched).toContain('docs/release/letter.json')
   })
 
@@ -103,13 +109,16 @@ describe("the plugin's modules", () => {
     expect(facts.versions).toMatchObject({ r4: FHIR_VERSION, chOrf: CH_ORF_VERSION, chCore: CH_CORE_VERSION })
     expect(facts.formancy).toBe(JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')).dependencies['@formancy/react'])
     expect(facts.report).toBe(readLetter().renderedBy['@formancy/report-render-pdf'])
+    expect(facts.versions.verapdf).toBe(JSON.parse(readFileSync(join(repo, 'docs', 'release', 'verapdf.json'), 'utf8')).version)
     expect(facts.purpose).toMatch(/medical device/)
+    // The page's letter documents are the corpus's PDF/A-2b ones, byte for
+    // byte: the letter the page attaches is the one veraPDF judged.
     expect(facts.corpus).toEqual([
       'questionnaire-demo-referral.json',
       'questionnaireresponse-demo-referral.json',
       'bundle-ch-orf-demo-referral.json',
-      'bundle-document-pdf-as-data.json',
-      'bundle-document-pdf-in-binary.json',
+      'bundle-document-pdfa-2b-as-data.json',
+      'bundle-document-pdfa-2b-in-binary.json',
     ])
     const { source } = await load(DEMO_MODULES[2] ?? '')
     expect(exported(source)).toStrictEqual(JSON.parse(JSON.stringify(facts)))
@@ -140,8 +149,8 @@ describe('the first resources the build holds to the corpus', () => {
     'questionnaire-demo-referral.json',
     'questionnaireresponse-demo-referral.json',
     'bundle-ch-orf-demo-referral.json',
-    'bundle-document-pdf-as-data.json',
-    'bundle-document-pdf-in-binary.json',
+    'bundle-document-pdfa-2b-as-data.json',
+    'bundle-document-pdfa-2b-in-binary.json',
   ]
   const resource = (file: string) => ({ resourceType: 'Basic', id: file.replace('.json', '') })
   const json = (file: string) => `{"resourceType":"Basic","id":"${file.replace('.json', '')}"}`

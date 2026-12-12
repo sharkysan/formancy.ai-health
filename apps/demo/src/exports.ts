@@ -52,7 +52,7 @@ export const FILES = {
   questionnaire: 'questionnaire-demo-referral.json',
   response: 'questionnaireresponse-demo-referral.json',
   document: 'bundle-ch-orf-demo-referral.json',
-  letter: { data: 'bundle-document-pdf-as-data.json', binary: 'bundle-document-pdf-in-binary.json' },
+  letter: { data: 'bundle-document-pdfa-2b-as-data.json', binary: 'bundle-document-pdfa-2b-in-binary.json' },
 } as const
 
 /** The letter's PDF, as it is downloaded. */
@@ -118,10 +118,15 @@ export function answeredOf(sample: Sample, answers: unknown): Answered {
   return { response: response.outcome, document: response.resource === undefined ? undefined : documentOf(sample, response.resource) }
 }
 
-/** The letter's document Bundle, as health-corpus's documents make it with health-document, its PDF where `placement` puts it. */
+/**
+ * The letter's document Bundle, as health-corpus's documents make it with
+ * health-document, its PDF where `placement` puts it, declared PDF/A-2b and
+ * made by the producer a gate here proved (0019): `pdf` is the PDF/A-2b
+ * render.
+ */
 export function letterOf(pdf: Uint8Array, placement: Placement): Outcome {
   return attempt(
-    () => referralDocument({ pdf, placement }),
+    () => referralDocument({ pdf, placement, profile: 'PDF/A-2b' }),
     ({ bundle }) => bundle,
   ).outcome
 }

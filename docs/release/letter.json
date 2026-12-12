@@ -1,10 +1,18 @@
 {
-  "$comment": "The referral letter's PDF (0008, 0012): what @formancy/health-corpus renders with Formancy Report's Node renderer, by its size and SHA-256. It is the PDF the validator gate judges inside the corpus's document Bundles and the one the demo's build carries into its page, and each refuses a render of other bytes (scripts/validator/letter.mjs), so a machine whose Node, zlib or Report renders the letter otherwise stops the gate or the build rather than one PDF being judged and another served. `renderedBy` is the Report releases health-corpus depends on, which scripts/validator/letter.test.mjs holds to its manifest, with the rest. Measured on 17 October 2026: the PDF the validator job judged in CI run 39070423844 (commit 6c8e96f, ubuntu24 image 20261012.334.1, Node 22.23.3), decoded from the attachment of its bundle-document-pdf-as-data.json, and a render on Windows 11 under Node 24.21.0 were the same 18,938 bytes, of this hash. Report 0.3.0 draws the letter, plain, to the same bytes: measured on 12 December 2026, the PDF the validator job judged in CI run 48997576090 (commit f7f75fc, ubuntu26 image 20261129.15.1, Node 22.23.5), decoded from the attachment of its bundle-document-pdf-as-data.json, and a render on Windows 11 under Node 24.21.0. A new Report release or a changed letter is measured where the gate runs and registered in a commit of its own, with a CHANGELOG line saying why.",
+  "$comment": "The referral letter's PDFs (0008, 0012, 0019): what @formancy/health-corpus renders with Formancy Report's Node renderer, plain and with Report's `pdfa: '2b'`, each by its size and SHA-256. They are the PDFs the validator gate judges inside the corpus's document Bundles -- veraPDF judging the PDF/A-2b as PDF/A-2b, and the plain one as a control that must fail -- and the ones the demo's build carries into its page, and each refuses a render of other bytes (scripts/validator/letter.mjs), so a machine whose Node, zlib or Report renders the letter otherwise stops the gate or the build rather than one PDF being judged and another served. `renderedBy` is the Report releases health-corpus depends on, which scripts/validator/letter.test.mjs holds to its manifest, with the rest. The plain letter, measured on 17 October 2026 under Report 0.1.0: the PDF the validator job judged in CI run 39070423844 (commit 6c8e96f, ubuntu24 image 20261012.334.1, Node 22.23.3), decoded from the attachment of its bundle-document-pdf-as-data.json, and a render on Windows 11 under Node 24.21.0 were the same 18,938 bytes, of its hash; Report 0.3.0 draws it to the same bytes, measured on 12 December 2026 the same way in CI run 48997576090 (commit f7f75fc, ubuntu26 image 20261129.15.1, Node 22.23.5) and on Windows 11 under Node 24.21.0. The PDF/A-2b, measured on 12 December 2026: a render on Windows 11 under Node 24.21.0, 23,183 bytes, of its hash, and the same bytes in CI run 49006071568 (commit eb28d6c on f3ec40d, ubuntu26 image 20261129.15.1, Node 22.23.5), where the validator gate took each PDF it judged, decoded from bundle-document-pdfa-2b-as-data.json and bundle-document-pdfa-2b-in-binary.json, to be the registered letter's bytes. A new Report release or a changed letter is measured where the gate runs and registered in a commit of its own, with a CHANGELOG line saying why.",
   "renderedBy": {
     "@formancy/report-render-pdf": "0.3.0",
     "@formancy/report-runtime": "0.3.0",
     "@formancy/report-spec": "0.3.0"
   },
-  "bytes": 18938,
-  "sha256": "04f0d59540b0353763547477be826be3a8920ce2da5afebc6c5604650de77321"
+  "renders": {
+    "PDF": {
+      "bytes": 18938,
+      "sha256": "04f0d59540b0353763547477be826be3a8920ce2da5afebc6c5604650de77321"
+    },
+    "PDF/A-2b": {
+      "bytes": 23183,
+      "sha256": "3317c28176b6f8c6cd1475c7b0168bd36044213140ae15169e70a3b05db69766"
+    }
+  }
 }

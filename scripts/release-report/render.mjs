@@ -7,15 +7,10 @@
 // the line per section saying where it comes from.
 
 import { BROWSERS, browserName, FACTS, prose } from '../browsers.mjs'
+import { validatorSection } from './render-validator.mjs'
 import { unwalked } from './results.mjs'
+import { code, table, yesNo } from './table.mjs'
 
-const code = (text) => `\`${text}\``
-const cell = (text) =>
-  String(text ?? '')
-    .replaceAll('|', '\\|')
-    .replaceAll('\n', ' ')
-const table = (head, rows) =>
-  [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((row) => `| ${row.map(cell).join(' | ')} |`)].join('\n')
 const seconds = (ms) => (ms === null || ms === undefined || Number.isNaN(ms) ? '' : `${(ms / 1000).toFixed(1)} s`)
 const distinct = (values) => [...new Set(values)]
 
@@ -337,7 +332,6 @@ const pct = (coverage) =>
   coverage === null
     ? ''
     : ['lines', 'branches', 'functions', 'statements'].map((metric) => (coverage[metric] === null ? '-' : String(coverage[metric]))).join(' / ')
-const yesNo = (value) => (value ? 'yes' : 'no')
 /** A row's skips, with those the validator job's run passed and those a machine allowed. */
 const skippedCell = (row) =>
   `${String(row.skipped + row.todo)}${row.ranInValidator === 0 ? '' : ` (${String(row.ranInValidator)} passed by the validator job)`}${row.allowed === 0 ? '' : ` (${String(row.allowed)} allowed, the validator missing)`}`
@@ -415,52 +409,6 @@ function resultsSection({ results }) {
       : "The repository's guards left no results.",
     '',
     ...installLines(install),
-  ].join('\n')
-}
-
-/** The validator gate, and its job's run of the registers' test. */
-function validatorSection({ results }) {
-  const { gate, suite } = results.validator
-  if (gate === null) return ['## Validator', '', 'The validator gate left no results in this run.'].join('\n')
-  return [
-    '## Validator',
-    '',
-    "The HL7 FHIR validator's verdict on the corpus (0005), from the gate's own file, held to the registers the checkout holds. A resource not judged as the corpus expects, another validator, another register, a package loaded that is not registered or a run that was not offline fails the run.",
-    '',
-    table(
-      [
-        'Passed',
-        'Validator',
-        'Java',
-        'Packages registered / loaded',
-        'Resources',
-        'To accept',
-        'Broken to refuse',
-        'Not as expected',
-        'Errors / warnings / information',
-        'Warnings accepted by id',
-        'Validator time',
-      ],
-      [
-        [
-          yesNo(gate.passed),
-          String(gate.reported),
-          String(gate.java ?? 'not recorded'),
-          `${String(gate.registered.length)} / ${gate.loaded === null ? 'not recorded' : String(gate.loaded.length)}`,
-          gate.resources,
-          gate.accepted,
-          gate.broken,
-          gate.notAsExpected.length,
-          `${String(gate.issues.errors)} / ${String(gate.issues.warnings)} / ${String(gate.issues.information)}`,
-          gate.registeredWarnings.join(', ') || 'none',
-          gate.seconds?.validator === undefined ? 'not measured' : `${String(gate.seconds.validator)} s`,
-        ],
-      ],
-    ),
-    '',
-    suite.present
-      ? `The validator job's run of the registers' test: ${String(suite.passed)} of ${String(suite.tests)} passed in ${String(suite.files)} file(s), every case the gate's downloads and run let it read.`
-      : "The validator job's run of the registers' test left no results here; on a machine, the guards run its every case once the gate has run there.",
   ].join('\n')
 }
 

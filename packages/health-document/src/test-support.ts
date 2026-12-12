@@ -26,6 +26,20 @@ export function bytesOf(text: string): Uint8Array {
 /** The smallest PDF the package attaches: its header, one line, and its end-of-file marker. */
 export const minimalPdf = (header = '%PDF-1.7') => bytesOf(`${header}\n%synthetic\n%%EOF\n`)
 
+/** What a PDF/A-2b's XMP says of itself, in the element form PDFKit writes. */
+export const PDFA_2B = '<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>'
+
+/**
+ * The smallest PDF the package attaches as a PDF/A-2b: `minimalPdf`'s
+ * lines with `xmp` on a line of its own before the end-of-file marker.
+ * Only the identification is there; nothing else of PDF/A is, which only
+ * a validator such as veraPDF would see.
+ */
+export const pdfaPdf = ({ header = '%PDF-1.4', xmp = PDFA_2B }: { header?: string; xmp?: string } = {}) => bytesOf(`${header}\n%synthetic\n${xmp}\n%%EOF\n`)
+
+/** The producer a gate here proved writes PDF/A-2b, as a host names it (0019). */
+export const PRODUCER = '@formancy/report-render-pdf@0.3.0'
+
 /** A refused export's refusals, each as `rule path`; an export that was not refused fails the test. */
 export function refusedAs(result: { readonly ok: true } | { readonly ok: false; readonly refusals: readonly Refusal[] }): string[] {
   if (result.ok) throw new Error('expected the export to be refused, and it was not')

@@ -5,7 +5,7 @@ import * as documents from '@formancy/health-corpus'
 import * as questionnaire from '@formancy/health-questionnaire'
 import { describe, expect, test } from 'vitest'
 import { corpus } from '../../../scripts/validator/corpus.mjs'
-import { letterOf, sampleOf, sampleProblems, type CorpusEntry } from './build/plugin.js'
+import { lettersOf, sampleOf, sampleProblems, type CorpusEntry } from './build/plugin.js'
 import { answeredOf, attempt, byFile, FILES, firstOf, questionnaireOf } from './exports.js'
 
 /**
@@ -16,8 +16,9 @@ import { answeredOf, attempt, byFile, FILES, firstOf, questionnaireOf } from './
  * it needs `pnpm build`, as the corpus's own guards do.
  */
 const sample = sampleOf()
-const pdf = await letterOf()
-const entries = corpus({ core, questionnaire, documents, pdf, ch }) as readonly CorpusEntry[]
+const letters = await lettersOf()
+const pdf = letters['PDF/A-2b']
+const entries = corpus({ core, questionnaire, documents, letters, ch }) as readonly CorpusEntry[]
 
 describe("the page's first resources", () => {
   // The page says that what it shows before anything is changed is what the

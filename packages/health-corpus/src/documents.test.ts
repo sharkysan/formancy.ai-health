@@ -2,11 +2,12 @@ import { createHash } from 'node:crypto'
 import { readJson, writeJson, type FhirJson } from '@formancy/health-core'
 import { toDocumentBundle, toDocumentReference, type Bundle } from '@formancy/health-document'
 import { describe, expect, test } from 'vitest'
-import { NAMES, referralContext, referralDocument, referralDocumentContext, type Placement } from './documents.js'
+import { LETTER_PROFILES, NAMES, referralContext, referralDocument, referralDocumentContext, type LetterProfile, type Placement } from './documents.js'
 import { renderReferral } from './pdf.js'
 import { REFERRAL_DATA } from './referral.js'
 
 const pdf = await renderReferral()
+const pdfa = await renderReferral('PDF/A-2b')
 
 /** The document of the corpus's PDF, which health-document must not refuse. */
 function bundled(placement: Placement, response?: Parameters<typeof referralDocument>[0]['response']): Bundle {
@@ -111,7 +112,7 @@ describe("the corpus's PDF, attached to a document", () => {
   // look inside a Binary an attachment names. health-document holds the
   // attachment to the Binary's bytes, and refuses.
   test("with another letter's Binary in place of its own, is refused for the size and the hash", async () => {
-    const other = await renderReferral({
+    const other = await renderReferral('PDF', {
       ...REFERRAL_DATA,
       header: { ...REFERRAL_DATA.header, question: 'Eine andere synthetische Fragestellung, länger als die erste.' },
     })
@@ -150,6 +151,39 @@ describe("the corpus's PDF, attached to a document", () => {
     expect(writeJson(entry(bundle, NAMES.response))).toBe(writeJson(response))
     const sections = entry(bundle, NAMES.composition)['section'] as readonly Read[]
     expect(writeJson(sections[1] as Read)).toBe(`{"title":"Formular","entry":[{"reference":"${NAMES.response}"}]}`)
+  })
+})
+
+describe("the corpus's PDF/A-2b, attached to a document", () => {
+  /** The document of the PDF/A-2b letter, declared so, which health-document must not refuse. */
+  function bundledPdfa(placement: Placement): Read {
+    const result = referralDocument({ pdf: pdfa, placement, profile: 'PDF/A-2b' })
+    if (!result.ok) throw new Error(`refused: ${result.refusals.map((refusal) => refusal.message).join('; ')}`)
+    return readBack(result.bundle)
+  }
+
+  // The acceptance: the bytes Report drew as PDF/A-2b, attached in the
+  // attachment and in a Binary, and read back unchanged by Node's own
+  // base64 -- what veraPDF judges in the gate is these bytes, decoded from
+  // the JSON text, not the render (0019).
+  test.each(['data', 'binary'] as const)('with its bytes in %s, reads back as every byte Report rendered', (placement) => {
+    const bundle = bundledPdfa(placement)
+    const attachment = attachmentOf(bundle)
+    const data = placement === 'data' ? attachment['data'] : entry(bundle, NAMES.binary)['data']
+    expect(Buffer.from(data as string, 'base64').equals(Buffer.from(pdfa))).toBe(true)
+    expect(digits(attachment['size'] as FhirJson)).toBe(String(pdfa.length))
+    expect(attachment['hash']).toBe(sha1(pdfa))
+  })
+
+  // "A document's identifier is never re-used": each document the corpus
+  // makes of the letter, plain or PDF/A-2b, in its attachment or a Binary,
+  // has one of its own, or a receiver would file two documents as one.
+  test('each document of the letter has an identifier of its own', () => {
+    const identifiers = LETTER_PROFILES.flatMap((profile: LetterProfile) =>
+      (['data', 'binary'] as const).map((placement) => referralDocumentContext({ pdf: profile === 'PDF' ? pdf : pdfa, placement, profile }).identifier.value),
+    )
+    expect(identifiers).toHaveLength(4)
+    expect(new Set(identifiers).size).toBe(4)
   })
 })
 

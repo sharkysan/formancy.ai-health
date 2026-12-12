@@ -138,7 +138,7 @@ describe('the limitations a run shows', () => {
   // own file, and says so when no gate ran.
   test('name the validator the gate ran, on what, and what it judged, or that it did not run', () => {
     expect(derivedLimitations(report())).toContain(
-      'The HL7 FHIR validator 7.0.2 ran offline, on Java 17.0.4, against the 2 registered packages, and judged 2 resources of the corpus, 1 of them broken on purpose; a conformance claim is about those resources and no other.',
+      'The HL7 FHIR validator 7.0.2 ran offline, on Java 17.0.4, against the 2 registered packages, and judged 3 resources of the corpus, 1 of them broken on purpose; a conformance claim is about those resources and no other.',
     )
     expect(derivedLimitations(report((inputs) => (job(inputs, 'validator').validator = null)))).toContain(
       'No validator gate ran in this run: nothing here judged the FHIR the packages write.',
@@ -269,9 +269,27 @@ describe('the Markdown', () => {
   test('shows the validator gate’s verdict and its job’s run of the registers', () => {
     const markdown = renderContent(report())
     const section = markdown.slice(markdown.indexOf('## Validator'), markdown.indexOf('## Build identity'))
-    expect(section).toContain('| yes | 7.0.2 | 17.0.4 | 2 / 2 | 2 | 1 | 1 | 0 | 1 / 1 / 2 | TERMINOLOGY_TX_WARNING | 24.3 s |')
+    expect(section).toContain('| yes | 7.0.2 | 17.0.4 | 2 / 2 | 3 | 2 | 1 | 0 | 1 / 1 / 2 | TERMINOLOGY_TX_WARNING | 24.3 s |')
     expect(section).toContain("The validator job's run of the registers' test: 2 of 2 passed in 1 file(s)")
     expect(renderContent(report((inputs) => (job(inputs, 'validator').validator = null)))).toContain('The validator gate left no results in this run.')
+  })
+
+  // veraPDF's verdict is the PDF/A claim's evidence (0019): which veraPDF,
+  // how many declared PDFs it judged, and that it refused the control, with
+  // a row per file; and a gate that recorded none says so.
+  test('shows veraPDF’s version, the PDFs it judged and the control’s verdict', () => {
+    const markdown = renderContent(report())
+    const section = markdown.slice(markdown.indexOf('## Validator'), markdown.indexOf('## Build identity'))
+    expect(section).toContain(
+      'veraPDF 1.30.3, run with --flavour 2b, judged 1 PDF the corpus declares PDF/A, and the control, the plain letter as PDF/A-2b, in 2.9 s: the control does not comply.',
+    )
+    expect(section).toContain(
+      '| bundle-document-pdfa-2b-as-data.pdf | bundle-document-pdfa-2b-as-data.json, in data | PDF/A-2b | PDF/A-2b validation profile | compliant | yes | 144 | none |',
+    )
+    expect(section).toContain(
+      '| control-plain-letter.pdf | the control | PDF/A-2b | PDF/A-2b validation profile | non-compliant | no | 142 | 6.2.4.3-2, 6.6.2.1-1 |',
+    )
+    expect(renderContent(report((inputs) => delete job(inputs, 'validator').validator.gate.pdfa))).toContain('The validator gate recorded no veraPDF run.')
   })
 
   // Every register line names the record that states it, and a held line
@@ -384,7 +402,7 @@ describe('the subject and the summary', () => {
     expect(summary).toContain('The full report of the run that gated this: https://example.invalid/report.md')
     expect(summary).toContain('The notes above are CHANGELOG.md’s `Unreleased` section.')
     expect(summary).toContain(
-      "5 of 5 tests passed across 4 packages; the install gate passed; the validator gate passed, 2 resources judged as the corpus expects; the demo's browser gate made 30 checks in 6 passes, in Chromium, Firefox and WebKit, and none failed.",
+      "5 of 5 tests passed across 4 packages; the install gate passed; the validator gate passed, 3 resources judged as the corpus expects; the demo's browser gate made 30 checks in 6 passes, in Chromium, Firefox and WebKit, and none failed.",
     )
     expect(
       renderSummary(report((inputs) => (job(inputs, 'browser-webkit').browserGates[0].checks.failed = ['phone, 360, fr: the page set no cookie: cookies: a']))),

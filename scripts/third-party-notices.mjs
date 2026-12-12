@@ -55,8 +55,15 @@
 // does (0008): a document made with the face, which the face's OFL-1.1
 // leaves outside its terms ("The requirement for fonts to remain under
 // this license does not apply to any document created using the Font
-// Software"), so no notice is owed for it. Node built-ins and this
-// repository's licence policy only.
+// Software"), so no notice is owed for it. The PDF/A-2b letter, which the
+// page carries since 0019, also embeds an sRGB output intent: PDFKit
+// 0.19.1's data/sRGB_IEC61966_2_1.icc, 3,024 bytes, the International
+// Color Consortium's sRGB2014 ("Copyright International Color Consortium,
+// 2015"): one of the letter's streams, inflated, is that file byte for
+// byte, compared on 12 December 2026. The ICC lets it "be copied, distributed, embedded,
+// made, used, and sold without restriction", as formancy.ai-report 0031
+// read its terms on 18 October 2026, so no notice is owed for it either.
+// Node built-ins and this repository's licence policy only.
 
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'

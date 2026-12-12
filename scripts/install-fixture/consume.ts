@@ -24,6 +24,7 @@ import {
 } from '@formancy/health-core'
 import { CH_ORF_DOCUMENT, GLN_SYSTEM, PROFILES, ahvn13, gln, toChOrfDocument, type ChOrfContext } from '@formancy/health-ch'
 import {
+  PROVED_PDF_PRODUCERS,
   PROVED_PDF_PROFILES,
   toDocumentBundle,
   toDocumentReference,
@@ -201,7 +202,8 @@ const attachment = `"attachment":{"contentType":"application/pdf","data":"${Buff
 if (!written_reference.includes(attachment)) throw new Error(`the DocumentReference lacks ${attachment}: ${written_reference}`)
 if (!Buffer.from(fromBase64Binary(toBase64Binary(pdfBytes, 'data'), 'data')).equals(Buffer.from(pdfBytes)))
   throw new Error('health-core did not read back the bytes it encoded')
-if (PROVED_PDF_PROFILES.join() !== 'PDF') throw new Error(`the published package attaches ${PROVED_PDF_PROFILES.join()}, not a plain PDF alone`)
+if (PROVED_PDF_PROFILES.join() !== 'PDF,PDF/A-2b')
+  throw new Error(`the published package attaches ${PROVED_PDF_PROFILES.join()}, not a plain PDF and the PDF/A-2b a gate here proved`)
 
 // The document Bundle through the published entry: the Composition first,
 // the timestamp written as meta.lastUpdated too, the host's entries after.
@@ -230,14 +232,34 @@ const written_bundle = writeJson(bundle)
 const head = `{"resourceType":"Bundle","meta":{"lastUpdated":"2026-10-17T10:05:00+02:00"},"identifier":{"system":"urn:ietf:rfc:3986","value":"urn:uuid:00000000-0000-4000-8000-000000000009"},"type":"document","timestamp":"2026-10-17T10:05:00+02:00","entry":[{"fullUrl":"${names.composition}","resource":{"resourceType":"Composition"`
 if (!written_bundle.startsWith(head) || !written_bundle.includes(attachment)) throw new Error(`the Bundle is not the document: ${written_bundle.slice(0, 400)}`)
 
-// A PDF declared PDF/A, which nothing has proved, and a reference to an
-// entry the document does not hold, are refused by health-core's Refusal,
-// the class a host already branches on: a dist with a second copy of
-// health-core would fail the instanceof.
-const declared = toDocumentReference({ bytes: pdfBytes, profile: 'PDF/A-2b' }, referenceContext)
-const [unproved] = declared.ok ? [] : declared.refusals
-if (!(unproved instanceof Refusal) || unproved.rule !== 'unproved' || unproved.path !== 'pdf.profile')
-  throw new Error('a PDF/A declaration was not refused as unproved')
+// A PDF/A-2b from the producer a gate here proved, whose own metadata
+// says part 2, conformance B, is attached (0019); the same without a
+// producer, the plain PDF declared PDF/A-2b by that producer, and a PDF/A
+// no gate here proves are refused by health-core's Refusal, the class a
+// host already branches on: a dist with a second copy of health-core
+// would fail the instanceof, and one that lost the list or the reading
+// of the metadata would attach what nothing proved. The PDF/A bytes are
+// synthetic: the identification alone, which is what health-document
+// reads; that a producer's bytes conform is the gate's, not this check's.
+const pdfaBytes = new Uint8Array(Buffer.from('%PDF-1.7\n<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>\n%%EOF\n', 'latin1'))
+const producer = PROVED_PDF_PRODUCERS['PDF/A-2b']?.[0]
+if (producer === undefined) throw new Error('the published package names no producer of PDF/A-2b')
+const pdfa = toDocumentReference({ bytes: pdfaBytes, profile: 'PDF/A-2b', producer }, referenceContext)
+if (!pdfa.ok) throw new Error(`toDocumentReference refused a PDF/A-2b from ${producer}: ${pdfa.refusals.map((refusal) => refusal.message).join('; ')}`)
+/** The one refusal of `pdf` declared as `declared`, as `rule at path`, checked to be health-core's Refusal. */
+const refusedAs = (bytes: Uint8Array, declared: { readonly profile: 'PDF/A-1b' | 'PDF/A-2b'; readonly producer?: string }): string => {
+  const result = toDocumentReference({ bytes, ...declared }, referenceContext)
+  const refusals = result.ok ? [] : result.refusals
+  if (refusals.length !== 1 || !(refusals[0] instanceof Refusal)) throw new Error(`a PDF declared ${declared.profile} was not refused once, by a Refusal`)
+  return `${refusals[0].rule} at ${refusals[0].path}`
+}
+const pdfaRefusals = [
+  refusedAs(pdfaBytes, { profile: 'PDF/A-2b' }),
+  refusedAs(pdfBytes, { profile: 'PDF/A-2b', producer }),
+  refusedAs(pdfaBytes, { profile: 'PDF/A-1b', producer }),
+]
+if (pdfaRefusals.join('; ') !== 'absent at pdf.producer; mismatch at pdf.bytes; unproved at pdf.profile')
+  throw new Error(`the PDF/A declarations were refused as ${pdfaRefusals.join('; ')}`)
 const dangling = toDocumentBundle({ ...document, entries: document.entries.slice(1) })
 const [unresolved] = dangling.ok ? [] : dangling.refusals
 if (!(unresolved instanceof Refusal) || unresolved.rule !== 'dangling' || unresolved.path !== 'context.composition.subject.reference')
@@ -250,6 +272,8 @@ export function refusedByTheDocumentTypes(): void {
   toDocumentReference({ bytes: '%PDF-1.4', profile: 'PDF' }, referenceContext)
   // @ts-expect-error PDF/A without its conformance level names no profile
   toDocumentReference({ bytes: pdfBytes, profile: 'PDF/A' }, referenceContext)
+  // @ts-expect-error a producer is named as text
+  toDocumentReference({ bytes: pdfBytes, profile: 'PDF/A-2b', producer: 42 }, referenceContext)
 }
 
 // A CH ORF document from the tarballs: the answers health-questionnaire
@@ -353,7 +377,7 @@ console.log(
   `ok: @formancy/health-questionnaire wrote a QuestionnaireResponse of ${String(written_response.length)} characters and refused a fraction on an integer item`,
 )
 console.log(
-  `ok: @formancy/health-document wrote a document Bundle of ${String(written_bundle.length)} characters carrying a PDF, and refused a PDF/A declaration and a dangling reference`,
+  `ok: @formancy/health-document wrote a document Bundle of ${String(written_bundle.length)} characters carrying a PDF, attached a PDF/A-2b from ${producer}, and refused three PDF/A declarations and a dangling reference`,
 )
 console.log(
   `ok: @formancy/health-ch wrote a CH ORF document of ${String(written_ch_orf.length)} characters, and refused a GLN's wrong check digit and a printed AHV number`,

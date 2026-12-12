@@ -1,12 +1,18 @@
 # Getting started: a formancy form, its answers and a Report PDF as FHIR resources, and a CH ORF referral
 
 This guide takes an application developer from an empty npm project to
-what Formancy Health 0.1.0 exports: a formancy form as an SDC
+what Formancy Health exports: a formancy form as an SDC
 Questionnaire, a person's answers to it as a QuestionnaireResponse, a PDF
 that Formancy Report rendered in a document Bundle, and a referral as a CH
-ORF document, each FHIR® R4 JSON written exactly. It is written for the
-0.1.0 developer preview: the packages are the ones
-[README.md](../README.md#packages) lists, under Node. Nothing in them sends
+ORF document, each FHIR® R4 JSON written exactly. It is written for what
+`main` holds, which the install gate packs and runs: the 0.1.0 developer
+preview and what has changed since, as
+[CHANGELOG.md](../CHANGELOG.md#unreleased) says. Section 4 renders the
+letter as PDF/A-2b and declares it so, naming its producer, which 0.1.0's
+health-document does not accept -- it refuses every PDF/A and has no
+`producer` -- so on 0.1.0 attach the letter as `'PDF'` until the release
+after it. The packages are the ones [README.md](../README.md#packages)
+lists, under Node. Nothing in them sends
 anything: your application gets the JSON back and sends it itself.
 Formancy Health is not an EHR, a FHIR server or a terminology service, and
 it is not intended as a medical device: the packages write what your
@@ -246,9 +252,10 @@ names where in the answers, and never the answer
 ## 4. A document Bundle with a Report PDF attached
 
 A PDF travels as its own bytes. Here Formancy Report renders the referral
-letter -- a definition and its data, resolved and drawn in Node -- and
-health-document attaches the bytes to a DocumentReference, with their size
-and SHA-1 computed from them, and assembles a document Bundle of what its
+letter as PDF/A-2b -- a definition and its data, resolved and drawn in
+Node -- and health-document attaches the bytes to a DocumentReference,
+declared PDF/A-2b with the renderer that made them, with their size and
+SHA-1 computed from them, and assembles a document Bundle of what its
 Composition refers to. In `referral.ts`:
 
 ```ts guide=node
@@ -296,7 +303,7 @@ const letterData: ReportData = {
 
 const resolution = resolveReport(letter, letterData, { mode: 'final', creationDate: '2026-10-17T08:00:00Z', timeZone: 'Europe/Zurich' })
 if (!resolution.ok) throw new Error(resolution.errors.map((error) => `${error.code} at ${error.path}`).join('; '))
-const pdf = await renderPdf(resolution.document, { maxPages: 2 })
+const pdf = await renderPdf(resolution.document, { maxPages: 2, pdfa: '2b' })
 ```
 
 The creation date and the zone are yours to fix: the same report, data and
@@ -310,7 +317,7 @@ import { toDocumentBundle, toDocumentReference, type DocumentReferenceContext } 
 const consultation = { system: 'http://terminology.hl7.org/CodeSystem/v2-0270', code: 'CN', display: 'Consultation' }
 const filing: DocumentReferenceContext = { status: 'current', type: consultation, subject: { reference: names.patient }, date: '2026-10-17T10:00:00+02:00', title: 'Zuweisung' }
 
-const attached = toDocumentReference({ bytes: pdf, profile: 'PDF' }, filing)
+const attached = toDocumentReference({ bytes: pdf, profile: 'PDF/A-2b', producer: '@formancy/report-render-pdf@0.3.0' }, filing)
 if (!attached.ok) throw new Error(attached.refusals.map((refusal) => `${refusal.rule} at ${refusal.path}`).join('; '))
 const { attachment } = attached.documentReference.content[0]
 if (attachment.size.text !== String(pdf.length) || attachment.hash !== createHash('sha1').update(pdf).digest('base64')) throw new Error('the attachment does not describe the PDF')
@@ -346,9 +353,9 @@ await writeFile('document.json', writeJson(assembled.bundle))
 console.log(`document: ${assembled.bundle.entry.map((entry) => String(entry.resource['resourceType'])).join(', ')}`)
 console.log(`attached: ${attachment.contentType}, "${attachment.title}", with the size and SHA-1 of the bytes Report rendered`)
 
-// The same PDF declared PDF/A, which no gate here has proved Report writes.
-const archived = toDocumentReference({ bytes: pdf, profile: 'PDF/A-2b' }, filing)
-if (!archived.ok) for (const refusal of archived.refusals) console.log(`refused: ${refusal.rule} at ${refusal.path}: ${refusal.message}`)
+// The same PDF declared PDF/A-2b without naming the renderer that made it.
+const unnamed = toDocumentReference({ bytes: pdf, profile: 'PDF/A-2b' }, filing)
+if (!unnamed.ok) for (const refusal of unnamed.refusals) console.log(`refused: ${refusal.rule} at ${refusal.path}: ${refusal.message}`)
 ```
 
 This prints:
@@ -356,8 +363,22 @@ This prints:
 ```text guide=node
 document: Composition, Patient, Practitioner, DocumentReference, QuestionnaireResponse
 attached: application/pdf, "Zuweisung", with the size and SHA-1 of the bytes Report rendered
-refused: unproved at pdf.profile: pdf.profile: it declares a PDF profile that no gate here has proved its producer makes, and a declaration is never taken on trust: until one is proved, only a plain PDF is attached
+refused: absent at pdf.producer: pdf.producer: it is absent, and the resource needs it from the host: nothing here makes one up
 ```
+
+A PDF/A declaration is taken only from a producer a gate here has
+proved, as `PROVED_PDF_PRODUCERS` lists them -- today Formancy Report
+0.3.0's Node renderer, for PDF/A-2b -- and only when the bytes' own
+metadata says part 2, conformance B: the plain PDF, declared PDF/A-2b by
+the same renderer, is refused as a mismatch. CI's validator gate runs
+veraPDF over the letter that renderer draws for its corpus, in the
+attachment and in a Binary, and fails when it does not comply, or when a
+plain letter beside it does. What that proves is the corpus letter's: a
+template of yours, drawn by the same renderer, is judged by no gate here,
+and health-document's check reads what the bytes say of themselves, not
+whether they conform. A plain PDF is attached as `'PDF'`, with no
+producer
+([0019](./decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 
 The Composition comes first, then your entries in your order, every
 reference resolved before anything is written: an entry the Composition
@@ -457,9 +478,12 @@ and what CH ORF asks of a document that this one does not write, is
   validator and that corpus, and nothing more. Offline, a LOINC, SNOMED CT
   or UCUM code and a language tag's registration are not checked
   ([0005](./decisions/0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md)).
-- **Archive.** A PDF is attached as a plain PDF, checked by its first and
-  last lines; PDF/A is refused until a gate proves a producer writes it
-  ([0008](./decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)).
+- **Archive what nothing proved.** A PDF is attached as a plain PDF,
+  checked by its first and last lines, or as PDF/A-2b from a producer a
+  gate here proved, whose own metadata says so; every other PDF/A is
+  refused, and a PDF/A-2b of a template of yours is proved by no gate here
+  ([0008](./decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md),
+  [0019](./decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 - **Decide anything clinical.** What a resource says is what your
   application handed over.
 

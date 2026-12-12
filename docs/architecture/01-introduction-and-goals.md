@@ -61,8 +61,10 @@ README's [What 0.1.0 is](../../README.md#what-010-is) says whom it is for,
 what it publishes and where the gates it is held to are.
 
 **Not in 0.1.0**, as the README's [list](../../README.md#not-in-010) has
-it: PDF/A, and with it the CH EPR's MHD document, which wait for a gate
-here that proves a producer of PDF/A; extraction from a QuestionnaireResponse;
+it: PDF/A, which `main` now attaches as PDF/A-2b from Formancy Report
+0.3.0's Node renderer, proved by the validator gate
+([0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)), and the CH EPR's MHD document, which
+waits for H10; extraction from a QuestionnaireResponse;
 Germany's, the United Kingdom's, Austria's and HL7 Europe's profiles; file,
 signature, ranking, matrix and rich-text items; FHIRPath anywhere; and of
 CH ORF the Questionnaire inside the Bundle, a PDF and the Composition's

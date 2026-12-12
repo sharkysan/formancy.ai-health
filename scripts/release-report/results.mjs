@@ -298,6 +298,28 @@ function validatorRow({ gate, job }) {
     registeredWarnings: distinct(rows.flatMap((row) => row.registeredWarnings ?? [])).sort(),
     seconds: gate.seconds ?? null,
     wallMs: gate.startedAt === undefined || gate.finishedAt === undefined ? null : wall(gate),
+    // The resources the corpus declares PDF/A, and veraPDF's run over their
+    // PDFs and the control (0019), or null where the gate recorded none.
+    declared: rows.filter((row) => typeof row.declares === 'string').map((row) => ({ file: row.file, declares: row.declares })),
+    pdfa: pdfaOf(gate.pdfa),
+  }
+}
+
+/**
+ * veraPDF's run as the gate recorded it: the release that ran, its
+ * options, the flavour its command line forced, and its verdict on each
+ * file as veraPDF reported it; null where there is none.
+ */
+function pdfaOf(pdfa) {
+  if (typeof pdfa !== 'object' || pdfa === null) return null
+  return {
+    version: pdfa.verapdf?.version ?? null,
+    sha256: pdfa.verapdf?.sha256 ?? null,
+    reported: Array.isArray(pdfa.verapdf?.reported) ? pdfa.verapdf.reported : null,
+    options: Array.isArray(pdfa.options) ? pdfa.options : [],
+    flavour: typeof pdfa.flavour === 'string' ? pdfa.flavour : null,
+    files: Array.isArray(pdfa.files) ? pdfa.files : [],
+    seconds: pdfa.seconds ?? null,
   }
 }
 

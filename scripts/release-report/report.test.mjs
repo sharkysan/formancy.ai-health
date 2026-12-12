@@ -750,6 +750,102 @@ describe('the validator gate', () => {
     ])
   })
 
+  // veraPDF's run (0019): the claim that a PDF the corpus declares PDF/A is
+  // one rests on it, so the report holds the gate's record of it again --
+  // which veraPDF ran, offline, on every declared PDF, as the flavour its
+  // declaration names, and beside a control it refused.
+  test('passes a run whose veraPDF section holds everything', () => {
+    expect(withDefect(() => {})).toEqual([])
+  })
+
+  // A gate from before veraPDF, or one whose writer lost the section, judged
+  // no PDF: its PDF/A claims rest on nothing.
+  test('fails the run when it recorded no veraPDF run', () => {
+    expect(withDefect((inputs) => delete gate(inputs).pdfa)).toEqual([
+      'the validator gate recorded no veraPDF run, so no PDF the corpus declares PDF/A was judged',
+    ])
+  })
+
+  // Another release, or other bytes under the pinned name, is a judge the
+  // register's hash and 0019's reading of its licence are not of.
+  test('fails the run when its veraPDF is not the registered one', () => {
+    expect(
+      withDefect((inputs) => {
+        for (const part of gate(inputs).pdfa.verapdf.reported) part.version = '1.30.1'
+        gate(inputs).pdfa.verapdf.sha256 = 'f'.repeat(64)
+      }),
+    ).toEqual([
+      'the validator gate ran veraPDF core 1.30.1, validation-model 1.30.1, apps 1.30.1, where docs/release/verapdf.json pins 1.30.3',
+      `the validator gate ran a veraPDF JAR it records as ${'f'.repeat(64)}, not the ${'4c'.repeat(32)} docs/release/verapdf.json registers`,
+    ])
+    expect(withDefect((inputs) => (gate(inputs).pdfa.verapdf.reported = null))).toEqual([
+      'the validator gate ran veraPDF nothing it reported, where docs/release/verapdf.json pins 1.30.3',
+    ])
+  })
+
+  // veraPDF judges offline because its HTTP and HTTPS proxies are dead ports: a command
+  // line that lost one could have reached the network, and been answered.
+  test('fails the run when veraPDF ran without a dead proxy', () => {
+    expect(withDefect((inputs) => (gate(inputs).pdfa.options = gate(inputs).pdfa.options.filter((option) => !option.startsWith('-Dhttps.proxyHost'))))).toEqual(
+      ['the validator gate ran veraPDF without -Dhttps.proxyHost=127.0.0.1, so it was not held offline'],
+    )
+  })
+
+  // A resource the corpus declares PDF/A whose PDF veraPDF never saw is a
+  // declaration nothing judged.
+  test('fails the run when a resource declared PDF/A has no PDF judged from it', () => {
+    expect(withDefect((inputs) => (gate(inputs).pdfa.files = gate(inputs).pdfa.files.filter((row) => row.from === null)))).toEqual([
+      'the validator gate’s corpus declares bundle-document-pdfa-2b-as-data.json PDF/A-2b, and veraPDF judged no PDF from it',
+    ])
+  })
+
+  // The claim itself: every declared PDF complies, every rule passed.
+  test('fails the run when a declared PDF does not comply, or failed a rule', () => {
+    expect(
+      withDefect((inputs) => {
+        Object.assign(gate(inputs).pdfa.files[0], { compliant: false, failed: ['6.2.11.4.1-1'] })
+      }),
+    ).toEqual([
+      'veraPDF found bundle-document-pdfa-2b-as-data.pdf, from bundle-document-pdfa-2b-as-data.json, declared PDF/A-2b, not compliant, failing 6.2.11.4.1-1',
+    ])
+    expect(withDefect((inputs) => (gate(inputs).pdfa.files[0].failed = ['6.2.11.4.1-1']))).toEqual([
+      'veraPDF found bundle-document-pdfa-2b-as-data.pdf, from bundle-document-pdfa-2b-as-data.json, declared PDF/A-2b, compliant, failing 6.2.11.4.1-1',
+    ])
+  })
+
+  // A PDF judged as another flavour was asked another question than the
+  // one its declaration names. Both are what the gate measured: the flavour
+  // read from the command line veraPDF ran with, and the profile veraPDF
+  // reported judging each file against, never a value the gate computed
+  // from the declaration and the report would compute again.
+  test('fails the run when a PDF was judged as another flavour than its declaration names', () => {
+    expect(withDefect((inputs) => (gate(inputs).pdfa.flavour = '3b'))).toEqual(['veraPDF ran with --flavour 3b, where PDF/A-2b is judged as 2b'])
+    expect(withDefect((inputs) => delete gate(inputs).pdfa.flavour)).toEqual(['veraPDF ran with --flavour null, where PDF/A-2b is judged as 2b'])
+    expect(withDefect((inputs) => (gate(inputs).pdfa.files[0].profile = 'PDF/A-3b validation profile'))).toEqual([
+      'veraPDF judged bundle-document-pdfa-2b-as-data.pdf against the PDF/A-3b validation profile, where PDF/A-2b is judged against the PDF/A-2b validation profile',
+    ])
+  })
+
+  // A declared PDF veraPDF passed no rule of was judged against nothing:
+  // compliant there says nothing of it.
+  test('fails the run when veraPDF passed no rule of a declared PDF', () => {
+    expect(withDefect((inputs) => (gate(inputs).pdfa.files[0].passed = 0))).toEqual([
+      'veraPDF passed no rule of bundle-document-pdfa-2b-as-data.pdf, declared PDF/A-2b, so its verdict on it is a verdict on nothing',
+    ])
+  })
+
+  // The control is the run's proof that its veraPDF refuses what is not
+  // PDF/A: without it, or with it passed, a veraPDF that passes anything
+  // passes the corpus too.
+  test('fails the run when there is no control, or the control complies', () => {
+    expect(withDefect((inputs) => (gate(inputs).pdfa.files = gate(inputs).pdfa.files.filter((row) => row.from !== null)))).toEqual([
+      'the validator gate records no control, so nothing showed its veraPDF refuses a PDF that is not PDF/A',
+    ])
+    expect(withDefect((inputs) => Object.assign(gate(inputs).pdfa.files[1], { compliant: true, failed: [] }))).toEqual([
+      'the validator gate’s control, the plain letter, complies as PDF/A-2b, so its veraPDF would pass a PDF that is not PDF/A',
+    ])
+  })
+
   // The registers' run is a suite like any other: a failure there is a
   // register that no longer says what the bytes or the load say.
   test('fails the run when its job’s run of the registers’ test failed', () => {

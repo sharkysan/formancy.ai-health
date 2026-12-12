@@ -26,7 +26,7 @@ import * as documents from '@formancy/health-corpus'
 import * as questionnaire from '@formancy/health-questionnaire'
 import { corpus } from '../../../scripts/validator/corpus.mjs'
 import { demoReferral } from '../../../scripts/validator/demo-referral.mjs'
-import { registeredLetter } from '../../../scripts/validator/letter.mjs'
+import { registeredLetters } from '../../../scripts/validator/letter.mjs'
 import { describeFocus } from './gate-page.mjs'
 
 /**
@@ -40,12 +40,14 @@ export const TYPED = ' Geändert: Łódź, Tiếng Việt, Ελληνικά, К�
 
 /**
  * The validator gate's corpus as the packages, as built, make it in Node,
- * with the letter its register holds: the bytes of each file, as writeJson
- * writes them, and the PDF.
+ * with the letters its register holds: the bytes of each file, as writeJson
+ * writes them, and the PDF the page attaches, the PDF/A-2b render.
  */
 export async function corpusBytes() {
-  const pdf = await registeredLetter(documents.renderReferral)
-  const entries = corpus({ core, questionnaire, documents, pdf, ch })
+  const letters = await registeredLetters(documents.renderReferral)
+  // The page attaches the PDF/A-2b render (0019), and downloads it.
+  const pdf = letters['PDF/A-2b']
+  const entries = corpus({ core, questionnaire, documents, letters, ch })
   return { files: Object.fromEntries(entries.map((entry) => [entry.file, core.writeJson(entry.resource)])), pdf }
 }
 
@@ -426,7 +428,7 @@ export async function journey(gate, page, { measured, ...options }) {
   const onPurpose = await rulesIn(at.region(at.w.refused.heading))
   gate.check(
     'each input refused on purpose is refused by its package, for its rule',
-    onPurpose.join() === 'version,unmapped,check-digit,check-digit,unproved' ? null : `the rules shown are ${onPurpose.join(', ')}`,
+    onPurpose.join() === 'version,unmapped,check-digit,check-digit,mismatch' ? null : `the rules shown are ${onPurpose.join(', ')}`,
   )
   const pdf = await downloads(gate, at)
   await inABinary(gate, at, pdf)

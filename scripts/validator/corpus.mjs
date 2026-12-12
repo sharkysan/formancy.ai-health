@@ -12,7 +12,9 @@
 // of the referral letter `@formancy/health-corpus` renders with Formancy
 // Report 0.3.0 (0008): the PDF in the DocumentReference's attachment, the
 // PDF in a Binary beside it, and the PDF beside a QuestionnaireResponse of
-// the intake; the CH ORF document `@formancy/health-ch`, as built, makes of
+// the intake, and the PDF/A-2b Report draws of it, declared so with Report's
+// producer, in the attachment and in a Binary (0019), which veraPDF judges
+// as the gate decodes them; the CH ORF document `@formancy/health-ch`, as built, makes of
 // a synthetic referral, against CH ORF 3.0.2 on CH Core 6.0.0 (0009,
 // scripts/validator/ch-orf.mjs); the Questionnaire, the response and the
 // CH ORF document the packages make of the form and the answers the demo
@@ -276,17 +278,21 @@ export function documentResponse(toQuestionnaireResponse, names) {
 
 /**
  * The documents, accepted and broken: what `@formancy/health-document`
- * makes of `@formancy/health-corpus`'s referral letter, the PDF
- * `@formancy/report-render-pdf` 0.3.0 rendered, and that output with one
- * thing R4's document rules ask for taken out, or one thing the package
- * refuses put back (0008). A dangling reference and an entry the
- * Composition does not reach are refused by the package before it writes
- * a Bundle; here they are put back to show the validator refuses them too.
+ * makes of `@formancy/health-corpus`'s referral letter, the PDFs
+ * `@formancy/report-render-pdf` 0.3.0 rendered, plain and PDF/A-2b, and
+ * that output with one thing R4's document rules ask for taken out, or one
+ * thing the package refuses put back (0008). A document of the PDF/A-2b
+ * says so in `declares`, for veraPDF (0019); every broken one is of the
+ * plain letter. A dangling reference and an entry the Composition does not
+ * reach are refused by the package before it writes a Bundle; here they
+ * are put back to show the validator refuses them too.
  */
-function documentOutput(core, { toQuestionnaireResponse }, { NAMES, referralDocument, PRACTITIONER }, pdf) {
+function documentOutput(core, { toQuestionnaireResponse }, { NAMES, referralDocument, PRACTITIONER }, letters) {
+  const pdf = letters.PDF
   const withData = assembled(referralDocument, { pdf, placement: 'data' })
   const inBinary = assembled(referralDocument, { pdf, placement: 'binary' })
   const withResponse = assembled(referralDocument, { pdf, placement: 'data', response: documentResponse(toQuestionnaireResponse, NAMES) })
+  const pdfa = (placement) => assembled(referralDocument, { pdf: letters['PDF/A-2b'], placement, profile: 'PDF/A-2b' })
   const broken = (made, change) => {
     const resource = copy(made)
     change(resource)
@@ -298,6 +304,8 @@ function documentOutput(core, { toQuestionnaireResponse }, { NAMES, referralDocu
     { file: 'bundle-document-pdf-as-data.json', expect: 'accepted', resource: withData },
     { file: 'bundle-document-pdf-in-binary.json', expect: 'accepted', resource: inBinary },
     { file: 'bundle-document-with-questionnaireresponse.json', expect: 'accepted', resource: withResponse },
+    { file: 'bundle-document-pdfa-2b-as-data.json', expect: 'accepted', declares: 'PDF/A-2b', resource: pdfa('data') },
+    { file: 'bundle-document-pdfa-2b-in-binary.json', expect: 'accepted', declares: 'PDF/A-2b', resource: pdfa('binary') },
     {
       file: 'bundle-document-without-identifier.json',
       why: "a document without its identifier, R4's bdl-9, which the package refuses to assemble without the host's",
@@ -420,11 +428,12 @@ function demoOutput({ toQuestionnaire, toQuestionnaireResponse }, ch) {
 /**
  * The corpus, built with `core`, health-core's exports; `questionnaire`,
  * health-questionnaire's; `documents`, health-corpus's, which make
- * health-document's Bundles; `pdf`, the PDF health-corpus rendered with
- * Report; and `ch`, health-ch's: `{ file, expect, why?, definition?,
- * resource }` each.
+ * health-document's Bundles; `letters`, the PDFs health-corpus rendered
+ * with Report, `PDF` and `PDF/A-2b`, as `registeredLetters` hands them
+ * over; and `ch`, health-ch's: `{ file, expect, why?, definition?,
+ * declares?, resource }` each.
  */
-export function corpus({ core, questionnaire: questionnairePackage, documents, pdf, ch }) {
+export function corpus({ core, questionnaire: questionnairePackage, documents, letters, ch }) {
   const { code, dateTime, decimal, id, uri } = core
 
   // SDC 4.0.0's sdc-2: "If version is present, versionAlgorithm must be
@@ -490,7 +499,7 @@ export function corpus({ core, questionnaire: questionnairePackage, documents, p
   return [
     ...packageOutput(core, questionnairePackage),
     ...responseOutput(core, questionnairePackage),
-    ...documentOutput(core, questionnairePackage, documents, pdf),
+    ...documentOutput(core, questionnairePackage, documents, letters),
     ...chOrfOutput(core, questionnairePackage, ch, copy),
     ...demoOutput(questionnairePackage, ch),
     { file: 'questionnaire.json', expect: 'accepted', definition: true, resource: questionnaire() },

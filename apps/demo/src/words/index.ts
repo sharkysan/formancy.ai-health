@@ -27,9 +27,10 @@ export const LANGUAGES = ['de-CH', 'fr', 'it', 'en'] as const
 
 export type Language = (typeof LANGUAGES)[number]
 
-/** The releases a conformance sentence names: the validator and each guide, as the registers pin them. */
+/** The releases a conformance sentence names: the validator, each guide and veraPDF, as the registers pin them. */
 export interface Versions {
   readonly validator: string
+  readonly verapdf: string
   readonly r4: string
   readonly sdc: string
   readonly chOrf: string
@@ -41,7 +42,7 @@ export interface Versions {
 export type Ordering = '>' | '<' | '>=' | '<='
 
 /** The five inputs the page has refused on purpose. */
-export type OnPurpose = 'version' | 'unmapped' | 'ahv' | 'gln' | 'unproved'
+export type OnPurpose = 'version' | 'unmapped' | 'ahv' | 'gln' | 'not-pdfa'
 
 export interface Words {
   /** The language's name in itself, as the language select offers it. */

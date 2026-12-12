@@ -9,10 +9,14 @@
  * 9520000000012, the validator corpus's own broken ones
  * (scripts/validator/ch-orf.mjs). The page never computes a valid one,
  * which might be a person's.
+ *
+ * The letter is the plain render, declared PDF/A-2b by the producer a gate
+ * here proved: health-document admits the declaration and reads the bytes'
+ * own metadata, which says no PDF/A (0019).
  */
 import type { Refusal } from '@formancy/health-core'
 import { toChOrfDocument } from '@formancy/health-ch'
-import { referralContext } from '@formancy/health-corpus/documents'
+import { referralContext, REPORT_PRODUCER } from '@formancy/health-corpus/documents'
 import { toDocumentReference } from '@formancy/health-document'
 import { toQuestionnaire } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
@@ -52,7 +56,7 @@ export function said(refuse: () => { readonly ok: true } | { readonly ok: false;
  * break the identifiers of, and this throws rather than show a refusal of
  * the response under an identifier's heading.
  */
-export function refusedOnPurpose(sample: Sample, pdf: Uint8Array): readonly Refused[] {
+export function refusedOnPurpose(sample: Sample, plain: Uint8Array): readonly Refused[] {
   const questionnaireWith = (change: Partial<FormSchema>) => said(() => toQuestionnaire({ ...sample.form, ...change }, sample.questionnaireContext))
   const response = responseOf(sample, sample.answers).resource
   if (response === undefined) throw new Error("the sample's answers make no response, and the build refuses a page whose sample does not")
@@ -74,6 +78,10 @@ export function refusedOnPurpose(sample: Sample, pdf: Uint8Array): readonly Refu
       maker: '@formancy/health-ch',
       said: documentWith((context) => ({ ...context, author: { ...context.author, practitioner: { ...context.author.practitioner, gln: WRONG_GLN } } })),
     },
-    { id: 'unproved', maker: '@formancy/health-document', said: said(() => toDocumentReference({ bytes: pdf, profile: 'PDF/A-2b' }, referralContext('data'))) },
+    {
+      id: 'not-pdfa',
+      maker: '@formancy/health-document',
+      said: said(() => toDocumentReference({ bytes: plain, profile: 'PDF/A-2b', producer: REPORT_PRODUCER }, referralContext('data'))),
+    },
   ]
 }

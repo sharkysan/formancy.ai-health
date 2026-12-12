@@ -22,13 +22,19 @@ describe('the compatibility record', () => {
 
   // Every row comes from a source; a source dropped would leave a row
   // that renders "undefined" and still be current.
-  test('names FHIR, every guide and the core, the validator and its Java, Node, TypeScript and pnpm', () => {
+  // veraPDF judges the corpus's PDF/A, so it is part of what the packages
+  // are judged against, and named with the release and hash the gate runs
+  // (0019).
+  test('names FHIR, every guide and the core, the validator and its Java, veraPDF, Node, TypeScript and pnpm', () => {
     const known = facts(repo)
     const table = render(known)
     expect(table).toContain(`| ${known.fhir} |`)
     for (const entry of known.packages) expect(table).toContain(entry.loadedAs === 'dependency' ? `\`${entry.id}#${entry.version}\`` : `| ${entry.version} |`)
     expect(table).toContain(`| ${known.validator.version}, released ${known.validator.released},`)
     expect(table).toContain(`| ${String(known.validator.java)} or later |`)
+    expect(table).toContain(
+      `| veraPDF, which judges the corpus's PDF/A | ${known.verapdf.version}, released ${known.verapdf.released}, SHA-256 \`${known.verapdf.sha256.slice(0, 12)}\`… | \`docs/release/verapdf.json\` |`,
+    )
     expect(table).not.toMatch(/undefined|null/)
   })
 

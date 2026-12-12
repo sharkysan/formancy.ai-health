@@ -83,7 +83,10 @@ CI, and their register records each one's licence as its package.json
 states it and refuses one the dependency policy would refuse (0005), unless
 a decision admits it for that one entry, as
 [0009](docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)
-admits IHE's CC-BY-4.0 formatCode package, which CH Core needs. Terminology
+admits IHE's CC-BY-4.0 formatCode package, which CH Core needs, and
+[0019](docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)
+admits veraPDF's GPL-3.0-or-later OR MPL-2.0 for its one release the gate
+runs on the corpus, which no package carries. Terminology
 is held by `scripts/terminology.test.mjs`: every code system the corpus
 writes is HL7's own, a host's under a domain reserved for examples, LOINC
 with each code recorded, written with the name it is recorded with, and its
@@ -108,7 +111,10 @@ Questionnaire's own mapping
 `@formancy/health-document` attaches a PDF's bytes to a DocumentReference,
 in the attachment or a Binary, and assembles a document Bundle of what its
 Composition refers to, every reference resolved, refusing a PDF/A
-declaration nothing has proved ([0008](docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)).
+declaration nothing has proved ([0008](docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)):
+it attaches a PDF/A-2b only from a producer the validator gate proves,
+named by the host, today Formancy Report 0.3.0's Node renderer, and only
+when the PDF's own metadata says part 2, conformance B (0019).
 `@formancy/health-ch` writes a CH ORF 3.0.2 document of the host's
 referral, its patient and author in CH Core 6.0.0's profiles, its orders
 in CH ORF's, and the answers health-questionnaire wrote, the Questionnaire by its
@@ -119,9 +125,11 @@ That is all the product code there is. Beside them, and not product code,
 the validator gate judges what the packages write
 ([0005](docs/decisions/0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md)):
 `scripts/validator.mjs`, its modules, corpus and synthetic forms in
-`scripts/validator/`, and the registers of what it runs in `docs/release/`;
-and `@formancy/health-corpus`, private test support, renders the PDF the
-documents carry with Formancy Report 0.3.0 (0008). Beside them too, and
+`scripts/validator/`, and the registers of what it runs in `docs/release/`,
+veraPDF's among them, which judges every PDF the corpus declares PDF/A-2b
+(0019); and `@formancy/health-corpus`, private test support, renders the
+PDFs the documents carry, plain and as PDF/A-2b, with Formancy Report
+0.3.0 (0008). Beside them too, and
 not product code, `apps/demo`, `@formancy/health-demo`, private: the page
 at formancy.ai/health/ (0012), which fills the corpus's synthetic referral
 with formancy's React renderer and shows what the packages make of it;
@@ -146,7 +154,8 @@ further only where a part has its own reason to change:
 3. `health-document` -- the document Bundle and its Composition, and a
    DocumentReference and a Binary for a PDF's bytes (0008); later the MHD
    provide Bundle, built and never sent. It depends on health-core alone,
-   and on no renderer: the PDF is the host's.
+   and on no renderer: the PDF is the host's, and a producer of PDF/A is
+   named as text (0019).
 4. `health-ch` -- CH Core and CH ORF, later CH EPR: profiles, identifier
    systems, codes and the CH ORF document (0009). It depends on the three
    above, and on `@formancy/spec` only for its tests.
@@ -559,7 +568,11 @@ exactly what CI does:
   - the validator gate failed, or, though it says it passed, judged nothing
     or a resource otherwise than the corpus expects, ran another validator
     or JAR or another register than `docs/release/` pins, loaded anything
-    else, or did not run offline;
+    else, or did not run offline; or its veraPDF did not judge every PDF
+    the corpus declares PDF/A-2b, with that flavour on its command line
+    and against that profile as it reported, and find it compliant with a
+    rule passed, found the plain control compliant, or ran another
+    release or without its dead proxies (0019);
   - the demo's browser gate failed a check, stopped, or made fewer passes
     than it planned, in any browser of `scripts/browsers.mjs`; or the
     README pictures' check left nothing, did not walk a scene

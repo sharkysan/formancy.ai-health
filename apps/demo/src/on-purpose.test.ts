@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
-import { letterOf, sampleOf } from './build/plugin.js'
+import { lettersOf, sampleOf } from './build/plugin.js'
 import { refusedOnPurpose, said } from './on-purpose.js'
 
 /**
@@ -10,8 +10,8 @@ import { refusedOnPurpose, said } from './on-purpose.js'
  * build hands the page.
  */
 const sample = sampleOf()
-const pdf = await letterOf()
-const refused = refusedOnPurpose(sample, pdf)
+const plain = (await lettersOf()).PDF
+const refused = refusedOnPurpose(sample, plain)
 
 /** Each input's refusals, as `rule at path`. */
 const stated = Object.fromEntries(
@@ -28,7 +28,10 @@ describe('the inputs refused on purpose', () => {
       unmapped: ['unmapped at form.logic.rules[0].cel'],
       ahv: ['check-digit at context.patient.ahvn13'],
       gln: ['check-digit at context.author.practitioner.gln'],
-      unproved: ['unproved at pdf.profile'],
+      // The plain letter declared PDF/A-2b by the producer a gate here
+      // proved: the declaration is admitted, and the bytes' own metadata,
+      // which says no PDF/A, refuses it (0019).
+      'not-pdfa': ['mismatch at pdf.bytes'],
     })
   })
 
@@ -47,7 +50,7 @@ describe('the inputs refused on purpose', () => {
       unmapped: '@formancy/health-questionnaire',
       ahv: '@formancy/health-ch',
       gln: '@formancy/health-ch',
-      unproved: '@formancy/health-document',
+      'not-pdfa': '@formancy/health-document',
     })
   })
 
@@ -55,7 +58,7 @@ describe('the inputs refused on purpose', () => {
   // the sample's response: without one, a refusal of the response would
   // stand under an identifier's heading, so the page stops instead.
   test("need the sample's response, and stop without one", () => {
-    expect(() => refusedOnPurpose({ ...sample, answers: { ...sample.answers, question: '' } }, pdf)).toThrow(/make no response/)
+    expect(() => refusedOnPurpose({ ...sample, answers: { ...sample.answers, question: '' } }, plain)).toThrow(/make no response/)
   })
 })
 

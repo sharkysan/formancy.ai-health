@@ -9,8 +9,9 @@
 // - the FHIR version from health-core's `FHIR_VERSION`, read from its
 //   source as TypeScript parses it, so no build is needed and a comment
 //   naming another version is not read;
-// - the guide packages from docs/release/ig-packages.json, and the
-//   validator and the Java it needs from docs/release/validator.json;
+// - the guide packages from docs/release/ig-packages.json, the validator
+//   and the Java it needs from docs/release/validator.json, and veraPDF,
+//   which judges the corpus's PDF/A, from docs/release/verapdf.json;
 // - upstream @formancy/* packages from every manifest under packages/, at
 //   the version each pins -- the packages and their test support, never
 //   an app: the demo's formancy renderer and themes (apps/demo, 0012) are
@@ -33,7 +34,7 @@ import ts from 'typescript'
 import YAML from 'yaml'
 import { readBlock, replaceBlock } from './generated-block.mjs'
 import { mustBeInstalled } from './release/installed.mjs'
-import { IG_PACKAGES, packageKey, VALIDATOR_PIN } from './validator/registers.mjs'
+import { IG_PACKAGES, packageKey, VALIDATOR_PIN, VERAPDF_PIN } from './validator/registers.mjs'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -103,6 +104,7 @@ export function facts(root = repo) {
     fhir: fhirVersionIn(readFileSync(join(root, VERSION_SOURCE), 'utf8')),
     packages: readJson(root, IG_PACKAGES).packages,
     validator: readJson(root, VALIDATOR_PIN),
+    verapdf: readJson(root, VERAPDF_PIN),
     upstream: upstream(root),
     node: { engines: rootManifest.engines?.node ?? null, ci: readFileSync(join(root, '.node-version'), 'utf8').trim() },
     typescript: { declared: catalog.typescript ?? rootManifest.devDependencies?.typescript ?? null, loaded: mustBeInstalled(root, 'typescript').version },
@@ -128,6 +130,11 @@ export function render(facts) {
       code(VALIDATOR_PIN),
     ],
     ['Java, for the validator', `${String(facts.validator.java)} or later`, code(VALIDATOR_PIN)],
+    [
+      "veraPDF, which judges the corpus's PDF/A",
+      `${facts.verapdf.version}, released ${facts.verapdf.released}, SHA-256 ${code(facts.verapdf.sha256.slice(0, 12))}…`,
+      code(VERAPDF_PIN),
+    ],
     ...(facts.upstream.length === 0
       ? [['`@formancy/*` upstream', 'none yet: no package depends on formancy, Formancy Report or Formancy Data', 'the workspace manifests']]
       : facts.upstream.map((entry) => [code(entry.name), entry.version, `the manifest of ${entry.by.map(code).join(', ')}`])),

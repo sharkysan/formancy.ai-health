@@ -33,7 +33,27 @@ export const NAMES = {
   dataDocument: 'urn:uuid:2b0e6f3c-5d1a-4e8b-9c7f-1a2b3c4d5e10',
   binaryDocument: 'urn:uuid:2b0e6f3c-5d1a-4e8b-9c7f-1a2b3c4d5e11',
   responseDocument: 'urn:uuid:2b0e6f3c-5d1a-4e8b-9c7f-1a2b3c4d5e12',
+  pdfaDataDocument: 'urn:uuid:2b0e6f3c-5d1a-4e8b-9c7f-1a2b3c4d5e13',
+  pdfaBinaryDocument: 'urn:uuid:2b0e6f3c-5d1a-4e8b-9c7f-1a2b3c4d5e14',
 } as const
+
+/**
+ * What the corpus draws the letter as: a plain PDF, and the PDF/A-2b
+ * Report 0.3.0 draws with `pdfa: '2b'` (0019). Here, beside the
+ * documents, so that what the demo bundles of this entry names them
+ * without importing Report.
+ */
+export const LETTER_PROFILES = ['PDF', 'PDF/A-2b'] as const
+
+export type LetterProfile = (typeof LETTER_PROFILES)[number]
+
+/**
+ * The producer the corpus names for its PDF/A-2b, as a host names the
+ * renderer it drew with: Report's Node entry at the release health-corpus
+ * depends on, which health-document admits (0019). Its tests hold it to
+ * the manifest.
+ */
+export const REPORT_PRODUCER = '@formancy/report-render-pdf@0.3.0'
 
 /** A consultation, in HL7 v2's document type table (table 0270), as the HL7 terminology package holds it. */
 export const CONSULTATION = { system: 'http://terminology.hl7.org/CodeSystem/v2-0270', code: 'CN', display: 'Consultation' } as const
@@ -64,14 +84,20 @@ export function referralContext(placement: Placement): DocumentReferenceContext 
   }
 }
 
-/** The letter's PDF as a DocumentReference, declared a plain PDF, and its Binary where `placement` puts the bytes in one. */
-export const referralDocumentReference = (pdf: Uint8Array, placement: Placement): DocumentReferenceExport =>
-  toDocumentReference({ bytes: pdf, profile: 'PDF' }, referralContext(placement))
+/**
+ * The letter's PDF as a DocumentReference, declared as `profile` -- a
+ * PDF/A-2b with Report's producer -- and its Binary where `placement`
+ * puts the bytes in one.
+ */
+export const referralDocumentReference = (pdf: Uint8Array, placement: Placement, profile: LetterProfile = 'PDF'): DocumentReferenceExport =>
+  toDocumentReference({ bytes: pdf, profile, ...(profile === 'PDF' ? {} : { producer: REPORT_PRODUCER }) }, referralContext(placement))
 
 /** What a document of the letter holds besides its PDF. */
 export interface ReferralDocument {
   readonly pdf: Uint8Array
   readonly placement: Placement
+  /** What the PDF is declared as: a plain PDF unless said. */
+  readonly profile?: LetterProfile
   /**
    * A QuestionnaireResponse the letter carries beside the PDF, under
    * `NAMES.response`, in a section of its own: its subject must be
@@ -80,6 +106,12 @@ export interface ReferralDocument {
   readonly response?: FhirJsonObject
 }
 
+/** Each document's identifier, by what its PDF is declared as and where its bytes go; a document with a response has its own. */
+const IDENTIFIERS = {
+  PDF: { data: NAMES.dataDocument, binary: NAMES.binaryDocument },
+  'PDF/A-2b': { data: NAMES.pdfaDataDocument, binary: NAMES.pdfaBinaryDocument },
+} as const satisfies Record<LetterProfile, Record<Placement, string>>
+
 /**
  * What the host says of the document: its identifier and the time it was
  * assembled, the Composition, and the entries -- the patient, the author,
@@ -87,10 +119,10 @@ export interface ReferralDocument {
  * name. Throws if health-document refuses the DocumentReference, which
  * the corpus's PDF and context must not be.
  */
-export function referralDocumentContext({ pdf, placement, response }: ReferralDocument): DocumentContext {
-  const attached = referralDocumentReference(pdf, placement)
+export function referralDocumentContext({ pdf, placement, profile = 'PDF', response }: ReferralDocument): DocumentContext {
+  const attached = referralDocumentReference(pdf, placement, profile)
   if (!attached.ok) throw new Error(`health-document refused the corpus's DocumentReference: ${attached.refusals.map((refusal) => refusal.message).join('; ')}`)
-  const identifier = response !== undefined ? NAMES.responseDocument : placement === 'binary' ? NAMES.binaryDocument : NAMES.dataDocument
+  const identifier = response !== undefined ? NAMES.responseDocument : IDENTIFIERS[profile][placement]
   const entry = (fullUrl: string, resource: FhirJsonObject) => ({ fullUrl, resource })
   return {
     identifier: { system: 'urn:ietf:rfc:3986', value: identifier },
