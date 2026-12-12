@@ -191,8 +191,9 @@ loading anything else, or not recording an offline run, each as the gate
 measured it while it ran; its veraPDF run missing, of another release or
 JAR than [`verapdf.json`](verapdf.json) pins or without its dead proxies,
 leaving a resource the corpus declares PDF/A-2b with no PDF judged from
-it, judging one as another flavour or finding one not compliant, or
-finding the plain control compliant; the validator job's run of the registers
+it, forcing another flavour on its command line, reporting a file judged
+against another profile, finding one not compliant or passing no rule of
+it, or finding the plain control compliant; the validator job's run of the registers
 failing; the demo's browser gate leaving no results in a browser
 `scripts/browsers.mjs` names, ending in an error, failing a check, not
 making a pass it planned or making one with no check in it, launching

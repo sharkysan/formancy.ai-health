@@ -136,6 +136,16 @@ function elementsOf(context: DocumentReferenceContext, refusals: Refusals): Elem
  * Binary that holds its bytes when the context puts them in one; or every
  * reason it cannot be, each naming where in the PDF or the context, and
  * never a value.
+ *
+ * What `pdf` is declared to be is checked, never taken on trust (0008,
+ * 0019): a plain `'PDF'` by its first and last lines; a `'PDF/A-2b'` only
+ * from a `producer` `PROVED_PDF_PRODUCERS` names, today
+ * `'@formancy/report-render-pdf@0.3.0'`, and only when its own XMP
+ * metadata identifies it as part 2, conformance B; every other PDF/A is
+ * refused as unproved. A producer nothing proved is refused before the
+ * bytes are read for that identification. The resource is the same for
+ * every profile: `application/pdf`, the size and the SHA-1 of the bytes,
+ * and no profile or producer written into it.
  */
 export function toDocumentReference(pdf: Pdf, context: DocumentReferenceContext): DocumentReferenceExport {
   const refusals = new Refusals()

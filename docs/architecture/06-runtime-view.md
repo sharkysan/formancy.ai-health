@@ -193,12 +193,13 @@ node scripts/validator.mjs --java <java>
    ├─ 6. judged: an error, or a warning warnings.json does not name, fails;
    │     a broken resource accepted, or refused for something else, fails;
    │     a package loaded and not registered, or registered and not loaded, fails
-   ├─ 7. veraPDF run once, every proxy a dead port, --flavour 2b --format json,
-   │     over each PDF decoded from a Bundle the corpus declares PDF/A-2b
-   │     and over the plain letter, the control
-   ├─ 8. judged: a declared PDF not the registered letter's bytes, judged as
-   │     another flavour, or failing a rule, fails; a control that complies,
-   │     a run that crashed, skipped a file or wrote no report, fails
+   ├─ 7. veraPDF run once, its HTTP and HTTPS proxies a dead port,
+   │     --flavour 2b --format json, over each PDF decoded from a Bundle
+   │     the corpus declares PDF/A-2b and over the plain letter, the control
+   ├─ 8. judged: a declared PDF not the registered letter's bytes, judged
+   │     against another profile, failing a rule or passing none, fails;
+   │     a control that complies, a run that crashed, skipped a file or
+   │     wrote no report, fails
    ▼
 test-results/validator.json, with a pdfa section, and the corpus, the outcomes,
 the console and veraPDF's report beside it

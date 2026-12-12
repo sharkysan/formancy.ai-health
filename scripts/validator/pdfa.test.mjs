@@ -28,13 +28,13 @@ const bytes = (text) => new Uint8Array(Buffer.from(text, 'latin1'))
 const LETTERS = { PDF: bytes('%PDF-1.3 plain'), 'PDF/A-2b': bytes('%PDF-1.7 two b') }
 
 /** A job of veraPDF's report, its file named by an absolute path as veraPDF writes it. */
-function job(name, { compliant = true, failed = [], profile = PROFILE, end = 'normal', results } = {}) {
+function job(name, { compliant = true, failed = [], profile = PROFILE, end = 'normal', passed = 144 - failed.length, results } = {}) {
   return {
     itemDetails: { name: `C:\\work\\test-results\\validator\\pdfa\\${name}`, size: 1 },
     validationResult: results ?? [
       {
         details: {
-          passedRules: 144 - failed.length,
+          passedRules: passed,
           failedRules: failed.length,
           ruleSummaries: failed.map(([clause, testNumber]) => ({
             ruleStatus: 'FAILED',
@@ -109,16 +109,17 @@ describe("veraPDF's command line", () => {
   test('runs veraPDF with the flavour forced, never detected', () => {
     const args = veraPdfArguments({ jar: 'cli.jar', files: ['a.pdf', 'b.pdf'], flavour: FLAVOURS['PDF/A-2b'] })
     expect(args.slice(args.indexOf('-jar'))).toEqual(['-jar', 'cli.jar', '--flavour', '2b', '--format', 'json', 'a.pdf', 'b.pdf'])
-    expect(() => veraPdfArguments({ jar: 'cli.jar', files: ['a.pdf'], flavour: '3b' })).toThrow(/flavour 3b/)
-    expect(() => veraPdfArguments({ jar: 'cli.jar', files: ['a.pdf'], flavour: '0' })).toThrow(/flavour 0/)
+    expect(() => veraPdfArguments({ jar: 'cli.jar', files: ['a.pdf'], flavour: '3b' })).toThrow('the gate holds no profile for the flavour 3b, only for 2b')
+    expect(() => veraPdfArguments({ jar: 'cli.jar', files: ['a.pdf'], flavour: '0' })).toThrow('the gate holds no profile for the flavour 0, only for 2b')
     expect(PROFILE_NAMES['2b']).toBe(PROFILE)
   })
 
   // veraPDF judges a file without the network, and a run that reached for
   // it -- a schema, a font, an update check -- would be judged by whatever
-  // answered. Every proxy is a port nothing listens on, the system's are
-  // never read, and the files' text is read as UTF-8 on every machine.
-  test('runs it with every proxy a dead port', () => {
+  // answered. The HTTP and HTTPS proxies are a port nothing listens on,
+  // the system's are never read, and the files' text is read as UTF-8 on
+  // every machine.
+  test('runs it with every HTTP and HTTPS proxy a dead port', () => {
     const args = veraPdfArguments({ jar: 'cli.jar', files: ['a.pdf'], flavour: '2b' })
     expect(args.slice(0, args.indexOf('-jar'))).toEqual([...JVM_OPTIONS])
     expect(JVM_OPTIONS).toEqual([
@@ -147,8 +148,8 @@ describe("veraPDF's report", () => {
       { id: 'apps', version: PINNED },
     ])
     expect(read.jobs).toEqual([
-      { file: 'bundle-document-pdfa-2b-as-data.pdf', results: [{ profile: PROFILE, end: 'normal', compliant: true, failed: [] }] },
-      { file: CONTROL.file, results: [{ profile: PROFILE, end: 'normal', compliant: false, failed: ['6.2.4.3-2', '6.6.2.1-1'] }] },
+      { file: 'bundle-document-pdfa-2b-as-data.pdf', results: [{ profile: PROFILE, end: 'normal', compliant: true, passed: 144, failed: [] }] },
+      { file: CONTROL.file, results: [{ profile: PROFILE, end: 'normal', compliant: false, passed: 142, failed: ['6.2.4.3-2', '6.6.2.1-1'] }] },
     ])
   })
 
@@ -158,19 +159,25 @@ describe("veraPDF's report", () => {
   test("refuses veraPDF's output when it is not a report", () => {
     expect(() => readVeraPdf('')).toThrow()
     expect(() => readVeraPdf('Exception in thread "main" java.lang.OutOfMemoryError')).toThrow()
-    expect(() => readVeraPdf('{}')).toThrow(/no report/)
-    expect(() => readVeraPdf('{"report":{"jobs":{}}}')).toThrow(/no report/)
+    expect(() => readVeraPdf('{}')).toThrow('veraPDF’s output holds no report of its jobs')
+    expect(() => readVeraPdf('{"report":{"jobs":{}}}')).toThrow('veraPDF’s output holds no report of its jobs')
   })
 })
 
 describe('the gate’s verdict on a run', () => {
+  // The run the gate makes on every pull request, as veraPDF wrote it on
+  // 12 December 2026: a verdict that found a problem in it would fail the
+  // gate on a good run, and rows that dropped what veraPDF reported --
+  // the profile each file was judged against, the rules it passed -- would
+  // leave the release report holding values the gate made up rather than
+  // what veraPDF said.
   test('passes a run where every declared PDF complies and the control does not', () => {
     const { rows, problems } = verdict()
     expect(problems).toEqual([])
     expect(rows).toEqual([
-      { ...without(JUDGED[0]), flavour: '2b', expect: 'compliant', compliant: true, failed: [] },
-      { ...without(JUDGED[1]), flavour: '2b', expect: 'compliant', compliant: true, failed: [] },
-      { ...without(JUDGED[2]), flavour: '2b', expect: 'non-compliant', compliant: false, failed: ['6.2.4.3-2', '6.6.2.1-1'] },
+      { ...without(JUDGED[0]), profile: PROFILE, expect: 'compliant', compliant: true, passed: 144, failed: [] },
+      { ...without(JUDGED[1]), profile: PROFILE, expect: 'compliant', compliant: true, passed: 144, failed: [] },
+      { ...without(JUDGED[2]), profile: PROFILE, expect: 'non-compliant', compliant: false, passed: 142, failed: ['6.2.4.3-2', '6.6.2.1-1'] },
     ])
   })
 
@@ -187,7 +194,7 @@ describe('the gate’s verdict on a run', () => {
   // says; a warning there is a file it could not read as it says it did.
   test('refuses a run that wrote on stderr', () => {
     expect(verdict({ stderr: 'WARNING: font program skipped\n\n' }).problems).toEqual([
-      'veraPDF wrote on stderr, which it does not on a run that went as its report says: WARNING: font program skipped',
+      'veraPDF printed on stderr, which it left empty on the runs 0019 measured: WARNING: font program skipped',
     ])
   })
 
@@ -195,13 +202,13 @@ describe('the gate’s verdict on a run', () => {
   // register's hash and its licence reading are of.
   test('refuses a run of a veraPDF other than the pinned one', () => {
     expect(verdict({ out: stdout([COMPLIANT, COMPLIANT_BINARY, CONTROL_JOB], { version: '1.30.1' }) }).problems).toEqual([
-      'veraPDF’s core is 1.30.1, not 1.30.3, which docs/release/verapdf.json pins',
-      'veraPDF’s validation-model is 1.30.1, not 1.30.3, which docs/release/verapdf.json pins',
-      'veraPDF’s apps is 1.30.1, not 1.30.3, which docs/release/verapdf.json pins',
+      'veraPDF ran core 1.30.1, where docs/release/verapdf.json pins 1.30.3',
+      'veraPDF ran validation-model 1.30.1, where docs/release/verapdf.json pins 1.30.3',
+      'veraPDF ran apps 1.30.1, where docs/release/verapdf.json pins 1.30.3',
     ])
     const unnamed = JSON.parse(RUN)
     unnamed.report.buildInformation.releaseDetails = []
-    expect(verdict({ out: JSON.stringify(unnamed) }).problems).toEqual(['veraPDF’s report names no version of itself'])
+    expect(verdict({ out: JSON.stringify(unnamed) }).problems).toEqual(['veraPDF’s report gives the release of none of its parts'])
   })
 
   // A file veraPDF skipped is a PDF nothing judged, and a job twice or of a
@@ -254,6 +261,21 @@ describe('the gate’s verdict on a run', () => {
     const contradicted = job('bundle-document-pdfa-2b-in-binary.pdf', { compliant: true, failed: [['6.2.11.4.1', 1]] })
     expect(verdict({ out: stdout([COMPLIANT, contradicted, CONTROL_JOB]) }).problems).toEqual([
       'bundle-document-pdfa-2b-in-binary.pdf, from bundle-document-pdfa-2b-in-binary.json, is declared PDF/A-2b and veraPDF found it compliant, failing 6.2.11.4.1-1',
+    ])
+  })
+
+  // A result that says compliant having passed no rule judged nothing: a
+  // profile that loaded empty, or a job cut short, would pass any PDF. The
+  // letter passed 144 on 12 December 2026.
+  test('refuses a declared PDF veraPDF passed no rule of', () => {
+    const empty = job('bundle-document-pdfa-2b-in-binary.pdf', { passed: 0 })
+    expect(verdict({ out: stdout([COMPLIANT, empty, CONTROL_JOB]) }).problems).toEqual([
+      'bundle-document-pdfa-2b-in-binary.pdf, from bundle-document-pdfa-2b-in-binary.json, is declared PDF/A-2b and veraPDF passed none of its rules, which is no verdict on it',
+    ])
+    const unread = job('bundle-document-pdfa-2b-in-binary.pdf')
+    delete unread.validationResult[0].details.passedRules
+    expect(verdict({ out: stdout([COMPLIANT, unread, CONTROL_JOB]) }).problems).toEqual([
+      'bundle-document-pdfa-2b-in-binary.pdf, from bundle-document-pdfa-2b-in-binary.json, is declared PDF/A-2b and veraPDF passed none of its rules, which is no verdict on it',
     ])
   })
 

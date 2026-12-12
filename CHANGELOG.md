@@ -48,7 +48,10 @@ Now:
   and compliant, and on the plain letter, which must fail. Its licence,
   GPL-3.0-or-later or MPL-2.0, which the dependency policy refuses, is
   admitted for the gate alone. The release report fails a run that did not
-  judge them; G4 cites the gate and stays open in part.
+  judge them, or whose veraPDF ran with another flavour, reported another
+  profile or passed no rule of one, each as the gate measured it; G4 cites
+  the gate and stays open in part. The gate's reading of veraPDF is
+  written here, after formancy.ai-report's own was read.
 - health-corpus renders the letter plain and as PDF/A-2b, both registered
   by their bytes in `docs/release/letter.json`, and the corpus holds the
   PDF/A-2b in the attachment and in a Binary. A test fails when the

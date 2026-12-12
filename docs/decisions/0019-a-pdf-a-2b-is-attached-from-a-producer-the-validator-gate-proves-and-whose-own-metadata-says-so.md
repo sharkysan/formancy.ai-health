@@ -10,8 +10,9 @@
   12 December 2026, on Windows 11 with an Intel i9-10900K, Node 24.21.0
   and Zulu 17.0.4, with its fault planted once and the file put back:
   - **`packages/health-document/src/pdf.test.ts`** -- the declaration,
-    case by case: a PDF/A-2b from Report 0.3.0's Node renderer attached,
-    in the attachment and in a Binary; no producer refused as `absent` at
+    case by case, on bytes built in the test: a PDF/A-2b from Report
+    0.3.0's Node renderer, its identification as PDFKit writes it,
+    attached; no producer refused as `absent` at
     `pdf.producer`; Report's browser entry, another release, a space, a
     capital, `pdfmake` and a number refused as `unproved` there, with the
     bytes left unread; every other PDF/A level `unproved` at
@@ -31,8 +32,11 @@
     a run that crashed, printed what is not JSON, skipped a file, could
     not parse one or ran out of memory; a release other than the
     register's; a PDF declared PDF/A-2b that is not the registered
-    letter's bytes, judged as another flavour, or not compliant; and a
-    control that complies or is not the plain letter, each refused. And
+    letter's bytes, judged as another flavour, not compliant, or compliant
+    with no rule passed; and a control that complies or is not the plain
+    letter, each refused. The last but one failed with its check taken
+    out; the others were written before the judge and failed until it
+    was. And
     the guard *the producers health-document admits are the ones this
     gate proves*, which failed with Report's browser entry added to the
     producers, with health-corpus's Report manifest moved to 0.2.0, and
@@ -55,10 +59,18 @@
   - **`scripts/release-report/report.test.mjs`** -- a run fails when its
     validator gate recorded no veraPDF run, ran another veraPDF, ran it
     without the dead proxies, left a resource declared PDF/A without a
-    PDF judged from it, judged one as another flavour, found one not
-    compliant, or had no control or one that complied. With the check
-    not called, all seven failed. `scripts/release-report/gates.test.mjs`
+    PDF judged from it, forced another flavour on veraPDF's command line,
+    had veraPDF report judging a file against another profile, found one
+    not compliant or passed no rule of it, or had no control or one that
+    complied. Each is what the gate measured, never a value it computed
+    from the declaration. With the whole check not called, every case
+    failed; with the flavour's, the profile's or the rules' check alone
+    taken out, its case failed. `scripts/release-report/gates.test.mjs`
     holds G4's evidence.
+  - Beside them, health-corpus's `pdf.test.ts` and `documents.test.ts`
+    hold the letter Report renders with `pdfa: '2b'`, declared PDF/A-2b
+    and attached in the attachment and in a Binary; they were written
+    with it, and not watched failing apart from it.
   - **The install gate**, `pnpm test:e2e:install`: its consumer,
     `scripts/install-fixture/consume.ts`, attaches a PDF/A-2b from
     `PROVED_PDF_PRODUCERS` and refuses one without a producer, the plain
@@ -112,12 +124,16 @@ Node 24.21.0 and Zulu 17.0.4, with health-corpus on Report 0.3.0:
   the two. GitHub's advisory database, read the same day, gives five
   advisories of 29 July 2026 against veraPDF 1.30.1 and before,
   CVE-2026-54078 to CVE-2026-54082, each fixed in 1.30.2.
-- **Offline.** veraPDF has no option that turns its network off. With
-  every proxy pointed at port 9 of 127.0.0.1, where nothing listens, and
-  the system's proxies ignored, three runs over the gate's three files
-  gave the verdicts, the exit code and the empty error stream that three
-  runs without those options gave, in 2.58 to 2.81 seconds against 2.65 to
-  2.90.
+- **Offline.** veraPDF has no option that turns its network off: the
+  103 lines of 1.30.3's `--help` name none, its one address the wiki of
+  validation profiles it links in a report. With
+  the HTTP and HTTPS proxies pointed at port 9 of 127.0.0.1, where
+  nothing listens, and the system's proxies ignored, three runs over the
+  gate's three files gave the verdicts, the exit code and the empty error
+  stream that three runs without those options gave, in 2.58 to 2.81
+  seconds against 2.65 to 2.90. The options reach Java's own HTTP and
+  HTTPS clients; a raw socket, SOCKS, FTP or a host Java's
+  `http.nonProxyHosts` exempts they do not.
 
 ## Decision
 
@@ -146,8 +162,9 @@ takes, one pass for each element, with no regular expression and no
 decoding: every `<pdfaid:part>` must read exactly `2` and every
 `<pdfaid:conformance>` exactly `B`, closed at once, and one of each at
 least. The attribute form is not read: no proved producer writes it, and
-a producer that does is admitted by the change that proves it. Every
-refusal is said at once, as before, and none quotes the bytes. The
+a producer that does is admitted by the change that proves it. The
+refusals are said at once, as before, but for the one the next paragraph
+gives, and none quotes the bytes. The
 resource written is the same for every profile: `application/pdf`, the
 size, the SHA-1, the bytes in the attachment or a Binary. Nothing writes
 a profile or a producer into a resource.
@@ -155,7 +172,9 @@ a profile or a producer into a resource.
 Two calls of mine. A plain PDF's `producer` is not read: it decides
 nothing there, and TypeScript holds it to a string. And the bytes are not
 read for an identification when the producer is refused, since the
-declaration fails anyway.
+declaration fails anyway: a host that named no producer and rendered
+without `pdfa: '2b'` learns of the second only once it has named the
+first.
 
 **veraPDF judges the corpus's PDF/A in the validator gate.**
 `scripts/validator/pdfa.mjs` is its runner, its reader and its judge, and
@@ -163,20 +182,27 @@ declaration fails anyway.
 verdict, on the same Java, from the same cache, fetched by the same
 hash-checked download: veraPDF 1.30.3, registered in
 `docs/release/verapdf.json` with its size, hash, Java, licence and a floor
-of 1.30.2 naming the five advisories. It runs with every proxy dead and
-`--flavour 2b` forced, never detected, so a PDF/A of another part is
+of 1.30.2 naming the five advisories. It runs with its HTTP and HTTPS
+proxies dead and `--flavour 2b` forced, never detected, so a PDF/A of another part is
 judged as the 2b it was declared. It judges the bytes decoded, by
 health-core's base64Binary, from every Bundle the corpus declares PDF/A,
 in the attachment and in a Binary, not the render; each must be the
-registered PDF/A-2b letter's bytes and compliant with no rule failed. The
+registered PDF/A-2b letter's bytes and compliant, a rule passed and none
+failed. The
 plain letter is judged beside them as PDF/A-2b and must fail, or the gate
 fails: a veraPDF that passes everything proves nothing. A run that
 crashed, wrote what is not its report, skipped or could not parse a file,
 fails the gate, naming veraPDF. The results file gains a `pdfa` section
--- the release run, the hash measured, the options, the flavour, each
-file's verdict and failed rules, the time -- and the release report reads
-it and fails a run that did not judge every PDF the corpus declares
-PDF/A-2b, judged it otherwise, or ran another veraPDF.
+-- the release run, the hash measured, the options, the flavour read from
+the command line, and for each file the profile veraPDF reported judging
+it against, its verdict, the rules it passed and those it failed, the
+time -- and the release report reads it and fails a run that did not
+judge every PDF the corpus declares PDF/A-2b, judged it otherwise, or ran
+another veraPDF. The runner, its reading of veraPDF's report and its
+judgement are written here: formancy.ai-report's own veraPDF gate,
+`scripts/e-invoice/verapdf.mjs` and `java.mjs` (formancy.ai-report 0031,
+0057), was read first, and the Java options are the same system
+properties its `java.mjs` sets, measured again here.
 
 **The corpus renders the letter twice.** health-corpus renders it plain
 and as PDF/A-2b, `docs/release/letter.json` registers both by size and

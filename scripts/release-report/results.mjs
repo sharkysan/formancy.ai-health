@@ -305,7 +305,11 @@ function validatorRow({ gate, job }) {
   }
 }
 
-/** veraPDF's run as the gate recorded it: the release that ran, its options and its verdict on each file; null where there is none. */
+/**
+ * veraPDF's run as the gate recorded it: the release that ran, its
+ * options, the flavour its command line forced, and its verdict on each
+ * file as veraPDF reported it; null where there is none.
+ */
 function pdfaOf(pdfa) {
   if (typeof pdfa !== 'object' || pdfa === null) return null
   return {
@@ -313,6 +317,7 @@ function pdfaOf(pdfa) {
     sha256: pdfa.verapdf?.sha256 ?? null,
     reported: Array.isArray(pdfa.verapdf?.reported) ? pdfa.verapdf.reported : null,
     options: Array.isArray(pdfa.options) ? pdfa.options : [],
+    flavour: typeof pdfa.flavour === 'string' ? pdfa.flavour : null,
     files: Array.isArray(pdfa.files) ? pdfa.files : [],
     seconds: pdfa.seconds ?? null,
   }

@@ -13,7 +13,7 @@
 // and refused still is. CI allows none.
 
 import { browserName, FACTS, PICTURES_BROWSER } from '../browsers.mjs'
-import { CONTROL, FLAVOURS, JVM_OPTIONS } from '../validator/pdfa.mjs'
+import { CONTROL, FLAVOURS, JVM_OPTIONS, PROFILE_NAMES } from '../validator/pdfa.mjs'
 import { unmeasured, unwalked } from './results.mjs'
 
 const list = (items, most = 5) => (items.length <= most ? items.join('; ') : `${items.slice(0, most).join('; ')}; and ${String(items.length - most)} more`)
@@ -309,10 +309,12 @@ const sorted = (keys) => [...keys].sort().join(', ')
 /**
  * veraPDF's run in the validator gate (0019), from the gate's record: the
  * release the register pins, by what it reported and the hash of the JAR
- * that ran; every proxy a dead port; a PDF judged from every resource the
- * corpus declares PDF/A, as the flavour its declaration names, compliant
- * with no rule failed; and the control, the plain letter, refused.
- * `verapdf` is docs/release/verapdf.json.
+ * that ran; every HTTP and HTTPS proxy a dead port; a PDF judged from every resource the
+ * corpus declares PDF/A, with the flavour its declaration names, as the
+ * command line forced it and against the profile veraPDF reported, a rule
+ * passed and none failed; and the control, the plain letter, refused.
+ * Each is what the gate measured, never what it computed from the
+ * declaration. `verapdf` is docs/release/verapdf.json.
  */
 function pdfaProblems(gate, { verapdf }) {
   const pdfa = gate.pdfa
@@ -331,10 +333,14 @@ function pdfaProblems(gate, { verapdf }) {
   for (const resource of gate.declared)
     if (!pdfa.files.some((row) => row.from === resource.file))
       problems.push(`the validator gate’s corpus declares ${resource.file} ${resource.declares}, and veraPDF judged no PDF from it`)
+  for (const declares of new Set(pdfa.files.map((row) => row.declares)))
+    if (pdfa.flavour !== FLAVOURS[declares])
+      problems.push(`veraPDF ran with --flavour ${String(pdfa.flavour)}, where ${String(declares)} is judged as ${String(FLAVOURS[declares])}`)
   for (const row of pdfa.files) {
-    if (row.flavour !== FLAVOURS[row.declares])
+    const profile = PROFILE_NAMES[FLAVOURS[row.declares]]
+    if (row.profile !== profile)
       problems.push(
-        `veraPDF judged ${String(row.file)} as ${String(row.flavour)}, where ${String(row.declares)} is judged as ${String(FLAVOURS[row.declares])}`,
+        `veraPDF judged ${String(row.file)} against the ${String(row.profile)}, where ${String(row.declares)} is judged against the ${String(profile)}`,
       )
     if (row.file === CONTROL.file) continue
     const failed = Array.isArray(row.failed) ? row.failed : []
@@ -342,6 +348,8 @@ function pdfaProblems(gate, { verapdf }) {
       problems.push(
         `veraPDF found ${String(row.file)}, from ${String(row.from)}, declared ${String(row.declares)}, ${row.compliant === true ? 'compliant' : 'not compliant'}${failed.length === 0 ? '' : `, failing ${failed.join(', ')}`}`,
       )
+    else if (!(Number.isInteger(row.passed) && row.passed > 0))
+      problems.push(`veraPDF passed no rule of ${String(row.file)}, declared ${String(row.declares)}, so its verdict on it is a verdict on nothing`)
   }
   const control = pdfa.files.find((row) => row.file === CONTROL.file)
   if (control === undefined) problems.push('the validator gate records no control, so nothing showed its veraPDF refuses a PDF that is not PDF/A')

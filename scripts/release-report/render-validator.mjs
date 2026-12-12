@@ -14,17 +14,18 @@ function pdfaLines(pdfa) {
   const verdict = control === undefined ? 'there is no control' : control.compliant === false ? 'the control does not comply' : 'the control complies'
   const reported = [...new Set((pdfa.reported ?? []).map((part) => part.version))].join(', ') || 'a version it did not report'
   return [
-    `veraPDF ${reported} judged ${String(judged)} PDF${judged === 1 ? '' : 's'} the corpus declares PDF/A, and the control, the plain letter as ${CONTROL.declares}, in ${pdfa.seconds === null ? 'a time not measured' : `${String(pdfa.seconds)} s`}: ${verdict}.`,
+    `veraPDF ${reported}, run with --flavour ${String(pdfa.flavour)}, judged ${String(judged)} PDF${judged === 1 ? '' : 's'} the corpus declares PDF/A, and the control, the plain letter as ${CONTROL.declares}, in ${pdfa.seconds === null ? 'a time not measured' : `${String(pdfa.seconds)} s`}: ${verdict}.`,
     '',
     table(
-      ['PDF', 'From', 'Declares', 'Judged as', 'Expected', 'Compliant', 'Failed rules'],
+      ['PDF', 'From', 'Declares', 'Judged against', 'Expected', 'Compliant', 'Rules passed', 'Failed rules'],
       pdfa.files.map((row) => [
         row.file,
         row.file === CONTROL.file ? 'the control' : `${String(row.from)}, in ${String(row.place)}`,
         row.declares,
-        row.flavour,
+        row.profile ?? 'no profile reported',
         row.expect,
         row.compliant === null ? 'not judged' : yesNo(row.compliant),
+        row.passed === null || row.passed === undefined ? 'none reported' : String(row.passed),
         (row.failed ?? []).join(', ') || 'none',
       ]),
     ),

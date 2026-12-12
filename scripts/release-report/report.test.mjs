@@ -783,7 +783,7 @@ describe('the validator gate', () => {
     ])
   })
 
-  // veraPDF judges offline because every proxy is a dead port: a command
+  // veraPDF judges offline because its HTTP and HTTPS proxies are dead ports: a command
   // line that lost one could have reached the network, and been answered.
   test('fails the run when veraPDF ran without a dead proxy', () => {
     expect(withDefect((inputs) => (gate(inputs).pdfa.options = gate(inputs).pdfa.options.filter((option) => !option.startsWith('-Dhttps.proxyHost'))))).toEqual(
@@ -814,10 +814,23 @@ describe('the validator gate', () => {
   })
 
   // A PDF judged as another flavour was asked another question than the
-  // one its declaration names.
+  // one its declaration names. Both are what the gate measured: the flavour
+  // read from the command line veraPDF ran with, and the profile veraPDF
+  // reported judging each file against, never a value the gate computed
+  // from the declaration and the report would compute again.
   test('fails the run when a PDF was judged as another flavour than its declaration names', () => {
-    expect(withDefect((inputs) => (gate(inputs).pdfa.files[0].flavour = '3b'))).toEqual([
-      'veraPDF judged bundle-document-pdfa-2b-as-data.pdf as 3b, where PDF/A-2b is judged as 2b',
+    expect(withDefect((inputs) => (gate(inputs).pdfa.flavour = '3b'))).toEqual(['veraPDF ran with --flavour 3b, where PDF/A-2b is judged as 2b'])
+    expect(withDefect((inputs) => delete gate(inputs).pdfa.flavour)).toEqual(['veraPDF ran with --flavour null, where PDF/A-2b is judged as 2b'])
+    expect(withDefect((inputs) => (gate(inputs).pdfa.files[0].profile = 'PDF/A-3b validation profile'))).toEqual([
+      'veraPDF judged bundle-document-pdfa-2b-as-data.pdf against the PDF/A-3b validation profile, where PDF/A-2b is judged against the PDF/A-2b validation profile',
+    ])
+  })
+
+  // A declared PDF veraPDF passed no rule of was judged against nothing:
+  // compliant there says nothing of it.
+  test('fails the run when veraPDF passed no rule of a declared PDF', () => {
+    expect(withDefect((inputs) => (gate(inputs).pdfa.files[0].passed = 0))).toEqual([
+      'veraPDF passed no rule of bundle-document-pdfa-2b-as-data.pdf, declared PDF/A-2b, so its verdict on it is a verdict on nothing',
     ])
   })
 

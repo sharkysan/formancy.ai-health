@@ -320,7 +320,7 @@ error fails the gate, and so does a warning that
 resource broken on purpose must be refused for exactly what it breaks.
 In the same run, veraPDF, fetched by the SHA-256
 [`docs/release/verapdf.json`](./docs/release/verapdf.json) registers and run
-with every proxy pointed at a dead port, judges as PDF/A-2b every PDF the
+with every HTTP and HTTPS proxy pointed at a dead port, judges as PDF/A-2b every PDF the
 corpus declares so, decoded from the Bundles the packages wrote, and the
 plain letter beside them, which must fail
 ([0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).

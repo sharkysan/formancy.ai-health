@@ -538,7 +538,7 @@
       ]
     },
     "0019": {
-      "reviewed": "sha256:1f21d3496312cdbebf5b27ef833dc9a6516cf8b5310c46af2d6003e87c2fa7e0",
+      "reviewed": "sha256:bc5eeb22b8e7054eb46799e9c0902f9807aece090f8956f49949a015db0a9d0a",
       "limitations": [
         {
           "area": "documents",
@@ -560,8 +560,8 @@
         },
         {
           "area": "conformance",
-          "says": "Running the validator gate also downloads veraPDF from Maven Central, whose licence the dependency policy refuses and admits for the gate alone, and runs it on the gate's Java, with every proxy pointed at a dead port.",
-          "heldBy": "scripts/validator/registers.test.mjs"
+          "says": "Running the validator gate also downloads veraPDF from Maven Central, whose licence the dependency policy refuses and admits for the gate alone, and runs it on the gate's Java, with every HTTP and HTTPS proxy pointed at a dead port.",
+          "heldBy": "scripts/validator/pdfa.test.mjs"
         },
         {
           "area": "demo",

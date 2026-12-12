@@ -281,12 +281,14 @@ describe('the Markdown', () => {
     const markdown = renderContent(report())
     const section = markdown.slice(markdown.indexOf('## Validator'), markdown.indexOf('## Build identity'))
     expect(section).toContain(
-      'veraPDF 1.30.3 judged 1 PDF the corpus declares PDF/A, and the control, the plain letter as PDF/A-2b, in 2.9 s: the control does not comply.',
+      'veraPDF 1.30.3, run with --flavour 2b, judged 1 PDF the corpus declares PDF/A, and the control, the plain letter as PDF/A-2b, in 2.9 s: the control does not comply.',
     )
     expect(section).toContain(
-      '| bundle-document-pdfa-2b-as-data.pdf | bundle-document-pdfa-2b-as-data.json, in data | PDF/A-2b | 2b | compliant | yes | none |',
+      '| bundle-document-pdfa-2b-as-data.pdf | bundle-document-pdfa-2b-as-data.json, in data | PDF/A-2b | PDF/A-2b validation profile | compliant | yes | 144 | none |',
     )
-    expect(section).toContain('| control-plain-letter.pdf | the control | PDF/A-2b | 2b | non-compliant | no | 6.2.4.3-2, 6.6.2.1-1 |')
+    expect(section).toContain(
+      '| control-plain-letter.pdf | the control | PDF/A-2b | PDF/A-2b validation profile | non-compliant | no | 142 | 6.2.4.3-2, 6.6.2.1-1 |',
+    )
     expect(renderContent(report((inputs) => delete job(inputs, 'validator').validator.gate.pdfa))).toContain('The validator gate recorded no veraPDF run.')
   })
 

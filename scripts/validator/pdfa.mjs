@@ -18,8 +18,11 @@
 // memory. It exits 1 when a file does not comply, which the control never
 // does.
 //
-// This repository's own reading of veraPDF, after the one formancy.ai-report
-// holds for its e-invoices (formancy.ai-report 0031): nothing is copied.
+// Written here. formancy.ai-report's own veraPDF gate,
+// scripts/e-invoice/verapdf.mjs and java.mjs (formancy.ai-report 0031,
+// 0057), was read first, and the Java options below are the same system
+// properties its java.mjs sets, measured again here; the reading of the
+// report, the judgement and their words are this repository's.
 
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
@@ -32,15 +35,17 @@ export const FLAVOURS = Object.freeze({ 'PDF/A-2b': '2b' })
 export const PROFILE_NAMES = Object.freeze({ '2b': 'PDF/A-2b validation profile' })
 
 /**
- * The Java options veraPDF runs with: every proxy a port nothing listens
- * on, the system's proxies never read, and the files' text read as UTF-8
- * on every machine. Measured on 12 December 2026 with Zulu 17.0.4 on
- * Windows 11, on the letter's two renders and again on the three files the
- * gate writes, three runs each way: with these options and without them
- * veraPDF exited 1, wrote nothing on stderr and said the same of every
- * file, rule for rule, in 2.6 to 2.8 s with them and 2.7 to 2.9 s
- * without. So the verdict needs no network, and any request it did make
- * would fail rather than be answered.
+ * The Java options veraPDF runs with: the HTTP and HTTPS proxies a port of
+ * 127.0.0.1 nothing listens on, the system's proxies never read, and the
+ * files' text read as UTF-8 on every machine. Measured on 12 December 2026
+ * with Zulu 17.0.4 on Windows 11, on the letter's two renders and again on
+ * the three files the gate writes, three runs each way: with these options
+ * and without them veraPDF exited 1, wrote nothing on stderr and said the
+ * same of every file, rule for rule, in 2.6 to 2.8 s with them and 2.7 to
+ * 2.9 s without. So the verdict needs no network, and a request by Java's
+ * own HTTP or HTTPS client, which honours these properties, would fail
+ * rather than be answered. They do not reach a raw socket, SOCKS, FTP or a
+ * host Java's default `http.nonProxyHosts` exempts, localhost among them.
  */
 export const JVM_OPTIONS = Object.freeze([
   '-Dhttp.proxyHost=127.0.0.1',
@@ -100,40 +105,60 @@ export function pdfsOf(entries, read, { readJson, fromBase64Binary }) {
  * profile for throws, so that no run is left to detect one.
  */
 export function veraPdfArguments({ jar, files, flavour }) {
-  if (!Object.values(FLAVOURS).includes(flavour))
-    throw new Error(`veraPDF is run with the flavour ${String(flavour)}, where the gate judges ${Object.values(FLAVOURS).join(', ')}`)
+  const judged = Object.values(FLAVOURS)
+  if (!judged.includes(flavour)) throw new Error(`the gate holds no profile for the flavour ${String(flavour)}, only for ${judged.join(', ')}`)
   return [...JVM_OPTIONS, '-jar', jar, '--flavour', flavour, '--format', 'json', ...files]
 }
 
-/** A job's file by its last path segment: veraPDF names each by its absolute path, with the platform's separators. */
-const baseName = (name) => String(name).split(/[\\/]/).pop()
+/**
+ * The name the gate gave a file, from the one veraPDF reports: veraPDF
+ * resolves it to an absolute path in the platform's own separators, and
+ * the gate wrote every file straight under its directory.
+ */
+function givenName(reported) {
+  const path = String(reported)
+  return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1)
+}
+
+/**
+ * A rule veraPDF failed, as ISO 19005 numbers it: its clause and its test,
+ * `6.2.4.3-2`. veraPDF lists a result's rules in no fixed order, so the
+ * keys are sorted.
+ */
+function failedRules(summaries) {
+  const keys = []
+  for (const rule of summaries ?? []) if (rule.status === 'failed') keys.push(`${String(rule.clause)}-${String(rule.testNumber)}`)
+  return keys.sort()
+}
 
 /**
  * veraPDF's report, read: `{ versions: [{ id, version }], jobs: [{ file,
- * results: [{ profile, end, compliant, failed }] }], batch }`, `failed`
- * the keys `<clause>-<test>` of the rules a result failed, sorted, since
- * veraPDF lists them in no fixed order. Anything that is not such a
- * report throws.
+ * results: [{ profile, end, compliant, passed, failed }] }], batch }` --
+ * the release of each part, a job per file by the name the gate gave it,
+ * each result's profile, how its job ended, its verdict, the number of
+ * rules it passed and the rules it failed, and the batch's counts.
+ * Anything that is not such a report throws.
  */
 export function readVeraPdf(stdout) {
-  const { report } = JSON.parse(stdout)
-  if (typeof report !== 'object' || report === null || !Array.isArray(report.jobs)) throw new Error('veraPDF wrote no report with jobs')
-  return {
-    versions: (report.buildInformation?.releaseDetails ?? []).map((part) => ({ id: part.id, version: part.version })),
-    jobs: report.jobs.map((job) => ({
-      file: baseName(job.itemDetails?.name),
-      results: (job.validationResult ?? []).map((result) => ({
+  const parsed = JSON.parse(stdout)
+  const report = typeof parsed === 'object' && parsed !== null ? parsed.report : undefined
+  if (typeof report !== 'object' || report === null || !Array.isArray(report.jobs)) throw new Error('veraPDF’s output holds no report of its jobs')
+  const versions = []
+  for (const part of report.buildInformation?.releaseDetails ?? []) versions.push({ id: part.id, version: part.version })
+  const jobs = []
+  for (const job of report.jobs) {
+    const results = []
+    for (const result of job.validationResult ?? [])
+      results.push({
         profile: result.profileName,
         end: result.jobEndStatus,
         compliant: result.compliant,
-        failed: (result.details?.ruleSummaries ?? [])
-          .filter((rule) => rule.status === 'failed')
-          .map((rule) => `${String(rule.clause)}-${String(rule.testNumber)}`)
-          .sort(),
-      })),
-    })),
-    batch: report.batchSummary ?? {},
+        passed: result.details?.passedRules,
+        failed: failedRules(result.details?.ruleSummaries),
+      })
+    jobs.push({ file: givenName(job.itemDetails?.name), results })
   }
+  return { versions, jobs, batch: report.batchSummary ?? {} }
 }
 
 /** The batch counts that end a job without a verdict. */
@@ -143,14 +168,12 @@ const BATCH_FAILURES = ['outOfMemory', 'veraExceptions', 'failedEncryptedJobs', 
 function runProblems({ judged, report, status, stderr, pinned }) {
   const problems = []
   if (status !== 1) problems.push(`veraPDF ${status === null ? 'did not exit' : `exited ${String(status)}`}, where the control fails and it exits 1`)
-  for (const line of String(stderr)
-    .split(/\r?\n/)
-    .filter((each) => each.trim() !== ''))
-    problems.push(`veraPDF wrote on stderr, which it does not on a run that went as its report says: ${line}`)
+  for (const line of String(stderr).split(/\r?\n/))
+    if (line.trim() !== '') problems.push(`veraPDF printed on stderr, which it left empty on the runs 0019 measured: ${line}`)
   if (report === null) return [...problems, 'veraPDF wrote no report the gate could read']
-  if (report.versions.length === 0) problems.push('veraPDF’s report names no version of itself')
+  if (report.versions.length === 0) problems.push('veraPDF’s report gives the release of none of its parts')
   for (const part of report.versions)
-    if (part.version !== pinned) problems.push(`veraPDF’s ${String(part.id)} is ${String(part.version)}, not ${pinned}, which docs/release/verapdf.json pins`)
+    if (part.version !== pinned) problems.push(`veraPDF ran ${String(part.id)} ${String(part.version)}, where docs/release/verapdf.json pins ${pinned}`)
   for (const count of BATCH_FAILURES)
     if (report.batch[count] !== undefined && report.batch[count] !== 0) problems.push(`veraPDF’s batch counts ${String(report.batch[count])} ${count}`)
   const given = new Set(judged.map((each) => each.file))
@@ -183,9 +206,11 @@ const same = (left, right) => Buffer.from(left.buffer, left.byteOffset, left.byt
  * is what `pdfsOf` found and the control; `letters` the registered
  * renders, `{ PDF, 'PDF/A-2b' }`; `report` what `readVeraPdf` read, or
  * null where it threw; `status` and `stderr` veraPDF's; `pinned` the
- * register's version. A row is `{ file, from, place, declares, flavour,
- * expect, compliant, failed }`, and a problem names a file and a rule,
- * never a byte of it.
+ * register's version. A row is `{ file, from, place, declares, profile,
+ * expect, compliant, passed, failed }`, `profile`, `compliant`, `passed`
+ * and `failed` as veraPDF reported them, null where it reported none, so
+ * that the release report holds what veraPDF said; a problem names a file
+ * and a rule, never a byte of it.
  */
 export function judgePdfa({ judged, letters, report, status, stderr, pinned }) {
   const problems = runProblems({ judged, report, status, stderr, pinned })
@@ -206,8 +231,17 @@ export function judgePdfa({ judged, letters, report, status, stderr, pinned }) {
         problems.push(
           `${named} is declared ${each.declares} and veraPDF found it ${result.compliant === true ? 'compliant' : 'not compliant'}, failing ${failed.join(', ')}`,
         )
+      else if (result !== undefined && !(Number.isInteger(result.passed) && result.passed > 0))
+        problems.push(`${named} is declared ${each.declares} and veraPDF passed none of its rules, which is no verdict on it`)
     }
-    return { ...each, flavour, expect: control ? 'non-compliant' : 'compliant', compliant: result?.compliant ?? null, failed }
+    return {
+      ...each,
+      profile: result?.profile ?? null,
+      expect: control ? 'non-compliant' : 'compliant',
+      compliant: result?.compliant ?? null,
+      passed: result?.passed ?? null,
+      failed,
+    }
   })
   return { rows, problems }
 }

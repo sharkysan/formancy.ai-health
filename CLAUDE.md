@@ -569,9 +569,10 @@ exactly what CI does:
     or a resource otherwise than the corpus expects, ran another validator
     or JAR or another register than `docs/release/` pins, loaded anything
     else, or did not run offline; or its veraPDF did not judge every PDF
-    the corpus declares PDF/A-2b as that flavour and find it compliant,
-    found the plain control compliant, or ran another release or without
-    its dead proxies (0019);
+    the corpus declares PDF/A-2b, with that flavour on its command line
+    and against that profile as it reported, and find it compliant with a
+    rule passed, found the plain control compliant, or ran another
+    release or without its dead proxies (0019);
   - the demo's browser gate failed a check, stopped, or made fewer passes
     than it planned, in any browser of `scripts/browsers.mjs`; or the
     README pictures' check left nothing, did not walk a scene
