@@ -10,7 +10,7 @@
  *   the form, its answers and what the synthetic host says of them, which
  *   the validator gate judges.
  * - **The letter** is the PDF health-corpus renders with Formancy Report,
- *   taken through `registeredLetter`, which refuses other bytes than
+ *   taken through `registeredLetters`, which refuses other bytes than
  *   docs/release/letter.json registers -- the bytes the gate judged -- so a
  *   machine that renders it otherwise stops the build rather than ship a
  *   PDF nobody judged.
@@ -49,7 +49,7 @@ import {
   demoReferralContext,
   demoResponseContext,
 } from '../../../../scripts/validator/demo-referral.mjs'
-import { LETTER, registeredLetter } from '../../../../scripts/validator/letter.mjs'
+import { LETTER, registeredLetters } from '../../../../scripts/validator/letter.mjs'
 import { IG_PACKAGES, VALIDATOR_PIN } from '../../../../scripts/validator/registers.mjs'
 import { byFile, FILES, firstOf, type Outcome, type Sample } from '../exports.js'
 import type { Facts } from '../facts.js'
@@ -99,7 +99,7 @@ let letter: Promise<Uint8Array> | undefined
 
 /** The letter's PDF: rendered once a build, and only as the bytes the register holds. */
 export function letterOf(): Promise<Uint8Array> {
-  letter ??= registeredLetter(documents.renderReferral, JSON.parse(readOutside(LETTER)))
+  letter ??= registeredLetters(documents.renderReferral, JSON.parse(readOutside(LETTER))).then((letters) => letters.PDF)
   return letter
 }
 

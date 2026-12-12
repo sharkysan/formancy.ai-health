@@ -88,7 +88,7 @@ describe("the plugin's modules", () => {
   test('hand the page the letter as the bytes the register holds', async () => {
     const pdf = await letterOf()
     const register = readLetter()
-    expect([pdf.length, sha256(pdf)]).toEqual([register.bytes, register.sha256])
+    expect([pdf.length, sha256(pdf)]).toEqual([register.renders.PDF.bytes, register.renders.PDF.sha256])
     const { source, watched } = await load(DEMO_MODULES[1] ?? '')
     expect(fromBase64Binary(exported(source) as string, 'letter')).toEqual(new Uint8Array(pdf))
     expect(watched).toContain('docs/release/letter.json')

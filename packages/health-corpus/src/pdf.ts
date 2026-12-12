@@ -12,17 +12,19 @@
  */
 import { resolveReport, type ReportData } from '@formancy/report-runtime'
 import { renderPdf } from '@formancy/report-render-pdf'
+import type { LetterProfile } from './documents.js'
 import { REFERRAL_DATA, REFERRAL_MAX_PAGES, REFERRAL_OPTIONS, REFERRAL_REPORT } from './referral.js'
 
 /**
- * The referral letter's PDF, of `data`, the corpus's own unless a test
+ * The referral letter's PDF, drawn as `profile` -- plain, or with Report's
+ * `pdfa: '2b'` for a PDF/A-2b -- of `data`, the corpus's own unless a test
  * gives other. Throws when Report refuses to resolve or to render it,
  * naming each error's code and place, never a value: the corpus's report
  * is one Report must render.
  */
-export async function renderReferral(data: ReportData = REFERRAL_DATA): Promise<Uint8Array> {
+export async function renderReferral(profile: LetterProfile = 'PDF', data: ReportData = REFERRAL_DATA): Promise<Uint8Array> {
   const resolution = resolveReport(REFERRAL_REPORT, data, REFERRAL_OPTIONS)
   if (!resolution.ok)
     throw new Error(`Report refused the corpus's referral: ${resolution.errors.map((error) => `${error.stage} ${error.code} at ${error.path}`).join('; ')}`)
-  return renderPdf(resolution.document, { maxPages: REFERRAL_MAX_PAGES })
+  return renderPdf(resolution.document, { maxPages: REFERRAL_MAX_PAGES, ...(profile === 'PDF/A-2b' ? { pdfa: '2b' as const } : {}) })
 }

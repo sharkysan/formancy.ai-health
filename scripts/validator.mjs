@@ -41,7 +41,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { fetchVerified, layout, prepareHome, sha256File } from './validator/cache.mjs'
 import { corpus as buildCorpus } from './validator/corpus.mjs'
 import { corpusProblems, judge } from './validator/judge.mjs'
-import { registeredLetter } from './validator/letter.mjs'
+import { registeredLetters } from './validator/letter.mjs'
 import { readConsole, readOutcomes } from './validator/outcome.mjs'
 import { packageKey, packageProblems, pinProblems, readRegisters, warningProblems } from './validator/registers.mjs'
 
@@ -193,7 +193,7 @@ async function main(argv, startedAt) {
   // depends on it, once per run, and refused unless it is the registered
   // bytes: what is judged here is what the demo serves.
   const documents = await built(HEALTH_CORPUS)
-  const pdf = await registeredLetter(documents.renderReferral)
+  const { PDF: pdf } = await registeredLetters(documents.renderReferral)
   const entries = buildCorpus({ core, questionnaire: await built(HEALTH_QUESTIONNAIRE), documents, pdf, ch: await built(HEALTH_CH) })
   const corpusWrong = corpusProblems(entries)
   if (corpusWrong.length > 0) throw new Error(`the corpus does not hold:\n  - ${corpusWrong.join('\n  - ')}`)

@@ -26,7 +26,7 @@ import * as documents from '@formancy/health-corpus'
 import * as questionnaire from '@formancy/health-questionnaire'
 import { corpus } from '../../../scripts/validator/corpus.mjs'
 import { demoReferral } from '../../../scripts/validator/demo-referral.mjs'
-import { registeredLetter } from '../../../scripts/validator/letter.mjs'
+import { registeredLetters } from '../../../scripts/validator/letter.mjs'
 import { describeFocus } from './gate-page.mjs'
 
 /**
@@ -44,7 +44,7 @@ export const TYPED = ' Geändert: Łódź, Tiếng Việt, Ελληνικά, К�
  * writes them, and the PDF.
  */
 export async function corpusBytes() {
-  const pdf = await registeredLetter(documents.renderReferral)
+  const { PDF: pdf } = await registeredLetters(documents.renderReferral)
   const entries = corpus({ core, questionnaire, documents, pdf, ch })
   return { files: Object.fromEntries(entries.map((entry) => [entry.file, core.writeJson(entry.resource)])), pdf }
 }
