@@ -40,19 +40,20 @@ describe('docs/release/gates.json', () => {
 
   // 0.1.0's gates (plan 17.4) rest on what this repository can run: G2,
   // G3, the dependency-licence guard and the trademark guard pass in a run
-  // or fail it. G1, G5 and G6 are partly evidenced -- G1 as 0.1.0 reads it,
-  // the install gate over every published package at exact upstream
-  // versions, with no browser bundle and no copied file a gate holds -- and
-  // what they have must pass all the same; a G1 without its reason would be
-  // printed as passed in every report, the browser bundle and all. G4, G7,
-  // the rehearsal and the legal review wait, each for its reason. Read from
+  // or fail it. G1, G4, G5 and G6 are partly evidenced -- G1 as 0.1.0 reads
+  // it, the install gate over every published package at exact upstream
+  // versions, with no browser bundle and no copied file a gate holds; G4
+  // PDF/A-2b from one proved producer, judged on the letter alone (0019) --
+  // and what they have must pass all the same; a G1 without its reason
+  // would be printed as passed in every report, the browser bundle and all.
+  // G7, the rehearsal and the legal review wait, each for its reason. Read from
   // the committed register, so a gate closed by an edit there, or given
   // evidence it does not have, changes this test with it.
   test('rests G2, G3, the licences and the trademark on evidence alone, and keeps the rest open', () => {
     const gates = readGates(repo).gates
     expect(gates.filter((entry) => entry.open === undefined).map((entry) => entry.gate)).toEqual(['G2', 'G3', 'licences', 'trademark'])
-    expect(gates.filter((entry) => entry.evidence !== undefined && entry.open !== undefined).map((entry) => entry.gate)).toEqual(['G1', 'G5', 'G6'])
-    expect(gates.filter((entry) => entry.evidence === undefined).map((entry) => entry.gate)).toEqual(['G4', 'G7', 'rehearsal', 'legal'])
+    expect(gates.filter((entry) => entry.evidence !== undefined && entry.open !== undefined).map((entry) => entry.gate)).toEqual(['G1', 'G4', 'G5', 'G6'])
+    expect(gates.filter((entry) => entry.evidence === undefined).map((entry) => entry.gate)).toEqual(['G7', 'rehearsal', 'legal'])
     // G1 is the install gate over every published package; G2 the validator
     // gate, whose job and whose registers' test both have to pass; the
     // trademark gate the guard 0003 names.
@@ -60,6 +61,13 @@ describe('docs/release/gates.json', () => {
     expect(gate(gates, 'G2').evidence).toEqual(
       expect.arrayContaining([{ job: 'validator' }, { file: 'scripts/validator/registers.test.mjs' }, { file: 'scripts/validator/judge.test.mjs' }]),
     )
+    // G4 is the validator gate's veraPDF run, the judge of it and
+    // health-document's refusal of a PDF/A no gate here proved (0019).
+    expect(gate(gates, 'G4').evidence).toEqual([
+      { job: 'validator' },
+      { file: 'packages/health-document/src/pdf.test.ts' },
+      { file: 'scripts/validator/pdfa.test.mjs' },
+    ])
     expect(gate(gates, 'G3').evidence).toEqual(
       expect.arrayContaining([{ file: 'packages/health-core/src/exactness.test.ts' }, { file: 'scripts/exact-and-reproducible.test.mjs' }]),
     )

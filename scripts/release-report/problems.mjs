@@ -13,6 +13,7 @@
 // and refused still is. CI allows none.
 
 import { browserName, FACTS, PICTURES_BROWSER } from '../browsers.mjs'
+import { CONTROL, FLAVOURS, JVM_OPTIONS } from '../validator/pdfa.mjs'
 import { unmeasured, unwalked } from './results.mjs'
 
 const list = (items, most = 5) => (items.length <= most ? items.join('; ') : `${items.slice(0, most).join('; ')}; and ${String(items.length - most)} more`)
@@ -306,6 +307,50 @@ function picturesProblems(report, { pictureApps, browsers, allowMissing }) {
 const sorted = (keys) => [...keys].sort().join(', ')
 
 /**
+ * veraPDF's run in the validator gate (0019), from the gate's record: the
+ * release the register pins, by what it reported and the hash of the JAR
+ * that ran; every proxy a dead port; a PDF judged from every resource the
+ * corpus declares PDF/A, as the flavour its declaration names, compliant
+ * with no rule failed; and the control, the plain letter, refused.
+ * `verapdf` is docs/release/verapdf.json.
+ */
+function pdfaProblems(gate, { verapdf }) {
+  const pdfa = gate.pdfa
+  if (pdfa === null) return ['the validator gate recorded no veraPDF run, so no PDF the corpus declares PDF/A was judged']
+  const problems = []
+  const reported = pdfa.reported ?? []
+  if (reported.length === 0 || reported.some((part) => part.version !== verapdf.version))
+    problems.push(
+      `the validator gate ran veraPDF ${reported.map((part) => `${String(part.id)} ${String(part.version)}`).join(', ') || 'nothing it reported'}, where docs/release/verapdf.json pins ${verapdf.version}`,
+    )
+  if (pdfa.sha256 !== verapdf.sha256)
+    problems.push(`the validator gate ran a veraPDF JAR it records as ${String(pdfa.sha256)}, not the ${verapdf.sha256} docs/release/verapdf.json registers`)
+  const proxies = JVM_OPTIONS.filter((option) => option.includes('roxy'))
+  const without = proxies.filter((option) => !pdfa.options.includes(option))
+  if (without.length > 0) problems.push(`the validator gate ran veraPDF without ${without.join(', ')}, so it was not held offline`)
+  for (const resource of gate.declared)
+    if (!pdfa.files.some((row) => row.from === resource.file))
+      problems.push(`the validator gate’s corpus declares ${resource.file} ${resource.declares}, and veraPDF judged no PDF from it`)
+  for (const row of pdfa.files) {
+    if (row.flavour !== FLAVOURS[row.declares])
+      problems.push(
+        `veraPDF judged ${String(row.file)} as ${String(row.flavour)}, where ${String(row.declares)} is judged as ${String(FLAVOURS[row.declares])}`,
+      )
+    if (row.file === CONTROL.file) continue
+    const failed = Array.isArray(row.failed) ? row.failed : []
+    if (row.compliant !== true || failed.length > 0)
+      problems.push(
+        `veraPDF found ${String(row.file)}, from ${String(row.from)}, declared ${String(row.declares)}, ${row.compliant === true ? 'compliant' : 'not compliant'}${failed.length === 0 ? '' : `, failing ${failed.join(', ')}`}`,
+      )
+  }
+  const control = pdfa.files.find((row) => row.file === CONTROL.file)
+  if (control === undefined) problems.push('the validator gate records no control, so nothing showed its veraPDF refuses a PDF that is not PDF/A')
+  else if (control.compliant !== false)
+    problems.push(`the validator gate’s control, the plain letter, complies as ${CONTROL.declares}, so its veraPDF would pass a PDF that is not PDF/A`)
+  return problems
+}
+
+/**
  * The validator gate (0005), from the file it writes however it ends: one
  * that did not pass says why in its own problems; one that says it passed is
  * held again here -- it judged something, every resource as the corpus
@@ -313,11 +358,13 @@ const sorted = (keys) => [...keys].sort().join(', ')
  * validator the checkout pins by version and by the hash of the JAR that
  * ran, against the register the checkout holds as the gate laid it out,
  * which is exactly what the validator loaded, offline by the command line
- * it spawned (validator.mjs measures each) -- and its job's run of the registers' test is a suite
- * like any other. `pin` is docs/release/validator.json, `registered` the
- * `id#version` of every package docs/release/ig-packages.json names.
+ * it spawned (validator.mjs measures each), and veraPDF's run as
+ * pdfaProblems holds it -- and its job's run of the registers' test is a
+ * suite like any other. `pin` is docs/release/validator.json, `registered`
+ * the `id#version` of every package docs/release/ig-packages.json names,
+ * and `verapdf` docs/release/verapdf.json.
  */
-function validatorProblems(report, { pin, registered, allowMissing }) {
+function validatorProblems(report, { pin, registered, verapdf, allowMissing }) {
   const { gate, suite } = report.results.validator
   const problems = []
   if (gate === null) {
@@ -345,6 +392,7 @@ function validatorProblems(report, { pin, registered, allowMissing }) {
     const offline = gate.offline
     if (offline?.tx !== 'n/a' || offline?.txCache !== 'n/a' || offline?.httpAccess !== false)
       problems.push(`the validator gate records no run without a terminology server and HTTP access: ${JSON.stringify(offline)}`)
+    problems.push(...pdfaProblems(gate, { verapdf }))
   }
   if (suite.present) problems.push(...suiteProblems(suite, 'the validator job’s run of the registers’ test'))
   return problems
@@ -454,7 +502,10 @@ export function releaseGateProblems(gates, allowMissing = []) {
  * registers' test against `pin` and `registered`, build identity and the
  * limitations.
  */
-export function contentProblems(report, { published, installPlan, pin, registered, browserApps = [], browsers = [], pictureApps = [], allowMissing = [] }) {
+export function contentProblems(
+  report,
+  { published, installPlan, pin, registered, verapdf, browserApps = [], browsers = [], pictureApps = [], allowMissing = [] },
+) {
   return [
     // A file its reader expected and did not find; on a machine, not a
     // problem for a reader the report allows missing, as its banner says.
@@ -472,7 +523,7 @@ export function contentProblems(report, { published, installPlan, pin, registere
     ...gateProblems(report, { browserApps, browsers, allowMissing }),
     ...picturesProblems(report, { pictureApps, browsers, allowMissing }),
     ...installProblems(report, published, allowMissing, installPlan),
-    ...validatorProblems(report, { pin, registered, allowMissing }),
+    ...validatorProblems(report, { pin, registered, verapdf, allowMissing }),
     ...identityProblems(report),
     ...limitationProblems(report),
   ]

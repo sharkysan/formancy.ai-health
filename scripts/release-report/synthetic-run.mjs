@@ -13,6 +13,8 @@ import { FACTS, PICTURES_BROWSER } from '../browsers.mjs'
 const T0 = Date.parse('2026-10-17T10:00:00Z')
 
 export const DIST = 'sha256:aaaa111122223333444455556666777788889999aaaabbbbccccddddeeeeffff'
+/** veraPDF's JAR's SHA-256, as its register and the gate's file say it. */
+const VERAPDF_JAR = '4c'.repeat(32)
 /** The validator JAR's SHA-256, as the pin and the gate's file say it. */
 export const JAR = 'e3'.repeat(32)
 /** The registers' case `verify` skips and the validator job passes. */
@@ -94,7 +96,59 @@ const gate = () => ({
       warnings: 0,
       information: 0,
     },
+    {
+      file: 'bundle-document-pdfa-2b-as-data.json',
+      expect: 'accepted',
+      declares: 'PDF/A-2b',
+      verdict: 'as expected',
+      refusals: [],
+      registeredWarnings: [],
+      errors: 0,
+      warnings: 0,
+      information: 0,
+    },
   ],
+  // veraPDF's run (0019): the declared PDF compliant, the control refused.
+  pdfa: {
+    verapdf: {
+      version: '1.30.3',
+      sha256: VERAPDF_JAR,
+      reported: ['core', 'validation-model', 'apps'].map((id) => ({ id, version: '1.30.3' })),
+    },
+    options: [
+      '-Dhttp.proxyHost=127.0.0.1',
+      '-Dhttp.proxyPort=9',
+      '-Dhttps.proxyHost=127.0.0.1',
+      '-Dhttps.proxyPort=9',
+      '-Djava.net.useSystemProxies=false',
+      '-Dfile.encoding=UTF-8',
+    ],
+    flavour: '2b',
+    files: [
+      {
+        file: 'bundle-document-pdfa-2b-as-data.pdf',
+        from: 'bundle-document-pdfa-2b-as-data.json',
+        place: 'data',
+        declares: 'PDF/A-2b',
+        flavour: '2b',
+        expect: 'compliant',
+        compliant: true,
+        failed: [],
+      },
+      {
+        file: 'control-plain-letter.pdf',
+        declares: 'PDF/A-2b',
+        from: null,
+        place: null,
+        flavour: '2b',
+        expect: 'non-compliant',
+        compliant: false,
+        failed: ['6.2.4.3-2', '6.6.2.1-1'],
+      },
+    ],
+    report: 'test-results/validator/pdfa/report.json',
+    seconds: 2.9,
+  },
   seconds: { validator: 24.3, total: 29.1 },
   problems: [],
   passed: true,
@@ -297,6 +351,7 @@ export function greenRun() {
     pictureApps: ['apps/demo'],
     scenes: structuredClone(SCENES),
     pin: { version: '7.0.2', sha256: JAR, java: 17 },
+    verapdf: { version: '1.30.3', sha256: VERAPDF_JAR, java: 8 },
     registered: ['hl7.fhir.r4.core#4.0.1', 'hl7.fhir.uv.sdc#4.0.0'],
     register: {
       records: {

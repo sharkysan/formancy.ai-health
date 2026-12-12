@@ -30,7 +30,12 @@
     },
     {
       "gate": "G4",
-      "open": "A later release: no gate here proves a producer of PDF/A, so health-document refuses every PDF/A declaration (0008); Formancy Report, at the release health-corpus renders with, writes none, and veraPDF over the PDFs a Bundle carries arrives with H09."
+      "evidence": [
+        { "job": "validator" },
+        { "file": "packages/health-document/src/pdf.test.ts" },
+        { "file": "scripts/validator/pdfa.test.mjs" }
+      ],
+      "open": "Partly evidenced: health-document attaches a PDF declared PDF/A-2b only from a producer a gate here proved -- Formancy Report 0.3.0's Node renderer -- and only when the PDF's own metadata says part 2, conformance B; the validator gate runs veraPDF 1.30.3, offline, over the corpus's letter as PDF/A-2b, in the attachment and in a Binary, beside a plain control it must refuse (0019). PDF/A-2b alone, and the letter alone: a customer's template rendered by the same renderer is judged by no gate here; and health-document's check proves that the bytes identify themselves as PDF/A-2b, not that they conform, which is the producer's, proved on the letter."
     },
     {
       "gate": "G5",
