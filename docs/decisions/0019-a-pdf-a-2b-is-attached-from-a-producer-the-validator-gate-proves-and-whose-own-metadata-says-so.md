@@ -269,8 +269,10 @@ What it costs:
   release and the gate alone; reading the licence again is part of every
   move of the register.
 - **The validator job grows by veraPDF's run**: 2.5 to 2.9 seconds over
-  its three files locally, measured above. The runner's time is in the
-  first CI run of this record (section 10 of the architecture).
+  its three files locally, measured above, and 1.7 seconds in this
+  record's CI run 49006071568, on GitHub's ubuntu26 image 20261129.15.1
+  with Temurin 17.0.21, where the FHIR validator took 21.2 seconds and
+  the PDF/A-2b letter rendered to the bytes registered on Windows.
 - **The demo's page grows.** It carries the PDF/A-2b letter, and the plain
   one for its case: measured with Vite 8.3.4, the page's chunk went from
   767.11 kB to 799.11 kB, 30.9 kB of it the PDF/A-2b's base64, and its
