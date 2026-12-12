@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, test } from 'vitest'
@@ -17,6 +18,8 @@ import { CONTROL, FLAVOURS, JVM_OPTIONS, judgePdfa, pdfsOf, PROFILE_NAMES, readV
  */
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const core = await import(pathToFileURL(join(repo, 'packages', 'health-core', 'dist', 'index.mjs')).href)
+const { PROVED_PDF_PRODUCERS } = await import(pathToFileURL(join(repo, 'packages', 'health-document', 'dist', 'index.mjs')).href)
+const corpusManifest = JSON.parse(readFileSync(join(repo, 'packages', 'health-corpus', 'package.json'), 'utf8'))
 
 const PINNED = '1.30.3'
 const PROFILE = 'PDF/A-2b validation profile'
@@ -348,6 +351,24 @@ describe('the PDFs the corpus carries', () => {
     expect(() => pdfsOf([{ file: 'none.json', declares: 'PDF/A-2b' }], (file) => read[file], core)).toThrow(
       'none.json declares PDF/A-2b, and carries no one DocumentReference of a PDF',
     )
+  })
+})
+
+// health-document admits a PDF/A declaration only from a producer a gate
+// here proved (0019): the renderer health-corpus renders the letter with,
+// at that exact version, which this gate judges with veraPDF. Report
+// bumped in the corpus and not in the list, a producer listed that no
+// gate ran, or a profile admitted that the gate does not judge, would
+// each admit a declaration nothing here proved.
+describe('the producers health-document admits are the ones this gate proves', () => {
+  test('admits Report’s renderer at the version health-corpus renders with, and nothing else', () => {
+    expect(PROVED_PDF_PRODUCERS).toEqual({
+      'PDF/A-2b': [`@formancy/report-render-pdf@${String(corpusManifest.dependencies['@formancy/report-render-pdf'])}`],
+    })
+  })
+
+  test('admits only profiles the gate judges, each with its own flavour', () => {
+    for (const profile of Object.keys(PROVED_PDF_PRODUCERS)) expect(Object.keys(FLAVOURS)).toContain(profile)
   })
 })
 
