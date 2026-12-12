@@ -176,7 +176,7 @@ describe('what the host must say of a PDF', () => {
       { ...context, status: 'final' as never, subject: { reference: 'https://records.synthetic.invalid/Patient/Synthetica' }, title: '' },
     )
     expect(refusedAs(result)).toEqual([
-      'unproved pdf.profile',
+      'absent pdf.producer',
       'not-pdf pdf.bytes',
       'unmapped context.status',
       'reference context.subject.reference',
