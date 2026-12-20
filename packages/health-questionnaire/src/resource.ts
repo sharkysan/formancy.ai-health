@@ -10,6 +10,7 @@
  * in the order R4 lists them, which is the order they are written in.
  */
 import type { FhirCode, FhirDate, FhirDateTime, FhirDecimal, FhirInteger, FhirTime, FhirUri } from '@formancy/health-core'
+import type { QuestionnaireResponseAnswer } from './response-resource.js'
 
 /** An extension as this package writes them: a value, with its translations where it is a text, or the parts of a translation. */
 export type Extension = {
@@ -61,7 +62,15 @@ export type EnableWhen = {
 
 export type AnswerOption = {
   readonly valueCoding: Coding
+  readonly initialSelected?: boolean
 }
+
+/**
+ * A value an item starts with: an answer as the response writes it
+ * (response-resource.ts), never a coding, since a choice's is its option
+ * selected (R4's que-11).
+ */
+export type Initial = Omit<QuestionnaireResponseAnswer, 'valueCoding'>
 
 export type QuestionnaireItem = {
   readonly extension?: readonly Extension[]
@@ -76,6 +85,7 @@ export type QuestionnaireItem = {
   readonly readOnly?: boolean
   readonly maxLength?: FhirInteger
   readonly answerOption?: readonly AnswerOption[]
+  readonly initial?: readonly Initial[]
   readonly item?: readonly QuestionnaireItem[]
 }
 

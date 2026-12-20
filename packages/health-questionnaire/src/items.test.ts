@@ -409,20 +409,6 @@ describe('what spec versions 5 to 7 add to a field and an option', () => {
   /** The one item of a version 7 form whose one field is `field`. */
   const sevenItem = (field: FieldDef) => exported(form([field], { specVersion: '7' })).item?.[0]
 
-  // Each says what a person reads or answers, and SDC has an element for
-  // most -- `initial`, `optionExclusive` -- that no decision here has
-  // mapped yet (0022). Left out, the Questionnaire would start an answer
-  // empty that the form starts filled, or let a "none of these" be ticked
-  // beside the rest; so each refuses the form, by its name. A help text
-  // (0023) and an example (0024) are mapped, and refuse nothing here.
-  test('refuses a default, at it', () => {
-    expect(
-      refused(
-        form([{ key: 'reason', type: 'text', label: 'Reason', description: 'Why you come', placeholder: 'A cough', default: 'none' }], { specVersion: '7' }),
-      ),
-    ).toEqual(['unmapped form.model.fields[0].default'])
-  })
-
   // A precision is the width of every answer, fractions of a second
   // included (formancy.ai 0238): an item without it would take an answer
   // of another width than the form does.
@@ -594,5 +580,108 @@ describe("a field's example answer", () => {
       },
     ])
     expect(refused(seven([reason], i18n({ l: 'Motif' })), { ...HOST, languages: ['fr'] })).toEqual(['missing form.model.fields[0].placeholder (fr)'])
+  })
+})
+
+describe("a field's default", () => {
+  const seven = (fields: FieldDef[], more = {}) => form(fields, { specVersion: '7', ...more })
+  /** The item of a version 7 form whose one field is `field`. */
+  const only = (field: FieldDef) => exported(seven([field])).item?.[0]
+
+  // formancy's default is "the answer this field starts with in a new
+  // form ... submitted unless somebody changes it" (formancy.ai 0197); R4's
+  // initial is a value "pre-populated in the answer when initially
+  // rendering the questionnaire". Each is written as the answers' export
+  // writes that answer (answers.ts), of the item's own type: a time with
+  // its seconds, a whole number an integer, a tick box's false an answer
+  // (0025). Left out, the Questionnaire would start empty a box the form
+  // starts filled, and a person would submit nothing where formancy
+  // submits the default.
+  test.each([
+    ['a text', { key: 'f', type: 'text', default: 'CH' }, '[{"valueString":"CH"}]'],
+    ['a long text', { key: 'f', type: 'textarea', default: 'none' }, '[{"valueString":"none"}]'],
+    ['a hidden field', { key: 'f', type: 'hidden', default: 'spring' }, '[{"valueString":"spring"}]'],
+    ['a whole number', { key: 'f', type: 'number', step: 1, min: 0, default: 2 }, '[{"valueInteger":2}]'],
+    ['a decimal', { key: 'f', type: 'number', default: 70.5 }, '[{"valueDecimal":70.5}]'],
+    ['a tick box', { key: 'f', type: 'checkbox', default: false }, '[{"valueBoolean":false}]'],
+    ['a date', { key: 'f', type: 'date', default: '2026-01-01' }, '[{"valueDate":"2026-01-01"}]'],
+    ['a time', { key: 'f', type: 'time', default: '07:30' }, '[{"valueTime":"07:30:00"}]'],
+    ['a date and time', { key: 'f', type: 'datetime', default: '2026-01-01T10:00:00Z' }, '[{"valueDateTime":"2026-01-01T10:00:00Z"}]'],
+  ] as [string, FieldDef, string][])('is the initial value of %s', (_, field, initial) => {
+    expect(writeJson(only(field)?.initial as never)).toBe(initial)
+  })
+
+  // R4's que-11: an item with answerOption has no initial[x]. A choice's
+  // default is its option selected at the start, and a list of ticks'
+  // each option it starts ticked.
+  test("selects a choice's default option at the start, and a list of ticks' each", () => {
+    const options = [option('a', 'A'), option('b', 'B'), option('c', 'C')]
+    const radio = only({ key: 'f', type: 'radio', options, default: 'b' })
+    expect(radio?.initial).toBeUndefined()
+    expect(radio?.answerOption?.map((each) => each.initialSelected ?? false)).toEqual([false, true, false])
+    const ticks = only({ key: 'f', type: 'selectboxes', options, default: ['a', 'c'] })
+    expect(ticks?.answerOption?.map((each) => each.initialSelected ?? false)).toEqual([true, false, true])
+    expect(Object.keys(ticks?.answerOption?.[0] ?? {})).toEqual(['valueCoding', 'initialSelected'])
+  })
+
+  // R4 orders an item's elements: maxLength, answerOption, initial, item.
+  // Written in another order, the bytes would differ from what writeJson
+  // writes of R4's own order, and the corpus's byte-for-byte checks with
+  // them.
+  test('stands after maxLength and before the help item', () => {
+    expect(Object.keys(only({ key: 'f', type: 'text', maxLength: 5, description: 'Help', default: 'CH' }) ?? {})).toEqual([
+      'linkId',
+      'type',
+      'maxLength',
+      'initial',
+      'item',
+    ])
+  })
+
+  // formancy's spec reads a default's shape and no more: one that is no
+  // option, past a bound or a day the calendar lacks is valid there, and
+  // formancy's engine refuses to open the form (formancy.ai 0197). Here it
+  // is refused as the same value in an answer is, at the default.
+  test('is refused where the same answer would be, at it', () => {
+    expect(
+      refused(
+        seven([
+          { key: 'a', type: 'radio', options: [option('a', 'A')], default: 'z' },
+          { key: 'b', type: 'number', min: 1, max: 5, default: 9 },
+          { key: 'c', type: 'date', default: '2026-02-30' },
+          { key: 'd', type: 'text', maxLength: 2, default: 'long' },
+        ]),
+      ),
+    ).toEqual([
+      'option form.model.fields[0].default',
+      'bound form.model.fields[1].default',
+      'calendar form.model.fields[2].default',
+      'bound form.model.fields[3].default',
+    ])
+  })
+
+  // A computed field's value is the engine's, which would overwrite its
+  // default unseen, and formancy's engine refuses the form (formancy.ai
+  // 0181, 0197); a read-only item starting with it would show what
+  // formancy never does.
+  test('is refused on a computed field', () => {
+    expect(
+      refused(
+        seven(
+          [
+            { key: 'given', type: 'text' },
+            { key: 'full', type: 'text', default: 'x' },
+          ],
+          { logic: { rules: [{ target: 'full', kind: 'computed', cel: 'given' }] } },
+        ),
+      ),
+    ).toEqual(['unmapped form.model.fields[1].default'])
+  })
+
+  // formancy holds a text of nothing but whitespace as no answer
+  // (`unanswered`), so a default of one starts the field with none, and
+  // the item starts with no value.
+  test('of nothing but whitespace starts the item with none', () => {
+    expect(only({ key: 'f', type: 'text', default: '   ' })).not.toHaveProperty('initial')
   })
 })

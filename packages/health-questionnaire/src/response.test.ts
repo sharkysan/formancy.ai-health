@@ -142,6 +142,18 @@ describe('toQuestionnaireResponse', () => {
     expect(written).not.toContain('weight')
   })
 
+  // A default is where a fresh form starts, and the submission is what
+  // was handed in (formancy.ai 0197): a field it leaves unanswered is
+  // unanswered, never filled from the default, which would put back an
+  // answer somebody cleared (0025).
+  test('answers a field the submission leaves unanswered with nothing, its default notwithstanding', () => {
+    const fields = (start: boolean): FieldDef[] => [reason, { key: 'country', type: 'text', ...(start ? { default: 'CH' } : {}) }]
+    const answers = { reason: 'x' }
+    const written = writeJson(answered(form(fields(true), { specVersion: '7' }), answers))
+    expect(written).toBe(writeJson(answered(form(fields(false), { specVersion: '7' }), answers)))
+    expect(written).not.toContain('country')
+  })
+
   test('answers a form whose fields carry help texts as the same form without them', () => {
     const fields = (help: boolean): FieldDef[] => {
       const described = (field: FieldDef, description: string): FieldDef => (help ? { ...field, description } : field)

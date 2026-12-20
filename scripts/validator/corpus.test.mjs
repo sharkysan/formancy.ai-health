@@ -97,6 +97,16 @@ function itemExtensions(items = [], into = new Set()) {
   return into
 }
 
+/** What a Questionnaire's items start with, nested ones included: each initial value's type, and an option selected. */
+function itemStarts(items = [], into = new Set()) {
+  for (const item of items) {
+    for (const initial of item.initial ?? []) for (const name of Object.keys(initial)) into.add(name)
+    if ((item.answerOption ?? []).some((option) => option.initialSelected === true)) into.add('initialSelected')
+    itemStarts(item.item, into)
+  }
+  return into
+}
+
 /** Every field type a form holds, nested ones included. */
 function fieldTypes(fields, into = new Set()) {
   for (const field of fields) {
@@ -190,6 +200,33 @@ describe('the corpus of the validator gate', () => {
       ),
     )
     expect([...derived].filter((extension) => !written.has(extension))).toEqual([])
+  })
+
+  // A default is what an item starts with, written as the answer it is
+  // (0025), and the validator holds an initial value to its item's type.
+  // Each field type, and a number with a step of one, is offered a value
+  // of every kind a default can be -- formancy's validator or the package
+  // refuses one the type cannot start with -- and every value the package
+  // starts an item with must stand in a Questionnaire the gate judges.
+  test('holds every value the package starts an item with, in the Questionnaires the gate judges', () => {
+    const values = ['a', 1, 1.5, true, '2026-01-01', '07:30', '2026-01-01T10:00:00Z', ['a']]
+    const derived = new Set(
+      FIELD_TYPES.flatMap((type) =>
+        [{}, { step: 1 }].flatMap((more) =>
+          values.flatMap((value) => {
+            const result = exported({ ...oneField(type, { ...more, default: value }), specVersion: '7' })
+            return result.ok ? [...itemStarts(result.questionnaire.item)] : []
+          }),
+        ),
+      ),
+    )
+    expect([...derived]).toEqual(
+      expect.arrayContaining(['valueString', 'valueInteger', 'valueDecimal', 'valueBoolean', 'valueDate', 'valueTime', 'valueDateTime', 'initialSelected']),
+    )
+    const written = new Set(
+      [exported(intake, intakeContext), exported(minimal, minimalContext)].flatMap((result) => (result.ok ? [...itemStarts(result.questionnaire.item)] : [])),
+    )
+    expect([...derived].filter((start) => !written.has(start)).sort()).toEqual([])
   })
 
   // A rule kind is mapped when a form whose one rule is of that kind, on a

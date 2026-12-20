@@ -21,7 +21,8 @@
  * it knows and does not read -- the resource's canonical, version, status,
  * profile and version algorithm, and an item's length, bounds, read-only
  * and hidden flags, how often it may be answered, the example shown in
- * its empty box and the control it is drawn with, a help item's `help`
+ * its empty box, what it starts with -- an initial value, an option
+ * selected -- and the control it is drawn with, a help item's `help`
  * among them -- the page's words leave to the JSON. It holds the bytes to no profile, which is the
  * validator's (0005): it is a reading, not a FHIR renderer.
  */
@@ -121,10 +122,11 @@ const MEMBERS: Readonly<Record<'questionnaire' | 'item' | 'condition' | 'option'
     'readOnly',
     'maxLength',
     'answerOption',
+    'initial',
     'item',
   ],
   condition: ['question', 'operator', ...Object.keys(ANSWERS)],
-  option: ['valueCoding'],
+  option: ['valueCoding', 'initialSelected'],
   coding: ['system', 'code', 'display', '_display'],
   /** A text's element, `_text` or `_display`: its translations. */
   text: ['extension'],

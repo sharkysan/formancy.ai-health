@@ -1,6 +1,8 @@
 /**
  * One field's value in a formancy submission as the answers of its item
  * (0007): of the item's type, as the Questionnaire states it, or refused.
+ * A field's default is the same value, what its item starts with, and is
+ * written and refused here as an answer is (items.ts, 0025).
  *
  * What formancy holds, read on `@formancy/core` 0.5.0 on 17 October 2026,
  * on 0.6.0 on 19 October and on 0.15.0 on 20 December. `@formancy/spec`

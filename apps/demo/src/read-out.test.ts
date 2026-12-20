@@ -379,7 +379,7 @@ describe('what the read-out cannot read', () => {
       demo.replace('"linkId":"specialty",', '"linkId":"specialty","answerValueSet":"https://example.invalid/ValueSet/specialty",'),
       '$.item[1].answerValueSet',
     ],
-    ['an initial answer', demo, demo.replace('"maxLength":40', '"maxLength":40,"initial":[{"valueString":"x"}]'), '$.item[6].initial'],
+    ['a member of an item it does not know, a prefix', demo, demo.replace('"linkId":"question",', '"linkId":"question","prefix":"1.",'), '$.item[0].prefix'],
     [
       'a modifier extension',
       demo,
@@ -409,9 +409,9 @@ describe('what the read-out cannot read', () => {
       demo,
       demo.replace(
         '{"valueCoding":{"system":"https://forms.synthetic.invalid/Questionnaire/demo-referral/specialty","code":"dermatology"',
-        '{"initialSelected":true,"valueCoding":{"system":"https://forms.synthetic.invalid/Questionnaire/demo-referral/specialty","code":"dermatology"',
+        '{"extension":[{"url":"http://hl7.org/fhir/StructureDefinition/itemWeight","valueDecimal":1}],"valueCoding":{"system":"https://forms.synthetic.invalid/Questionnaire/demo-referral/specialty","code":"dermatology"',
       ),
-      '$.item[1].answerOption[0].initialSelected',
+      '$.item[1].answerOption[0].extension',
     ],
     [
       'a member of an option’s coding it does not know',
