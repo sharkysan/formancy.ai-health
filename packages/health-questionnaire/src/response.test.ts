@@ -128,6 +128,20 @@ describe('toQuestionnaireResponse', () => {
   // would put a container's answers beside the wrong items, or stop the
   // walk. A question's, a group's, a page's and a repeater's are passed
   // over, and the response is the one of the form without them.
+  // An example is shown in an empty box and is never an answer (0024): a
+  // box left empty under one is unanswered, and the response is the one
+  // of the form without examples.
+  test('answers a form whose fields carry examples as the same form without them, an empty box unanswered', () => {
+    const fields = (example: boolean): FieldDef[] => [
+      { ...reason, ...(example ? { placeholder: 'A cough' } : {}) },
+      { key: 'weight', type: 'number', ...(example ? { placeholder: '70.5' } : {}) },
+    ]
+    const answers = { reason: 'x' }
+    const written = writeJson(answered(form(fields(true), { specVersion: '7' }), answers))
+    expect(written).toBe(writeJson(answered(form(fields(false), { specVersion: '7' }), answers)))
+    expect(written).not.toContain('weight')
+  })
+
   test('answers a form whose fields carry help texts as the same form without them', () => {
     const fields = (help: boolean): FieldDef[] => {
       const described = (field: FieldDef, description: string): FieldDef => (help ? { ...field, description } : field)

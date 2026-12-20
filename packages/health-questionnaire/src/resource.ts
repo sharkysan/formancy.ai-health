@@ -11,7 +11,7 @@
  */
 import type { FhirCode, FhirDate, FhirDateTime, FhirDecimal, FhirInteger, FhirTime, FhirUri } from '@formancy/health-core'
 
-/** An extension as this package writes them: a value, or the parts of a translation. */
+/** An extension as this package writes them: a value, with its translations where it is a text, or the parts of a translation. */
 export type Extension = {
   readonly url: string
   readonly extension?: readonly Extension[]
@@ -24,6 +24,7 @@ export type Extension = {
   readonly valueDecimal?: FhirDecimal
   readonly valueInteger?: FhirInteger
   readonly valueString?: string
+  readonly _valueString?: PrimitiveElement
   readonly valueTime?: FhirTime
 }
 
@@ -100,6 +101,7 @@ export const SDC_QUESTIONNAIRE = 'http://hl7.org/fhir/uv/sdc/StructureDefinition
 
 /** The R4 core extensions the mapping writes, by their canonical. Never fetched. */
 export const EXTENSION = {
+  entryFormat: 'http://hl7.org/fhir/StructureDefinition/entryFormat',
   hidden: 'http://hl7.org/fhir/StructureDefinition/questionnaire-hidden',
   itemControl: 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl',
   maxOccurs: 'http://hl7.org/fhir/StructureDefinition/questionnaire-maxOccurs',

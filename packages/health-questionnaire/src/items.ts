@@ -30,9 +30,11 @@
  *   FHIRPath, and are refused; so is `clearOnHide: false` on a field a
  *   rule can hide, whose answer formancy keeps while R4 drops a disabled
  *   item's.
- * - From spec version 5 on, `placeholder`, `default`, `precision` and
- *   `optionsReads` are refused, each by name, until a
- *   decision maps it (0022).
+ * - `placeholder`, from spec version 5 on, is R4's `entryFormat` extension,
+ *   its translations on its value: an example in the empty box, and never
+ *   an answer the item starts with (0024).
+ * - From spec version 5 on, `default`, `precision` and `optionsReads`
+ *   are refused, each by name, until a decision maps it (0022).
  *
  * Not carried, because they say how a form looks and not what it collects
  * or what an answer means: `widget`, a datagrid's `columns`, a repeater's
@@ -135,6 +137,9 @@ function constraintsOf(field: FieldDef, type: ItemType, path: string, scope: Ite
   }
   if (field.maxItems !== undefined)
     add(refusals.take(() => ({ url: EXTENSION.maxOccurs, valueInteger: integerOf(field.maxItems as number, member(path, 'maxItems')) })))
+  const example = field.placeholder === undefined ? undefined : scope.texts.of(field.placeholder, member(path, 'placeholder'))
+  if (example !== undefined)
+    add({ url: EXTENSION.entryFormat, valueString: example.text, ...(example.translations === undefined ? {} : { _valueString: example.translations }) })
   if (type === 'choice') found.answerOption = answerOptionsOf(field, path, scope.url, scope.texts, refusals)
   if (field.type === 'hidden') found.extension.unshift({ url: EXTENSION.hidden, valueBoolean: true })
   return found

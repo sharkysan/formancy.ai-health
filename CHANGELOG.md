@@ -10,6 +10,25 @@ later.
 
 ## Unreleased
 
+**A field's example answer is exported, as R4's `entryFormat`**
+([0024](docs/decisions/0024-a-fields-example-answer-is-r4s-entryformat-translated-and-never-an-answer.md)).
+formancy's admin offers an example in the empty box, a field's
+`placeholder`, on a text, a long text and a number from spec version 5,
+and a form holding one was refused whole by name. It is now the
+`entryFormat` extension of its item -- R4's words for "the placeholder
+(or 'ghost') text" -- translated into each language asked for on the
+extension's value, after the item's bounds. It is never an `initial`:
+a box left empty under one has no answer in the response. What it
+costs: R4's `entryFormat` also means instructions to guide the input,
+so a reader cannot tell an example from a format to follow; and a
+renderer that reads translations only on an item's text shows the
+example in the default language.
+
+The corpus's intake holds an example on a text, a long text and a
+number, and the corpus's guard now derives every extension and item
+control the package writes for a help text or an example. The demo's
+read-out knows the extension.
+
 **A field's help text is exported, as R4's help item**
 ([0023](docs/decisions/0023-a-fields-help-text-is-a-help-item-in-the-item-it-explains.md)).
 formancy's admin offers help text, a field's `description`, on every
@@ -42,13 +61,13 @@ says, so a form of one holding only what version 4 has is the same
 Questionnaire, byte for byte. What they add is decided property by
 property, in one table typed against formancy's own types:
 
-- **Refused by name**, until a decision maps each: a field's example
-  answer (`placeholder`), `default` and a time's `precision`, the
-  answers a source of options is told (`optionsReads`), and an option
-  chosen alone (`exclusive`) -- each says what a person reads or
-  answers, and SDC has an element for most of them, which no decision
-  here has mapped yet. A field's help text (`description`) was refused
-  here too, until 0023, above, mapped it.
+- **Refused by name**, until a decision maps each: a field's `default`
+  and a time's `precision`, the answers a source of options is told
+  (`optionsReads`), and an option chosen alone (`exclusive`) -- each
+  says what a person reads or answers, and SDC has an element for most of
+  them, which no decision here has mapped yet. A field's help text
+  (`description`) and example answer (`placeholder`) were refused here
+  too, until 0023 and 0024, above, mapped them.
 - **Not carried**, as presentation in formancy's own words: an
   `autocomplete` purpose, a `shuffle` and an option's `keepPlace`, a
   number's `grouping` and `decimals`, as a widget is not.

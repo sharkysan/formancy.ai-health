@@ -410,17 +410,17 @@ describe('what spec versions 5 to 7 add to a field and an option', () => {
   const sevenItem = (field: FieldDef) => exported(form([field], { specVersion: '7' })).item?.[0]
 
   // Each says what a person reads or answers, and SDC has an element for
-  // most -- `entryFormat`, `initial`, `optionExclusive` -- that no
-  // decision here has mapped yet (0022). Left out, the Questionnaire would
-  // start an answer empty that the form starts filled, or let a "none of
-  // these" be ticked beside the rest; so each refuses the form, by its
-  // name. A help text is mapped (0023), and refuses nothing here.
-  test('refuses a placeholder and a default, at each', () => {
+  // most -- `initial`, `optionExclusive` -- that no decision here has
+  // mapped yet (0022). Left out, the Questionnaire would start an answer
+  // empty that the form starts filled, or let a "none of these" be ticked
+  // beside the rest; so each refuses the form, by its name. A help text
+  // (0023) and an example (0024) are mapped, and refuse nothing here.
+  test('refuses a default, at it', () => {
     expect(
       refused(
         form([{ key: 'reason', type: 'text', label: 'Reason', description: 'Why you come', placeholder: 'A cough', default: 'none' }], { specVersion: '7' }),
       ),
-    ).toEqual(['unmapped form.model.fields[0].placeholder', 'unmapped form.model.fields[0].default'])
+    ).toEqual(['unmapped form.model.fields[0].default'])
   })
 
   // A precision is the width of every answer, fractions of a second
@@ -537,5 +537,62 @@ describe("a field's help text", () => {
     expect(refused(seven([{ key: 'notice', type: 'static', label: 'Read this', description: 'Please' }]))).toEqual([
       'unmapped form.model.fields[0].description',
     ])
+  })
+})
+
+describe("a field's example answer", () => {
+  const ENTRY_FORMAT = 'http://hl7.org/fhir/StructureDefinition/entryFormat'
+  const seven = (fields: FieldDef[], more = {}) => form(fields, { specVersion: '7', ...more })
+
+  // formancy's placeholder is "an example of the answer, shown in the
+  // empty box until somebody types", on a text, a long text and a number
+  // (formancy.ai 0196); R4's entryFormat is "in most UIs ... the
+  // placeholder (or 'ghost') text placed directly inside the edit
+  // controls". Left out, a renderer would show an empty box where the form
+  // shows how to answer (0024).
+  test.each(['text', 'textarea', 'number'] as const)('is the entryFormat extension of a %s', (type) => {
+    expect(exported(seven([{ key: 'answer', type, label: 'Answer', placeholder: 'For example 12' }])).item?.[0]?.extension).toEqual([
+      { url: ENTRY_FORMAT, valueString: 'For example 12' },
+    ])
+  })
+
+  // An example is never an answer: written as one -- an `initial` -- it
+  // would be submitted by a person who typed nothing, which formancy's
+  // empty box never is. It stands after the bounds the item has.
+  test('stands beside the bounds, and is no answer the item starts with', () => {
+    const item = exported(seven([{ key: 'weight', type: 'number', label: 'Weight', min: 1, max: 300, placeholder: '70.5' }])).item?.[0]
+    expect(item?.extension?.map((extension) => extension.url)).toEqual([
+      'http://hl7.org/fhir/StructureDefinition/minValue',
+      'http://hl7.org/fhir/StructureDefinition/maxValue',
+      ENTRY_FORMAT,
+    ])
+    expect(Object.keys(item ?? {})).not.toContain('initial')
+  })
+
+  // An example is a text a person reads, translated as a label is: each
+  // language asked for stands on the extension's value, and one the
+  // catalogue lacks it in refuses the form at it, never filled from the
+  // default language.
+  test('is translated into each language asked for, and refused where one is missing', () => {
+    const reason: FieldDef = { key: 'reason', type: 'text', label: { $t: 'l' }, placeholder: { $t: 'p' } }
+    const i18n = (fr: Record<string, string>) => ({ i18n: { defaultLocale: 'de-CH', messages: { 'de-CH': { l: 'Grund', p: 'z. B. Husten' }, fr } } })
+    expect(exported(seven([reason], i18n({ l: 'Motif', p: 'p. ex. toux' })), { ...HOST, languages: ['fr'] }).item?.[0]?.extension).toEqual([
+      {
+        url: ENTRY_FORMAT,
+        valueString: 'z. B. Husten',
+        _valueString: {
+          extension: [
+            {
+              url: 'http://hl7.org/fhir/StructureDefinition/translation',
+              extension: [
+                { url: 'lang', valueCode: 'fr' },
+                { url: 'content', valueString: 'p. ex. toux' },
+              ],
+            },
+          ],
+        },
+      },
+    ])
+    expect(refused(seven([reason], i18n({ l: 'Motif' })), { ...HOST, languages: ['fr'] })).toEqual(['missing form.model.fields[0].placeholder (fr)'])
   })
 })

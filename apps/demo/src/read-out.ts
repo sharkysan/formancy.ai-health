@@ -20,9 +20,9 @@
  * path, and the page shows the JSON alone rather than part of a form. What
  * it knows and does not read -- the resource's canonical, version, status,
  * profile and version algorithm, and an item's length, bounds, read-only
- * and hidden flags, how often it may be answered and the control it is
- * drawn with, a help item's `help` among them -- the page's words leave
- * to the JSON. It holds the bytes to no profile, which is the
+ * and hidden flags, how often it may be answered, the example shown in
+ * its empty box and the control it is drawn with, a help item's `help`
+ * among them -- the page's words leave to the JSON. It holds the bytes to no profile, which is the
  * validator's (0005): it is a reading, not a FHIR renderer.
  */
 import { isFhirNumber, item, member, readJson, type FhirJson, type FhirJsonObject } from '@formancy/health-core'
@@ -142,9 +142,16 @@ const TRANSLATION = `${R4}translation`
  */
 const EXTENSIONS: Readonly<Record<'questionnaire' | 'item', readonly string[]>> = {
   questionnaire: [`${R4}artifact-versionAlgorithm`],
-  item: ['questionnaire-hidden', 'questionnaire-itemControl', 'questionnaire-minOccurs', 'questionnaire-maxOccurs', 'minLength', 'minValue', 'maxValue'].map(
-    (name) => `${R4}${name}`,
-  ),
+  item: [
+    'entryFormat',
+    'questionnaire-hidden',
+    'questionnaire-itemControl',
+    'questionnaire-minOccurs',
+    'questionnaire-maxOccurs',
+    'minLength',
+    'minValue',
+    'maxValue',
+  ].map((name) => `${R4}${name}`),
 }
 
 /** A translation's two parts, each with the member its value is in. */

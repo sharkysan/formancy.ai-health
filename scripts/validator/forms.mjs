@@ -21,8 +21,11 @@ const words = {
   'family_name.label': ['Nachname', 'Nom', 'Cognome'],
   'full_name.label': ['Vollständiger Name', 'Nom complet', 'Nome completo'],
   'history.label': ['Vorgeschichte', 'Antécédents', 'Anamnesi'],
+  'history.placeholder': ['z. B. keine Operationen', 'p. ex. aucune opération', 'p. es. nessun intervento'],
   'weight.label': ['Gewicht in Kilogramm', 'Poids en kilogrammes', 'Peso in chilogrammi'],
+  'weight.placeholder': ['z. B. 70.5', 'p. ex. 70.5', 'p. es. 70.5'],
   'weight_note.label': ['Bemerkung zum Gewicht', 'Remarque sur le poids', 'Nota sul peso'],
+  'weight_note.placeholder': ['z. B. am Morgen gewogen', 'p. ex. pesé le matin', 'p. es. pesato al mattino'],
   'children.label': ['Anzahl Kinder', "Nombre d'enfants", 'Numero di figli'],
   'consent.label': ['Einverstanden', "D'accord", "D'accordo"],
   'consent_detail.label': ['Einzelheiten', 'Détails', 'Dettagli'],
@@ -79,9 +82,10 @@ const option = (value, id) => ({ value, label: t(id) })
  * add that the Questionnaire does not carry -- an autocomplete purpose,
  * a shuffle and a kept place, a number's grouping and decimals -- so the
  * validator judges what the package writes of a form that has them
- * (0022); and a help text on a question, a group, a repeater and a page,
- * each a help item the validator judges in its place (0023). None is on
- * the first page itself, whose items the broken entries name by index.
+ * (0022); a help text on a question, a group, a repeater and a page,
+ * each a help item the validator judges in its place (0023), none on the
+ * first page itself, whose items the broken entries name by index; and
+ * an example on a text, a long text and a number (0024).
  */
 export const intake = {
   specVersion: '7',
@@ -106,9 +110,9 @@ export const intake = {
           },
           { key: 'family_name', type: 'text', label: t('family_name.label'), maxLength: 80, autocomplete: 'family-name' },
           { key: 'full_name', type: 'text', label: t('full_name.label') },
-          { key: 'history', type: 'textarea', label: t('history.label'), maxLength: 2000 },
-          { key: 'weight', type: 'number', label: t('weight.label'), min: 0.5, max: 300, grouping: true, decimals: 2 },
-          { key: 'weight_note', type: 'text', label: t('weight_note.label') },
+          { key: 'history', type: 'textarea', label: t('history.label'), placeholder: t('history.placeholder'), maxLength: 2000 },
+          { key: 'weight', type: 'number', label: t('weight.label'), placeholder: t('weight.placeholder'), min: 0.5, max: 300, grouping: true, decimals: 2 },
+          { key: 'weight_note', type: 'text', label: t('weight_note.label'), placeholder: t('weight_note.placeholder') },
           { key: 'children', type: 'number', label: t('children.label'), step: 1, min: 0, max: 20, widget: 'slider' },
           { key: 'consent', type: 'checkbox', label: t('consent.label') },
           {
