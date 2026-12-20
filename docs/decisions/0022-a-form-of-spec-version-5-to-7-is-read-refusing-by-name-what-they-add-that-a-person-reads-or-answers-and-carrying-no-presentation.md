@@ -1,6 +1,6 @@
 # 0022 — Read a form of spec version 5, 6 or 7, refusing by name what they add that a person reads or answers, and carrying none of what is presentation
 
-- **Status:** accepted; its refusal of a field's `description` superseded, the help text a help item in the item it explains, by [0023](0023-a-fields-help-text-is-a-help-item-in-the-item-it-explains.md)
+- **Status:** accepted; its refusal of a field's `description` superseded, the help text a help item in the item it explains, by [0023](0023-a-fields-help-text-is-a-help-item-in-the-item-it-explains.md); its refusal of a field's `placeholder` superseded, the example R4's `entryFormat`, translated and never an answer, by [0024](0024-a-fields-example-answer-is-r4s-entryformat-translated-and-never-an-answer.md)
 - **Date:** 2026-12-20
 - **Deciders:** Daniel Bacher
 - **Supersedes in part:** [0020](0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md),

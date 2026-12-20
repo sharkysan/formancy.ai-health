@@ -83,13 +83,16 @@ function itemTypes(items = [], into = new Set()) {
   return into
 }
 
-/** Every item control a Questionnaire's items claim, nested ones included. */
-function itemControls(items = [], into = new Set()) {
+const ITEM_CONTROL = 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl'
+
+/** Every extension a Questionnaire's items carry, by its url, and an item control by its code too; nested ones included. */
+function itemExtensions(items = [], into = new Set()) {
   for (const item of items) {
-    for (const extension of item.extension ?? [])
-      if (extension.url === 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl')
-        for (const coding of extension.valueCodeableConcept.coding) into.add(coding.code)
-    itemControls(item.item, into)
+    for (const extension of item.extension ?? []) {
+      into.add(extension.url)
+      if (extension.url === ITEM_CONTROL) for (const coding of extension.valueCodeableConcept.coding) into.add(`${ITEM_CONTROL} ${coding.code}`)
+    }
+    itemExtensions(item.item, into)
   }
   return into
 }
@@ -164,23 +167,29 @@ describe('the corpus of the validator gate', () => {
     expect([...mappedItemTypes].filter((type) => !written.has(type))).toEqual([])
   })
 
-  // An item control is written for what a field says beside its type: a
-  // help text is a help item (0023). Each field type is offered with one,
-  // in a form of the version that has it, and every control the package
-  // writes must stand in a Questionnaire the gate judges, or the validator
-  // has never judged it.
-  test('holds every item control the package writes, in the Questionnaires the gate judges', () => {
+  // What versions 5 to 7 add is written beside an item's type: a help
+  // text as a help item (0023), an example as the entryFormat extension
+  // (0024). Each field type is offered each, in a form of the version that
+  // has it -- formancy's validator refuses one where the type cannot carry
+  // it -- and every extension and item control the package writes of them
+  // must stand in a Questionnaire the gate judges, or the validator has
+  // never judged it.
+  test('holds every extension and item control the package writes for a help text or an example, in the Questionnaires the gate judges', () => {
     const derived = new Set(
-      FIELD_TYPES.flatMap((type) => {
-        const result = exported({ ...oneField(type, { description: 'Probe help' }), specVersion: '7' })
-        return result.ok ? [...itemControls(result.questionnaire.item)] : []
-      }),
+      FIELD_TYPES.flatMap((type) =>
+        [{ description: 'Probe help' }, { placeholder: 'Probe example' }].flatMap((says) => {
+          const result = exported({ ...oneField(type, says), specVersion: '7' })
+          return result.ok ? [...itemExtensions(result.questionnaire.item)] : []
+        }),
+      ),
     )
-    expect([...derived]).toContain('help')
+    expect([...derived]).toEqual(expect.arrayContaining([`${ITEM_CONTROL} help`, 'http://hl7.org/fhir/StructureDefinition/entryFormat']))
     const written = new Set(
-      [exported(intake, intakeContext), exported(minimal, minimalContext)].flatMap((result) => (result.ok ? [...itemControls(result.questionnaire.item)] : [])),
+      [exported(intake, intakeContext), exported(minimal, minimalContext)].flatMap((result) =>
+        result.ok ? [...itemExtensions(result.questionnaire.item)] : [],
+      ),
     )
-    expect([...derived].filter((control) => !written.has(control))).toEqual([])
+    expect([...derived].filter((extension) => !written.has(extension))).toEqual([])
   })
 
   // A rule kind is mapped when a form whose one rule is of that kind, on a
