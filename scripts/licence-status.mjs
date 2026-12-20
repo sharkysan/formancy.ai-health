@@ -11,10 +11,13 @@
 // address a production licence is requested from. Every tracked Markdown
 // document that holds this generator's block, in scripts/generated-block.mjs's
 // grammar, says what those two say, rendered here; README.md must hold one.
-// So no document can name another version, date or address than the
+// README.md holds a second, named "production licence", near its top: a box
+// with the same address, for a reader who will not reach the licence's
+// table. So no document can name another version, date or address than the
 // licence's: licence-status.test.mjs fails in `pnpm test:repo` until `node
 // scripts/licence-status.mjs --write` has rewritten the blocks. A sentence
-// about the licence outside a block is held by review.
+// about the licence outside a block is held by review, and so are the
+// pointer's words beside its address.
 //
 // That section names its address for the agreement Redistribution requires
 // too, as Formancy Data's Version 1.1 does. A block says what the heading names,
@@ -98,6 +101,18 @@ export function render(licence, link) {
   return `[\`${LICENCE}\`](${link}) has the terms. It is Version ${licence.version}, in force from ${licence.date}, and says at the top that no lawyer has reviewed it. A production licence is requested from [${licence.address}](mailto:${licence.address}), as its section ${String(licence.section)} says.`
 }
 
+/** The name of README.md's second block, near its top: where a production licence is asked for. */
+export const POINTER = 'production licence'
+
+/**
+ * The pointer's body: a box with the address the licence names, and the
+ * uses that cost nothing beside it, linked to the README's table of them.
+ * README.md's alone, since the table's anchor is.
+ */
+export function renderPointer(licence) {
+  return `> **To run Formancy Health in production, ask for a licence at [${licence.address}](mailto:${licence.address}).** Evaluating it, developing against it and testing it are free, in a company too ([the licence, in one table](#licence-in-one-table)).`
+}
+
 /** Every tracked Markdown document holding this generator's block, README.md always among them. */
 export function documents(root = repo) {
   const tracked = execFileSync('git', ['ls-files', '-z', '*.md'], { cwd: root, encoding: 'utf8' })
@@ -107,13 +122,19 @@ export function documents(root = repo) {
   return [...new Set([REQUIRED, ...holding])]
 }
 
-/** The documents whose block differs from what LICENSE.md renders: `{ file, current, next }`. Throws when README.md holds none. */
+/**
+ * The documents whose blocks differ from what LICENSE.md renders:
+ * `{ file, current, next }`. Throws when README.md holds no sentence, or no
+ * pointer.
+ */
 export function stale(root = repo) {
   const licence = readLicence(readFileSync(join(root, LICENCE), 'utf8'))
   return documents(root).flatMap((file) => {
     const current = readFileSync(join(root, file), 'utf8')
-    const body = render(licence, linkFrom(file))
-    return readBlock(current, GENERATOR) === body ? [] : [{ file, current, next: replaceBlock(current, GENERATOR, body, { from: LICENCE }) }]
+    const wanted = [{ name: undefined, body: render(licence, linkFrom(file)) }]
+    if (file === REQUIRED) wanted.push({ name: POINTER, body: renderPointer(licence) })
+    if (wanted.every(({ name, body }) => readBlock(current, GENERATOR, { name }) === body)) return []
+    return [{ file, current, next: wanted.reduce((text, { name, body }) => replaceBlock(text, GENERATOR, body, { from: LICENCE, name }), current) }]
   })
 }
 

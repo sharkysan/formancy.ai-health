@@ -10,6 +10,16 @@ later.
 
 ## Unreleased
 
+**The README says where a production licence is asked for, at its top.**
+The one sentence that named info@formancy.ai sat under the licence's
+table, far below what a reader who is deciding whether to buy reads first.
+A box under the opening paragraph now names the address, and says that
+evaluating, developing and testing are free, in a company too, and no
+more. `scripts/licence-status.mjs` renders
+it from `LICENSE.md`'s section 9, as it renders that sentence, so the two
+cannot name different addresses: `licence-status.test.mjs` failed with
+another address written into the box.
+
 **The packages, the demo and the lint rules move to formancy 0.15.0**
 ([0020](docs/decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)).
 health-questionnaire reads forms through `@formancy/spec` 0.15.0, exactly,

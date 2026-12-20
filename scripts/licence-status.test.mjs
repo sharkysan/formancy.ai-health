@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { readBlock } from './generated-block.mjs'
-import { gateProblems, GENERATOR, linkFrom, readLicence, render, stale } from './licence-status.mjs'
+import { gateProblems, GENERATOR, linkFrom, POINTER, readLicence, render, renderPointer, stale } from './licence-status.mjs'
 import { readGates } from './release-report/gates.mjs'
 
 /**
@@ -99,13 +99,28 @@ describe('what a document says', () => {
       '[`LICENSE.md`](../../LICENSE.md) has the terms. It is Version 1.1, in force from 11 October 2026, and says at the top that no lawyer has reviewed it. A production licence is requested from [info@formancy.ai](mailto:info@formancy.ai), as its section 9 says.',
     )
   })
+
+  // A buyer reads the README from its top, and the sentence above sits at
+  // the licence's table, far below: the pointer near the top names the same
+  // address, rendered from the same section, so the two cannot name
+  // different ones. Another address in section 9 is the one it names.
+  test('renders the pointer to a production licence: the address its section names, and the free uses beside it', () => {
+    expect(renderPointer(readLicence(licence(VERSION_1_1, VERSION_1_1_SECTION)))).toBe(
+      '> **To run Formancy Health in production, ask for a licence at [info@formancy.ai](mailto:info@formancy.ai).** Evaluating it, developing against it and testing it are free, in a company too ([the licence, in one table](#licence-in-one-table)).',
+    )
+    expect(
+      renderPointer(readLicence(licence(VERSION_1, '## 9. Obtaining a production licence\n\nProduction licences are requested at licences@example.org.\n'))),
+    ).toContain('[licences@example.org](mailto:licences@example.org)')
+  })
 })
 
 describe('the repository', () => {
   // The README naming another version, date or address than the licence's,
-  // or LICENSE.md going back to a draft, is the drift this exists to stop.
-  test('every document holding the block says what LICENSE.md says, README.md among them', () => {
+  // in its sentence or in its box at the top, or LICENSE.md going back to a
+  // draft, is the drift this exists to stop.
+  test('every document holding the block says what LICENSE.md says, README.md among them, and its pointer too', () => {
     expect(readBlock(readFileSync(join(repo, 'README.md'), 'utf8'), GENERATOR)).not.toBe('')
+    expect(readBlock(readFileSync(join(repo, 'README.md'), 'utf8'), GENERATOR, { name: POINTER })).not.toBe('')
     expect(
       stale(repo).map(({ file }) => file),
       'run node scripts/licence-status.mjs --write',

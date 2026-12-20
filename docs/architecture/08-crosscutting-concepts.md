@@ -248,7 +248,8 @@ script and a `/cdn-cgi/` script injected into its HTML as it is served
   and carries `LICENSE.md` and `NOTICE`
   ([0001](../decisions/0001-a-paid-module-in-its-own-repository.md);
   [`scripts/verify-licenses.mjs`](../../scripts/verify-licenses.mjs)). The
-  README's licence sentence is generated from `LICENSE.md` by
+  README's licence sentence, and the box at its top that says where a
+  production licence is asked for, are generated from `LICENSE.md` by
   [`scripts/licence-status.mjs`](../../scripts/licence-status.mjs).
   "Source-available" is the word; that nothing calls it open source is
   review's.
