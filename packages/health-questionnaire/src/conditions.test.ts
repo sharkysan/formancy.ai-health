@@ -300,3 +300,26 @@ describe('the other rules', () => {
     expect(refused(ruled([consent, reason], [rule]))).toEqual(['unmapped form.logic.rules[0].kind'])
   })
 })
+
+describe('what spec version 7 adds to the rules', () => {
+  /** A version 7 form of a consent, a country and a reason, with these rules. */
+  const seven = (rules: LogicRule[]) => ({ ...ruled([consent, country, reason], rules), specVersion: '7' })
+
+  // A value suggested until somebody answers, and an option withdrawn
+  // while an expression does not hold, are behaviour no enableWhen
+  // states, and SDC states either only in FHIRPath (0022): left out, the
+  // Questionnaire would offer what the form withdraws.
+  test.each([
+    { target: 'reason', kind: 'suggest', cel: "'none'" },
+    { target: 'country', kind: 'offered', option: 'DE', cel: 'consent == true' },
+  ] as LogicRule[])('refuses a rule of kind $kind, at its kind', (rule) => {
+    expect(refused(seven([rule]))).toEqual(['unmapped form.logic.rules[0].kind'])
+  })
+
+  // hasRole asks who is filling the form in (formancy.ai 0261), which no
+  // Questionnaire knows: read as a comparison of answers, the item would
+  // be shown to everyone or no one.
+  test('refuses a visible rule that asks who is filling the form in, at its expression', () => {
+    expect(refused(seven([{ target: 'reason', kind: 'visible', cel: 'hasRole("reviewer")' }]))).toEqual(['unmapped form.logic.rules[0].cel'])
+  })
+})

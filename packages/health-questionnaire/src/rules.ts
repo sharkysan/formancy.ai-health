@@ -13,9 +13,12 @@
  *   the captured answer. On a field a visible rule can hide it is
  *   refused: formancy computes it there while it is hidden, and keeps
  *   the value, which R4 gives no disabled item (0007).
- * - `disabled` and `required`, which hold while an expression does, and
- *   `validate` and `check`, which judge an answer: refused. SDC states each
- *   only in FHIRPath, or not at all.
+ * - `disabled` and `required`, which hold while an expression does,
+ *   `validate` and `check`, which judge an answer, and, from spec version
+ *   7, `suggest` and `offered`, which suggest a value and withdraw an
+ *   option: refused. SDC states each only in FHIRPath, or not at all
+ *   (0022). A call version 7 adds, `hasRole` among them, is no comparison,
+ *   and refused at the rule's `cel` (cel.ts).
  *
  * A rule on a field inside a repeater runs once per row, with the row in
  * scope; the Questionnaire has no such scope, so a visibility rule there

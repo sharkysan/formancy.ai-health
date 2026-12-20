@@ -29,16 +29,17 @@ import { ruleEffects } from './rules.js'
 import { Texts } from './texts.js'
 
 /**
- * The form spec versions this package maps: the first four of the seven
- * `@formancy/spec` 0.15.0 reads (its `SPEC_VERSIONS`), each a superset of
- * the one before. 5 to 7 add properties and rules no mapping here has
- * been decided for, and a form of one is refused whole, as one of a
- * version the spec does not read is (0020). Listed here rather than read
- * from the spec, so that a spec release that reads another fails this
- * package's test until somebody has decided what it means for the
- * mapping.
+ * The form spec versions this package maps: the seven `@formancy/spec`
+ * 0.15.0 reads (its `SPEC_VERSIONS`), each a superset of the one before.
+ * 5 to 7 add no field type and change nothing an earlier version says:
+ * what they add to a field or an option is mapped, refused by name or not
+ * carried (properties.ts), and their rule kinds and calls are refused as
+ * every rule but a visible, a skip and a computed one is (0022). Listed
+ * here rather than read from the spec, so that a spec release that reads
+ * another fails this package's test until somebody has decided what it
+ * means for the mapping.
  */
-export const SPEC_VERSIONS_MAPPED = ['1', '2', '3', '4'] as const
+export const SPEC_VERSIONS_MAPPED = ['1', '2', '3', '4', '5', '6', '7'] as const
 
 export type QuestionnaireExport = { readonly ok: true; readonly questionnaire: Questionnaire } | { readonly ok: false; readonly refusals: readonly Refusal[] }
 

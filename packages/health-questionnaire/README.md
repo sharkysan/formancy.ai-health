@@ -29,9 +29,9 @@ else for (const refusal of result.refusals) log(refusal.rule, refusal.path, refu
 ```
 
 The form is read through `@formancy/spec` 0.15.0, as formancy defines it:
-a spec version this package does not map (it maps 1 to 4 of the 1 to 7
-that release reads, and formancy's admin writes 7 into every form it
-makes) is refused first and alone, and a form formancy's own validator refuses is refused at
+a spec version this package does not map (it maps the 1 to 7 that
+release reads, and formancy's admin writes 7 into every form it makes)
+is refused first and alone, and a form formancy's own validator refuses is refused at
 each of its errors' paths. A refusal is health-core's `Refusal`: a `rule`
 (`version`, `invalid`, `unmapped`, `missing`, or a primitive's, such as
 `range`), a `path` from `form` or `context` (`form.model.fields[2].step`),
@@ -77,7 +77,10 @@ on another. A repeater's `minItems` is not `questionnaire-minOccurs`, which
 the HL7 validator counts against each row's answers, so that no response
 would validate: one, on a required repeater, is what `required` says
 already, and one above is refused. `pattern`, `format`, `mask` and an
-`optionsSource` are refused.
+`optionsSource` are refused, and so, from spec version 5 on, are a
+field's `description`, `placeholder`, `default` and `precision`, an
+`optionsReads` and an option's `exclusive`, each by name, until a
+decision maps it ([0022](../../docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)).
 A whole-number bound past R4's 32 bits is refused, never wrapped.
 
 Rules: a `visible` rule is `enableWhen` where its CEL is a comparison of a
@@ -98,12 +101,15 @@ response, reading formancy's "no answer", never writes such a text. A
 field a visible rule can hide it is refused, as `clearOnHide: false` is
 there, since formancy 0.6.0 computed the field while it was hidden and
 kept the value; 0.15.0 no longer does, and the refusal stands until a
-decision maps it. Every other rule, and every other expression, is refused: no
+decision maps it. Every other rule, and every other expression, is refused,
+version 7's `suggest` and `offered` rules and its `hasRole` among them: no
 FHIRPath is written anywhere.
 
 Not carried, because they say how a form looks and not what it collects:
 widgets, layouts, a datagrid's columns, a repeater's button labels, an
-option's picture. Nor `renamedFrom`. A translation is R4's `translation`
+option's picture; and from version 5 on, an `autocomplete` purpose, a
+`shuffle` and an option's `keepPlace`, a number's `grouping` and
+`decimals`. Nor `renamedFrom`. A translation is R4's `translation`
 extension on the text's element; a text missing in a language asked for is
 refused. The form's title is a plain string in `@formancy/spec` 0.15.0 and
 is written untranslated.

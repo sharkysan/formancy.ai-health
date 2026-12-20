@@ -133,7 +133,7 @@
       ]
     },
     "0006": {
-      "reviewed": "sha256:49dab858bd9e69da70d42d5d9641ae61fb5c9d8682ac48e19c53922c5f963583",
+      "reviewed": "sha256:a78126f27ae64cf6b86142dba921f9d0993966d637a69e45f8e951b7f58083f3",
       "limitations": [
         {
           "area": "forms",
@@ -570,13 +570,8 @@
       ]
     },
     "0020": {
-      "reviewed": "sha256:8bd96cdbf2f67f7119e1cc5741a9e70adb9b9c715555b5b7bb10ca4df8b5f272",
+      "reviewed": "sha256:20ad679066ec7c20574f755edb6070fd92776871ec3ea0652565df832f39372b",
       "limitations": [
-        {
-          "area": "forms",
-          "says": "A form of spec version 5, 6 or 7, which `@formancy/spec` 0.15.0 reads, is refused whole at its version until a decision maps what each adds, and formancy 0.15.0's admin writes version 7 into every form it makes: the packages export a form written for version 1 to 4.",
-          "heldBy": "packages/health-questionnaire/src/questionnaire.test.ts"
-        },
         {
           "area": "demo",
           "says": "The demo's Italian for formancy's character counts and errors is the page's own translation, given for the states a visitor reaches; a word formancy 0.15.0's renderer draws in another state, which formancy ships no Italian for, falls back to English on an Italian page.",
@@ -595,6 +590,30 @@
           "area": "demo",
           "says": "The demo's browser gate measures a select's text behind Blueprint's drawn arrow with the arrow set aside, where it lies clear of the text and the browser is shown to clip a select's text to its content box, and measures the arrow itself by nothing; the rule is formancy.ai-data's, copied, and nothing compares the two.",
           "heldBy": "apps/demo/scripts/gate-gradient.test.mjs"
+        }
+      ]
+    },
+    "0022": {
+      "reviewed": "sha256:01530f08fba0701490504f034ff420e87919493c7253f8f34f5fc624a7cbb132",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A form of spec version 5, 6 or 7 holding a field's help text (`description`), an example answer (`placeholder`), a `default`, a time's `precision`, the answers a source is told (`optionsReads`) or an option chosen alone (`exclusive`) is refused whole, each by name, until a decision maps it -- whatever it holds, `exclusive: false` included.",
+          "heldBy": "packages/health-questionnaire/src/items.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "What versions 5 to 7 add for presentation -- an `autocomplete` purpose, a `shuffle` and an option's `keepPlace`, a number's `grouping` and `decimals` -- is not in the Questionnaire: rendered elsewhere, its options are in the order written and its numbers without grouping or places.",
+          "heldBy": "packages/health-questionnaire/src/items.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "Version 7's `suggest` and `offered` rules, and a rule calling `hasRole`, refuse the form, as every rule but a simple visible, skip or computed one does.",
+          "heldBy": "packages/health-questionnaire/src/conditions.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "0.1.0 refuses every form of spec version 5 to 7 at its version, the forms formancy's admin writes among them; `main` reads them, and the next release carries it."
         }
       ]
     }

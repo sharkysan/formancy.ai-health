@@ -67,13 +67,18 @@ const t = (id) => ({ $t: id })
 const option = (value, id) => ({ value, label: t(id) })
 
 /**
- * A referral intake, in spec 4, written in Swiss German and translated into
- * French and Italian: every field type version 1 maps, a bound of each
- * kind, each rule version 1 maps, each operator and answer type an
- * enableWhen is written with, and a page a skip rule walks past.
+ * A referral intake, in spec 7, as formancy's admin writes every form,
+ * written in Swiss German and translated into French and Italian: every
+ * field type version 1 maps, a bound of each kind, each rule version 1
+ * maps, each operator and answer type an enableWhen is written with, and a
+ * page a skip rule walks past. It carries each property versions 5 to 7
+ * add that the Questionnaire does not carry -- an autocomplete purpose,
+ * a shuffle and a kept place, a number's grouping and decimals -- so the
+ * validator judges what the package writes of a form that has them
+ * (0022).
  */
 export const intake = {
-  specVersion: '4',
+  specVersion: '7',
   id: 'referral-intake',
   title: 'Zuweisung',
   model: {
@@ -83,11 +88,11 @@ export const intake = {
         type: 'page',
         label: t('about.label'),
         fields: [
-          { key: 'given_name', type: 'text', label: t('given_name.label'), required: true, minLength: 1, maxLength: 80 },
-          { key: 'family_name', type: 'text', label: t('family_name.label'), maxLength: 80 },
+          { key: 'given_name', type: 'text', label: t('given_name.label'), required: true, minLength: 1, maxLength: 80, autocomplete: 'given-name' },
+          { key: 'family_name', type: 'text', label: t('family_name.label'), maxLength: 80, autocomplete: 'family-name' },
           { key: 'full_name', type: 'text', label: t('full_name.label') },
           { key: 'history', type: 'textarea', label: t('history.label'), maxLength: 2000 },
-          { key: 'weight', type: 'number', label: t('weight.label'), min: 0.5, max: 300 },
+          { key: 'weight', type: 'number', label: t('weight.label'), min: 0.5, max: 300, grouping: true, decimals: 2 },
           { key: 'weight_note', type: 'text', label: t('weight_note.label') },
           { key: 'children', type: 'number', label: t('children.label'), step: 1, min: 0, max: 20, widget: 'slider' },
           { key: 'consent', type: 'checkbox', label: t('consent.label') },
@@ -113,7 +118,8 @@ export const intake = {
             required: true,
             minItems: 1,
             maxItems: 2,
-            options: [option('a', 'topics.a'), option('b', 'topics.b'), option('c', 'topics.c')],
+            shuffle: true,
+            options: [option('a', 'topics.a'), option('b', 'topics.b'), { ...option('c', 'topics.c'), keepPlace: true }],
           },
           { key: 'urgent_reason', type: 'textarea', label: t('urgent_reason.label') },
           { key: 'born', type: 'date', label: t('born.label'), earliest: '1900-01-01', latest: '2026-10-17' },

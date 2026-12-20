@@ -25,12 +25,18 @@
  *   FHIRPath, and are refused; so is `clearOnHide: false` on a field a
  *   rule can hide, whose answer formancy keeps while R4 drops a disabled
  *   item's.
+ * - From spec version 5 on, `description`, `placeholder`, `default`,
+ *   `precision` and `optionsReads` are refused, each by name, until a
+ *   decision maps it (0022).
  *
  * Not carried, because they say how a form looks and not what it collects
  * or what an answer means: `widget`, a datagrid's `columns`, a repeater's
  * `addLabel` and `removeLabel`, an option's picture, and the form's
- * `layouts` -- items are in the model's order. Nor `renamedFrom`, which is
- * the history of a key and not part of this version. A page is a group,
+ * `layouts` -- items are in the model's order; and from version 5 on,
+ * `autocomplete`, `shuffle`, an option's `keepPlace`, a number's
+ * `grouping` and `decimals` (0022). Nor `renamedFrom`, which is the
+ * history of a key and not part of this version. properties.ts holds the
+ * handling of every property. A page is a group,
  * without SDC's `page` item control: R4's code system has no `page`, and
  * the validator refuses it (`Unknown code 'page' in the CodeSystem
  * 'http://hl7.org/fhir/questionnaire-item-control' version '4.0.1'`).
@@ -40,6 +46,7 @@ import { code, member, type FhirInteger, type Refusals } from '@formancy/health-
 import { itemTypeOf, repeats, type ItemType } from './item-types.js'
 import { answerOptionsOf } from './options.js'
 import type { Place, Places } from './places.js'
+import { REFUSED_FIELD_PROPERTIES } from './properties.js'
 import { EXTENSION, type Extension, type QuestionnaireItem } from './resource.js'
 import type { RuleEffects } from './rules.js'
 import type { Texts } from './texts.js'
@@ -91,7 +98,7 @@ function constraintsOf(field: FieldDef, type: ItemType, path: string, scope: Ite
   const { refusals } = scope
   const found: Constraints = { extension: [] }
   const add = (extension: Extension | undefined) => extension !== undefined && found.extension.push(extension)
-  for (const property of ['pattern', 'format', 'mask'] as const) if (field[property] !== undefined) refusals.add('unmapped', member(path, property))
+  for (const property of REFUSED_FIELD_PROPERTIES) if (field[property] !== undefined) refusals.add('unmapped', member(path, property))
   const maxLength = field.maxLength === undefined ? undefined : refusals.take(() => integerOf(field.maxLength as number, member(path, 'maxLength')))
   if (maxLength !== undefined) found.maxLength = maxLength
   if (field.minLength !== undefined)

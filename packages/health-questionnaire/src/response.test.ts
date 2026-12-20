@@ -114,6 +114,14 @@ describe('toQuestionnaireResponse', () => {
     expect(writeJson(answered(form([reason]), { reason: 'x' }))).toBe(writeJson(answered(form([reason]), { reason: 'x' })))
   })
 
+  // The answers walk the mapping the Questionnaire is made of, so a form
+  // of version 7, as formancy's admin writes one, holding what version 4
+  // has, is answered as the same form of 4 is, byte for byte (0022).
+  test('answers a form of spec version 7 as the same form of version 4', () => {
+    const answers = { reason: 'x', urgency: 'urgent' }
+    expect(writeJson(answered(form([reason, urgency], { specVersion: '7' }), answers))).toBe(writeJson(answered(form([reason, urgency]), answers)))
+  })
+
   // The host's context is untrusted all the same: a status R4 does not
   // have, a time without its zone, a subject that is an address, an author
   // R4 does not allow (an Observation), and the Questionnaire's own
