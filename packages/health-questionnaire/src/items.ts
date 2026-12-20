@@ -39,8 +39,13 @@
  *   que-11 allowing no `initial` beside `answerOption`. Refused where
  *   the answer would be, and on a computed field, whose value is the
  *   engine's (0025).
- * - From spec version 5 on, `precision` and `optionsReads` are
- *   refused, each by name, until a decision maps it (0022).
+ * - `precision`, from spec version 6 on, is the width a time's or an
+ *   instant's bounds, default, literals and answers are read and written
+ *   at (values.ts); the item says nothing of it, R4 having no element for
+ *   a width that the validator reads. A time's of 1 to 9 digits is
+ *   refused, the validator refusing every time with a fraction (0027).
+ * - From spec version 5 on, `optionsReads` is refused, by name, until a
+ *   decision maps it (0022).
  *
  * Not carried, because they say how a form looks and not what it collects
  * or what an answer means: `widget`, a datagrid's `columns`, a repeater's
@@ -113,12 +118,12 @@ interface Constraints {
   answerOption?: QuestionnaireItem['answerOption']
 }
 
-/** The bound extension `url` of an item of `type`, from a formancy value at `path`. */
-function bound(url: string, type: ItemType, value: number | string, path: string): Extension | undefined {
+/** The bound extension `url` of an item of `type`, from a formancy value at `path`, at the field's `precision`. */
+function bound(url: string, type: ItemType, value: number | string, path: string, precision?: number): Extension | undefined {
   if (typeof value === 'number') return type === 'integer' ? { url, valueInteger: integerOf(value, path) } : { url, valueDecimal: decimalOf(value, path) }
   if (type === 'date') return { url, valueDate: dateOf(value, path) }
-  if (type === 'time') return { url, valueTime: timeOf(value, path) }
-  return { url, valueDateTime: dateTimeOf(value, path) }
+  if (type === 'time') return { url, valueTime: timeOf(value, path, precision) }
+  return { url, valueDateTime: dateTimeOf(value, path, precision) }
 }
 
 /** `field`'s constraints, for an item of `type`, with each it cannot say refused. */
@@ -127,6 +132,9 @@ function constraintsOf(field: FieldDef, type: ItemType, path: string, scope: Ite
   const found: Constraints = { extension: [] }
   const add = (extension: Extension | undefined) => extension !== undefined && found.extension.push(extension)
   for (const property of REFUSED_FIELD_PROPERTIES) if (field[property] !== undefined) refusals.add('unmapped', member(path, property))
+  // R4's time admits a fraction and validator 7.0.2 refuses every time
+  // with one (0027): no answer to such a field is a time the gate accepts.
+  if (field.type === 'time' && field.precision !== undefined && field.precision > 0) refusals.add('unmapped', member(path, 'precision'))
   const maxLength = field.maxLength === undefined ? undefined : refusals.take(() => integerOf(field.maxLength as number, member(path, 'maxLength')))
   if (maxLength !== undefined) found.maxLength = maxLength
   if (field.minLength !== undefined)
@@ -135,8 +143,8 @@ function constraintsOf(field: FieldDef, type: ItemType, path: string, scope: Ite
   const highest = field.max ?? field.latest
   const lowestAt = member(path, field.min === undefined ? 'earliest' : 'min')
   const highestAt = member(path, field.max === undefined ? 'latest' : 'max')
-  if (lowest !== undefined) add(refusals.take(() => bound(EXTENSION.minValue, type, lowest, lowestAt)))
-  if (highest !== undefined) add(refusals.take(() => bound(EXTENSION.maxValue, type, highest, highestAt)))
+  if (lowest !== undefined) add(refusals.take(() => bound(EXTENSION.minValue, type, lowest, lowestAt, field.precision)))
+  if (highest !== undefined) add(refusals.take(() => bound(EXTENSION.maxValue, type, highest, highestAt, field.precision)))
   if (field.minItems !== undefined && field.minItems > 0) {
     if (field.required !== true || (field.type === 'repeater' && field.minItems > 1)) refusals.add('unmapped', member(path, 'minItems'))
     else if (field.type !== 'repeater')

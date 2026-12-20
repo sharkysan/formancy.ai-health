@@ -57,6 +57,7 @@ const words = {
   'contact_page.label': ['Kontakt', 'Contact', 'Contatto'],
   'contact_page.description': ['Wie wir Sie erreichen', 'Comment vous joindre', 'Come raggiungerla'],
   'contact_phone.label': ['Telefon', 'Téléphone', 'Telefono'],
+  'contact_since.label': ['Kontakt seit', 'Contact depuis', 'Contatto da'],
   'history_detail.label': ['Einzelheiten zur Vorgeschichte', 'Détails des antécédents', "Dettagli dell'anamnesi"],
   'children_detail.label': ['Angaben zu den Kindern', 'Précisions sur les enfants', 'Dettagli sui figli'],
   'guardian.label': ['Gesetzliche Vertretung', 'Représentant légal', 'Rappresentante legale'],
@@ -90,8 +91,12 @@ const option = (value, id) => ({ value, label: t(id) })
  * every type an item starts with -- a hidden text, a decimal, a whole
  * number in a repeater, a tick box, a date, a time, a date and time and a
  * radio's option -- none on an option or an item the broken entries name
- * (0025); and an option chosen alone, last in a list of ticks, which the
- * routine submission chooses by itself (0026).
+ * (0025); an option chosen alone, last in a list of ticks, which the
+ * routine submission chooses by itself (0026); and a precision on a time,
+ * to the second, and on a date and time, to the millisecond, each with
+ * its bounds, default, rule and answer at its width, and on a date and
+ * time on the contact page, to the second, which the urgent submission
+ * answers (0027).
  */
 export const intake = {
   specVersion: '7',
@@ -154,8 +159,15 @@ export const intake = {
           },
           { key: 'urgent_reason', type: 'textarea', label: t('urgent_reason.label') },
           { key: 'born', type: 'date', label: t('born.label'), earliest: '1900-01-01', latest: '2026-10-17', default: '2000-01-01' },
-          { key: 'arrival', type: 'time', label: t('arrival.label'), earliest: '07:00', latest: '18:30', default: '08:00' },
-          { key: 'seen', type: 'datetime', label: t('seen.label'), earliest: '2026-01-01T00:00:00Z', default: '2026-01-01T08:00:00Z' },
+          { key: 'arrival', type: 'time', label: t('arrival.label'), precision: 0, earliest: '07:00:00', latest: '18:30:00', default: '08:00:00' },
+          {
+            key: 'seen',
+            type: 'datetime',
+            label: t('seen.label'),
+            precision: 3,
+            earliest: '2026-01-01T00:00:00.000Z',
+            default: '2026-01-01T08:00:00.000Z',
+          },
           { key: 'campaign', type: 'hidden', default: 'spring' },
           { key: 'notice', type: 'static', label: t('notice.label') },
           {
@@ -193,7 +205,10 @@ export const intake = {
         type: 'page',
         label: t('contact_page.label'),
         description: t('contact_page.description'),
-        fields: [{ key: 'contact_phone', type: 'text', label: t('contact_phone.label') }],
+        fields: [
+          { key: 'contact_phone', type: 'text', label: t('contact_phone.label') },
+          { key: 'contact_since', type: 'datetime', label: t('contact_since.label'), precision: 0 },
+        ],
       },
     ],
   },
@@ -210,8 +225,8 @@ export const intake = {
       { target: 'history_detail', kind: 'visible', cel: "history != 'keine'" },
       { target: 'children_detail', kind: 'visible', cel: 'children > 2' },
       { target: 'guardian', kind: 'visible', cel: "born > '2008-10-17'" },
-      { target: 'early_arrival', kind: 'visible', cel: "arrival <= '07:30'" },
-      { target: 'seen_detail', kind: 'visible', cel: "seen < '2026-06-01T00:00:00Z'" },
+      { target: 'early_arrival', kind: 'visible', cel: "arrival <= '07:30:00'" },
+      { target: 'seen_detail', kind: 'visible', cel: "seen < '2026-06-01T00:00:00.000Z'" },
     ],
   },
   i18n: { defaultLocale: 'de-CH', messages: catalogues() },
@@ -298,8 +313,8 @@ export const intakeUrgent = {
   topics: ['a', 'c'],
   urgent_reason: 'Synthetischer Grund',
   born: '2010-05-04',
-  arrival: '07:15',
-  seen: '2026-03-01T09:00:00Z',
+  arrival: '07:15:30',
+  seen: '2026-03-01T09:00:00.250Z',
   campaign: 'synthetic-campaign',
   address: { city: 'Synthetische Stadt' },
   contacts: [
@@ -312,6 +327,7 @@ export const intakeUrgent = {
   early_arrival: 'Synthetischer Anlass',
   seen_detail: 'Synthetische Bemerkung',
   contact_phone: '000 000 00 00',
+  contact_since: '2025-12-01T08:30:15Z',
 }
 
 /**

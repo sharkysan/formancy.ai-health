@@ -77,10 +77,16 @@ on another. A repeater's `minItems` is not `questionnaire-minOccurs`, which
 the HL7 validator counts against each row's answers, so that no response
 would validate: one, on a required repeater, is what `required` says
 already, and one above is refused. `pattern`, `format`, `mask` and an
-`optionsSource` are refused, and so, from spec version 5 on, are a
-time's `precision` and an `optionsReads`, each by name, until a
-decision maps it
+`optionsSource` are refused, and so, from spec version 7 on, is an
+`optionsReads`, by name, until a decision maps it
 ([0022](../../docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)).
+A time's or an instant's `precision`, from version 6 on, is the width
+its bounds, default, rule literals and answers are read at, by
+formancy's own `temporalShapeRegExp`, and written as they are, a
+fraction digit for digit; another width is refused as `grammar`, and
+a time's precision of 1 to 9, since the HL7 validator refuses every time
+with a fraction. The item says nothing of the width
+([0027](../../docs/decisions/0027-a-times-or-an-instants-precision-is-the-width-its-values-are-written-at-and-a-time-with-a-fraction-is-refused.md)).
 A field's help text, its `description` from version 5 on, is a help
 item: a `display` item claiming R4's item control `help`, linkId the
 key and `.help`, translated as a label is, in the field's own item --

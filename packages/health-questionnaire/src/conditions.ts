@@ -103,13 +103,13 @@ function answerOf(type: ItemType, place: Place, literal: Literal, scope: Conditi
   // its field in formancy for an answer R4's `=` would never see.
   if (unanswered(literal.text)) return undefined
   const write = (literal.kind === 'number' ? NUMBER_ANSWERS : TEXT_ANSWERS)[type]
-  if (write !== undefined) return write(literal.text, path)
+  if (write !== undefined) return write(literal.text, path, place.field.precision)
   if (type !== 'choice' || literal.kind !== 'string') return undefined
   const offered = (place.field.options ?? []).some((option) => option.value === literal.text)
   return offered ? { answerCoding: optionCoding(scope.url, place.field.key, literal.text, path) } : undefined
 }
 
-type Answer = (text: string, path: string) => Partial<EnableWhen>
+type Answer = (text: string, path: string, precision?: number) => Partial<EnableWhen>
 
 /** A number literal's answer, for the questions that take one. */
 const NUMBER_ANSWERS: Partial<Record<ItemType, Answer>> = {
@@ -122,8 +122,8 @@ const TEXT_ANSWERS: Partial<Record<ItemType, Answer>> = {
   string: (text) => ({ answerString: text }),
   text: (text) => ({ answerString: text }),
   date: (text, path) => ({ answerDate: dateOf(text, path) }),
-  time: (text, path) => ({ answerTime: timeOf(text, path) }),
-  dateTime: (text, path) => ({ answerDateTime: dateTimeOf(text, path) }),
+  time: (text, path, precision) => ({ answerTime: timeOf(text, path, precision) }),
+  dateTime: (text, path, precision) => ({ answerDateTime: dateTimeOf(text, path, precision) }),
 }
 
 /** The question a comparison reads, or undefined when its answer is not read the same in both. */

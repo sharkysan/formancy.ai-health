@@ -594,11 +594,11 @@
       ]
     },
     "0022": {
-      "reviewed": "sha256:803a9a58ad46a06bb4f0c722560cdb0c5ab454b85cfc1b6981883e052322d759",
+      "reviewed": "sha256:a8721f1c0c96f8986ec041377e3a91ae902c90772c5953432254b09889fe71d4",
       "limitations": [
         {
           "area": "forms",
-          "says": "A form of spec version 5, 6 or 7 holding a time's `precision` or the answers a source is told (`optionsReads`) is refused whole, each by name, until a decision maps it -- whatever it holds.",
+          "says": "A form of spec version 7 holding the answers a source is told (`optionsReads`) is refused whole, by name, until a decision maps it -- whatever it holds.",
           "heldBy": "packages/health-questionnaire/src/items.test.ts"
         },
         {
@@ -705,6 +705,30 @@
         {
           "area": "forms",
           "says": "0.1.0 refuses every form of spec version 5 to 7, an option chosen alone and all; `main` maps it, and the next release carries it."
+        }
+      ]
+    },
+    "0027": {
+      "reviewed": "sha256:62566dcf61e70a6c0638d56d3c45629de8e406891f34096ac3583f43e93e4b55",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "The Questionnaire does not say a time's or an instant's width: a renderer working from it alone takes a value of any width R4 allows, as for a field without a precision; the response holds only answers at the width.",
+          "heldBy": "packages/health-questionnaire/src/items.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "A time with a precision of 1 to 9 digits refuses the form, at its precision: validator 7.0.2 refuses every time with a fraction, though R4's grammar admits it.",
+          "heldBy": "packages/health-questionnaire/src/items.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "An answer, a default or a rule's literal of another width than its field's precision is refused as `grammar`, never padded, rounded or cut.",
+          "heldBy": "packages/health-questionnaire/src/answers.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "0.1.0 refuses every form of spec version 5 to 7, a precision and all; `main` maps it, and the next release carries it."
         }
       ]
     }
