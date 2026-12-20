@@ -97,6 +97,15 @@ function itemExtensions(items = [], into = new Set()) {
   return into
 }
 
+/** Every extension a Questionnaire's options carry, nested items' included. */
+function optionExtensions(items = [], into = new Set()) {
+  for (const item of items) {
+    for (const option of item.answerOption ?? []) for (const extension of option.extension ?? []) into.add(extension.url)
+    optionExtensions(item.item, into)
+  }
+  return into
+}
+
 /** What a Questionnaire's items start with, nested ones included: each initial value's type, and an option selected. */
 function itemStarts(items = [], into = new Set()) {
   for (const item of items) {
@@ -197,6 +206,32 @@ describe('the corpus of the validator gate', () => {
     const written = new Set(
       [exported(intake, intakeContext), exported(minimal, minimalContext)].flatMap((result) =>
         result.ok ? [...itemExtensions(result.questionnaire.item)] : [],
+      ),
+    )
+    expect([...derived].filter((extension) => !written.has(extension))).toEqual([])
+  })
+
+  // An option chosen alone is R4's optionExclusive on it (0026), which the
+  // validator reads on an answerOption. Each field type offering options
+  // is offered one with its first option chosen alone -- formancy's
+  // validator refuses it where every option is alone already -- and every
+  // extension the package writes on an option must stand in a
+  // Questionnaire the gate judges.
+  test('holds every extension the package writes on an option, in the Questionnaires the gate judges', () => {
+    const derived = new Set(
+      FIELD_TYPES.flatMap((type) => {
+        const probe = { ...oneField(type), specVersion: '7' }
+        const [field] = probe.model.fields
+        if (field.options === undefined) return []
+        field.options = field.options.map((option, index) => (index === 0 ? { ...option, exclusive: true } : option))
+        const result = exported(probe)
+        return result.ok ? [...optionExtensions(result.questionnaire.item)] : []
+      }),
+    )
+    expect([...derived]).toEqual(['http://hl7.org/fhir/StructureDefinition/questionnaire-optionExclusive'])
+    const written = new Set(
+      [exported(intake, intakeContext), exported(minimal, minimalContext)].flatMap((result) =>
+        result.ok ? [...optionExtensions(result.questionnaire.item)] : [],
       ),
     )
     expect([...derived].filter((extension) => !written.has(extension))).toEqual([])

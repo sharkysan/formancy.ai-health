@@ -14,15 +14,29 @@
  * `http://example.org` is an error for a system, and the validator says so.
  *
  * An option's picture is presentation, an address the Questionnaire does
- * not carry, and so is the place it keeps among shuffled options. An
- * option chosen alone or not at all, `exclusive`, is refused at it until a
- * decision maps it (0022).
+ * not carry, and so is the place it keeps among shuffled options (0022).
+ *
+ * An option chosen alone or not at all, `exclusive`, is R4's
+ * `questionnaire-optionExclusive` on its answerOption: "if this
+ * answerOption is selected, no other possible answers may be selected".
+ * formancy allows it on a list of ticks alone, and refuses `exclusive`
+ * elsewhere (formancy.ai 0199); false is what an option without the
+ * extension says, and is not written. The answers' export reads it back
+ * from the item, `chosenAlone`, and refuses a list holding such an option
+ * beside another (0026).
  */
 import { code, item, member, uri, type Refusals } from '@formancy/health-core'
 import type { FieldDef } from '@formancy/spec'
-import { REFUSED_OPTION_PROPERTIES } from './properties.js'
-import type { AnswerOption, Coding } from './resource.js'
+import { EXTENSION, type AnswerOption, type Coding } from './resource.js'
 import type { Texts } from './texts.js'
+
+/** What an option chosen alone or not at all says of itself. */
+const ALONE = { url: EXTENSION.optionExclusive, valueBoolean: true } as const
+
+/** Whether `option`, as a Questionnaire states it, is chosen alone or not at all. */
+export function chosenAlone(option: AnswerOption): boolean {
+  return option.extension?.some((extension) => extension.url === ALONE.url && extension.valueBoolean === true) ?? false
+}
 
 /** The code system the options of the field `key` are named in. */
 export function optionSystem(url: string, key: string): string {
@@ -44,12 +58,11 @@ export function answerOptionsOf(field: FieldDef, path: string, url: string, text
   const options: AnswerOption[] = []
   for (const [index, option] of field.options.entries()) {
     const at = item(member(path, 'options'), index)
-    for (const property of REFUSED_OPTION_PROPERTIES) if (option[property] !== undefined) refusals.add('unmapped', member(at, property))
     const coding = refusals.take(() => optionCoding(url, field.key, option.value, member(at, 'value')))
     const label = texts.of(option.label, member(at, 'label'))
     if (coding === undefined || label === undefined) continue
     const display = label.translations === undefined ? { display: label.text } : { display: label.text, _display: label.translations }
-    options.push({ valueCoding: { ...coding, ...display } })
+    options.push({ ...(option.exclusive === true ? { extension: [ALONE] } : {}), valueCoding: { ...coding, ...display } })
   }
   return refusals.count > before ? undefined : options
 }

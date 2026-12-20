@@ -418,18 +418,6 @@ describe('what spec versions 5 to 7 add to a field and an option', () => {
     ])
   })
 
-  // formancy refuses an answer holding an exclusive option with anything
-  // else; a choice item without it would accept one.
-  test("refuses an option chosen alone or not at all, at the option's exclusive", () => {
-    const topics: FieldDef = {
-      key: 'topics',
-      type: 'selectboxes',
-      label: 'Topics',
-      options: [option('a', 'A'), { ...option('none', 'None'), exclusive: true }],
-    }
-    expect(refused(form([topics], { specVersion: '7' }))).toEqual(['unmapped form.model.fields[0].options[1].exclusive'])
-  })
-
   // The answers a source is told stand only beside the source, which is
   // refused: each is named.
   test('refuses the answers a source of options reads, beside the source', () => {
@@ -683,5 +671,45 @@ describe("a field's default", () => {
   // the item starts with no value.
   test('of nothing but whitespace starts the item with none', () => {
     expect(only({ key: 'f', type: 'text', default: '   ' })).not.toHaveProperty('initial')
+  })
+})
+
+describe('an option chosen alone', () => {
+  const OPTION_EXCLUSIVE = 'http://hl7.org/fhir/StructureDefinition/questionnaire-optionExclusive'
+  /** A list of ticks of a version 7 form whose option `none` is chosen alone, and whose other options are `more`. */
+  const ticks = (more: Partial<FieldDef> = {}, exclusive: boolean = true): FieldDef => ({
+    key: 'topics',
+    type: 'selectboxes',
+    label: 'Topics',
+    options: [option('a', 'A'), option('b', 'B'), { ...option('none', 'None'), exclusive }],
+    ...more,
+  })
+  const seven = (field: FieldDef) => form([field], { specVersion: '7' })
+
+  // formancy's exclusive option is "chosen alone or not at all"
+  // (formancy.ai 0199); R4's questionnaire-optionExclusive says of an
+  // answerOption that "if this answerOption is selected, no other possible
+  // answers may be selected, even if the item is a repeating question".
+  // Left out, the item would take the option beside any other, an answer
+  // formancy's engine refuses (0026).
+  test("is R4's optionExclusive on its option, before the option's coding", () => {
+    const options = exported(seven(ticks())).item?.[0]?.answerOption
+    expect(options?.map((each) => each.extension ?? [])).toEqual([[], [], [{ url: OPTION_EXCLUSIVE, valueBoolean: true }]])
+    expect(Object.keys(options?.[2] ?? {})).toEqual(['extension', 'valueCoding'])
+  })
+
+  // Every option may be chosen beside another unless it says otherwise;
+  // false is what an option without the extension says already, and the
+  // Questionnaire is the one of the form that does not say it.
+  test('of false is an option like any other', () => {
+    expect(exported(seven(ticks({}, false)))).toEqual(exported(seven({ ...ticks(), options: [option('a', 'A'), option('b', 'B'), option('none', 'None')] })))
+  })
+
+  // A default is written as the answer it is (0025): a list of ticks that
+  // starts with the option chosen alone beside another starts where
+  // formancy's engine refuses to, and is refused at the default.
+  test('beside another in a default is refused at the default', () => {
+    expect(refused(seven(ticks({ default: ['a', 'none'] })))).toEqual(['option form.model.fields[0].default'])
+    expect(exported(seven(ticks({ default: ['none'] }))).item?.[0]?.answerOption?.map((each) => each.initialSelected ?? false)).toEqual([false, false, true])
   })
 })

@@ -197,7 +197,9 @@ nothing reads; `invalid`, one its own format's validator refuses;
 ([0006](../../docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md)).
 A submission's answers are refused with seven more: `answer-type`, a
 value of another type than its item takes; `option`, one no option has,
-or chosen twice; `bound`, past a bound its item states; `unknown`, a name
+chosen twice, or chosen beside an option to be chosen alone
+([0026](../../docs/decisions/0026-an-option-chosen-alone-is-r4s-optionexclusive-and-an-answer-holding-it-beside-another-is-refused.md));
+`bound`, past a bound its item states; `unknown`, a name
 its form gives no answer, whose refusal names the object holding it and
 never the name, which is the submission's and not the form's; `disabled`,
 an answer to an item the other answers disable; `required`, a required

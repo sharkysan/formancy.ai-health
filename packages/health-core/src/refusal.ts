@@ -47,7 +47,7 @@ const RULES = {
   // submission's own names are not the form's, so `unknown` names the
   // object that holds one and never the name itself.
   'answer-type': 'it is not a value of the type its item takes, or its item takes no answer at all',
-  option: 'it is not one of the options its question offers, or it chooses one twice',
+  option: 'it is not one of the options its question offers, chooses one twice, or chooses one beside an option to be chosen alone',
   bound: 'it is outside a bound its question states',
   unknown: "it holds a name its form gives no answer, which is not repeated here: only the form's own names are",
   disabled: 'it answers an item the other answers disable, and R4 gives a disabled item no answer',

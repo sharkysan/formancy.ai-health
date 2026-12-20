@@ -409,9 +409,18 @@ describe('what the read-out cannot read', () => {
       demo,
       demo.replace(
         '{"valueCoding":{"system":"https://forms.synthetic.invalid/Questionnaire/demo-referral/specialty","code":"dermatology"',
+        '{"id":"o1","valueCoding":{"system":"https://forms.synthetic.invalid/Questionnaire/demo-referral/specialty","code":"dermatology"',
+      ),
+      '$.item[1].answerOption[0].id',
+    ],
+    [
+      'an extension of an option it does not know, an option’s weight',
+      demo,
+      demo.replace(
+        '{"valueCoding":{"system":"https://forms.synthetic.invalid/Questionnaire/demo-referral/specialty","code":"dermatology"',
         '{"extension":[{"url":"http://hl7.org/fhir/StructureDefinition/itemWeight","valueDecimal":1}],"valueCoding":{"system":"https://forms.synthetic.invalid/Questionnaire/demo-referral/specialty","code":"dermatology"',
       ),
-      '$.item[1].answerOption[0].extension',
+      '$.item[1].answerOption[0].extension[0]',
     ],
     [
       'a member of an option’s coding it does not know',

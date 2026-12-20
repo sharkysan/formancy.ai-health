@@ -10,6 +10,29 @@ later.
 
 ## Unreleased
 
+**An option chosen alone is exported, and an answer holding it beside
+another is refused**
+([0026](docs/decisions/0026-an-option-chosen-alone-is-r4s-optionexclusive-and-an-answer-holding-it-beside-another-is-refused.md)).
+From spec version 5 an option of a list of ticks may be `exclusive` --
+"None of these", "Prefer not to say" -- chosen alone or not at all, and
+a form holding one was refused whole by name. The option now carries R4's
+`questionnaire-optionExclusive`, which the HL7 validator reads when it
+judges a response. What changes for an integrator:
+
+- **A submission holding such an option beside another tick is refused**
+  at the list, as `option` -- two options chosen alone included -- as
+  formancy's engine refuses it; so is a default holding it. A host
+  branching on the rule needs nothing new; the rule's message now names
+  this case beside an option not offered and one chosen twice.
+- **`exclusive: false` writes nothing**, what an option without the
+  extension says already.
+
+The corpus's intake ends its list of ticks with an option chosen alone,
+which the routine response chooses by itself; the gate refuses a copy of
+that response with a second topic ticked, for exactly
+`QUESTIONNAIRE_QR_ITEM_EXCLUSIVE`. The demo's read-out knows an option's
+extension.
+
 **A field's default is exported, as what its item starts with**
 ([0025](docs/decisions/0025-a-fields-default-is-what-its-item-starts-with-written-as-the-answer-it-is.md)).
 formancy's admin offers a default -- "the answer this field starts with
@@ -88,12 +111,12 @@ Questionnaire, byte for byte. What they add is decided property by
 property, in one table typed against formancy's own types:
 
 - **Refused by name**, until a decision maps each: a time's
-  `precision`, the answers a source of options is told (`optionsReads`),
-  and an option chosen alone (`exclusive`) -- each says what a person
-  reads or answers, and SDC has an element for most of them, which no
-  decision here has mapped yet. A field's help text (`description`),
-  example answer (`placeholder`) and `default` were refused here too,
-  until 0023, 0024 and 0025, above, mapped them.
+  `precision` and the answers a source of options is told
+  (`optionsReads`) -- each says what a person reads or answers, and no
+  decision here has mapped it yet. A field's help text (`description`),
+  example answer (`placeholder`) and `default`, and an option chosen
+  alone (`exclusive`), were refused here too, until 0023, 0024, 0025 and
+  0026, above, mapped them.
 - **Not carried**, as presentation in formancy's own words: an
   `autocomplete` purpose, a `shuffle` and an option's `keepPlace`, a
   number's `grouping` and `decimals`, as a widget is not.

@@ -61,6 +61,7 @@ export type EnableWhen = {
 }
 
 export type AnswerOption = {
+  readonly extension?: readonly Extension[]
   readonly valueCoding: Coding
   readonly initialSelected?: boolean
 }
@@ -119,6 +120,7 @@ export const EXTENSION = {
   minLength: 'http://hl7.org/fhir/StructureDefinition/minLength',
   minOccurs: 'http://hl7.org/fhir/StructureDefinition/questionnaire-minOccurs',
   minValue: 'http://hl7.org/fhir/StructureDefinition/minValue',
+  optionExclusive: 'http://hl7.org/fhir/StructureDefinition/questionnaire-optionExclusive',
   translation: 'http://hl7.org/fhir/StructureDefinition/translation',
   versionAlgorithm: 'http://hl7.org/fhir/StructureDefinition/artifact-versionAlgorithm',
 } as const
