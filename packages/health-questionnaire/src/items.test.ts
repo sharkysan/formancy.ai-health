@@ -243,10 +243,8 @@ describe('what a field says beside its type', () => {
     expect(refused(form([{ ...rows, minItems: 2 }]))).toEqual(['unmapped form.model.fields[0].minItems'])
   })
 
-  // An option list from a source the deployment names is not in the form,
-  // and a choice of nothing says nothing; neither is a list of answers.
-  test('refuses a choice whose options come from a source, or that offers none', () => {
-    expect(refused(form([{ key: 'clinic', type: 'select', optionsSource: 'clinics' }]))).toEqual(['unmapped form.model.fields[0].optionsSource'])
+  // A choice of nothing says nothing, and is no list of answers.
+  test('refuses a choice that offers none', () => {
     expect(refused(form([{ key: 'clinic', type: 'select' }]))).toEqual(['unmapped form.model.fields[0].options'])
   })
 
@@ -409,8 +407,10 @@ describe('what spec versions 5 to 7 add to a field and an option', () => {
   /** The one item of a version 7 form whose one field is `field`. */
   const sevenItem = (field: FieldDef) => exported(form([field], { specVersion: '7' })).item?.[0]
 
-  // The answers a source is told stand only beside the source, which is
-  // refused: each is named.
+  // A list narrowed by other answers is said in SDC by an expression
+  // alone -- answerExpression, optionRestriction -- and 0006 writes none:
+  // the whole value set beside it would offer what formancy does not
+  // (0028). The answers a source is told are refused, by name.
   test('refuses the answers a source of options reads, beside the source', () => {
     expect(
       refused(
@@ -422,7 +422,7 @@ describe('what spec versions 5 to 7 add to a field and an option', () => {
           { specVersion: '7' },
         ),
       ),
-    ).toEqual(['unmapped form.model.fields[0].optionsReads', 'unmapped form.model.fields[0].optionsSource'])
+    ).toEqual(['unmapped form.model.fields[0].optionsReads'])
   })
 
   // Presentation, in formancy's own words: the order options are shown
@@ -747,5 +747,45 @@ describe("a time's or an instant's precision", () => {
   test('writes nothing of the width on the item', () => {
     expect(only({ key: 'seen', type: 'datetime', precision: 6 })).toEqual(only({ key: 'seen', type: 'datetime' }))
     expect(only({ key: 'arrival', type: 'time', precision: 0 })).toEqual(only({ key: 'arrival', type: 'time' }))
+  })
+})
+
+describe('options from a source', () => {
+  const VALUE_SET = 'https://forms.synthetic.invalid/ValueSet/clinics'
+  const SYSTEM = 'https://forms.synthetic.invalid/CodeSystem/clinics'
+  const clinic: FieldDef = { key: 'clinic', type: 'select', optionsSource: 'clinics' }
+
+  // formancy's source is a name the deployment resolves, never an address
+  // (formancy.ai 0077), and its options are not in the form. R4 names a
+  // list of answers the Questionnaire does not hold by answerValueSet, a
+  // canonical: here the source's name under the host's base, as the
+  // Questionnaire's url is, an identifier nothing fetches (0028). Left
+  // out, the item would be a choice of nothing.
+  test('is answerValueSet, a value set named under the host’s base, in R4’s place', () => {
+    const one = onlyItem(clinic)
+    expect(one).toEqual({ linkId: 'clinic', type: 'choice', answerValueSet: VALUE_SET })
+    expect(onlyItem({ ...clinic, key: 'clinics', type: 'selectboxes' })).toEqual({
+      linkId: 'clinics',
+      type: 'choice',
+      repeats: true,
+      answerValueSet: VALUE_SET,
+    })
+    expect(Object.keys(exported(form([{ ...clinic, label: 'Clinic', required: true }])).item?.[0] ?? {})).toEqual([
+      'linkId',
+      'text',
+      'type',
+      'required',
+      'answerValueSet',
+    ])
+  })
+
+  // A default is the answer it is (0025): a coding of the source's code
+  // system, which R4's que-11 allows as initial on an item with no
+  // answerOption. A value that is no R4 code is refused at the default.
+  test('starts with its default as a coding of the source’s code system, after answerValueSet', () => {
+    const one = exported(form([{ ...clinic, default: 'VS' }], { specVersion: '7' })).item?.[0]
+    expect(writeJson(one?.initial as never)).toBe(`[{"valueCoding":{"system":"${SYSTEM}","code":"VS"}}]`)
+    expect(Object.keys(one ?? {})).toEqual(['linkId', 'type', 'answerValueSet', 'initial'])
+    expect(refused(form([{ ...clinic, default: ' VS' }], { specVersion: '7' }))).toEqual(['grammar form.model.fields[0].default'])
   })
 })

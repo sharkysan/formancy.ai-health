@@ -1,6 +1,6 @@
 # 0013 — Read the demo's Questionnaire out from the bytes it shows, item by item in the page's language, each item leading to the field the form drew for it where formancy's renderer draws one with the id its engine mints; never from the form, and render no Questionnaire
 
-- **Status:** accepted; a file's and a signature's way leading to their field, since formancy 0.15.0's renderer draws each as a control of the engine's id that takes the keyboard, by [0020](0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)
+- **Status:** accepted; a file's and a signature's way leading to their field, since formancy 0.15.0's renderer draws each as a control of the engine's id that takes the keyboard, by [0020](0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md); answers from a value set read out, the value set by its canonical and a condition on it by its code, by [0028](0028-a-list-of-options-from-a-source-is-r4s-answervalueset-under-the-hosts-base-and-the-answers-a-source-is-told-are-refused.md)
 - **Date:** 2026-10-18
 - **Deciders:** Daniel Bacher
 - **Verified by:** the demo's suite and its browser gate, which CI runs on

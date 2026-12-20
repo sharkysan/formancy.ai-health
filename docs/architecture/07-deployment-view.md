@@ -72,7 +72,11 @@ What a host needs:
   as health-ch's context names them, and the answers health-questionnaire
   wrote, claiming CH ORF's response profile; the host publishes the
   Questionnaire at the canonical the response names, which the Bundle does
-  not carry ([0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)). Identity, transport, storage and signing are the host's
+  not carry ([0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)). For a form whose options come
+  from a source, the host publishes a ValueSet at `<base>/ValueSet/<source>`
+  that includes the codes of `<base>/CodeSystem/<source>`, which the
+  Questionnaire and the answers name and nothing here writes
+  ([0028](../decisions/0028-a-list-of-options-from-a-source-is-r4s-answervalueset-under-the-hosts-base-and-the-answers-a-source-is-told-are-refused.md)). Identity, transport, storage and signing are the host's
   ([§3](03-context-and-scope.md#what-is-deliberately-outside-the-boundary)).
 - **What it is for.** The README's
   [intended purpose](../../README.md#intended-purpose): converting what the

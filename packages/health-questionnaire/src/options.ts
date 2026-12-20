@@ -16,6 +16,14 @@
  * An option's picture is presentation, an address the Questionnaire does
  * not carry, and so is the place it keeps among shuffled options (0022).
  *
+ * A field whose options come from a source the deployment names,
+ * `optionsSource`, has none in the form (formancy.ai 0077): its item names
+ * them by R4's `answerValueSet`, the source's name under the host's base
+ * as a ValueSet's canonical, and an answer is a code of the code system of
+ * the same name beside it. Both are identifiers the host's own
+ * definitions answer to, never fetched; what is a member is the source's
+ * to say (0028).
+ *
  * An option chosen alone or not at all, `exclusive`, is R4's
  * `questionnaire-optionExclusive` on its answerOption: "if this
  * answerOption is selected, no other possible answers may be selected".
@@ -25,7 +33,7 @@
  * from the item, `chosenAlone`, and refuses a list holding such an option
  * beside another (0026).
  */
-import { code, item, member, uri, type Refusals } from '@formancy/health-core'
+import { code, item, member, uri, type FhirUri, type Refusals } from '@formancy/health-core'
 import type { FieldDef } from '@formancy/spec'
 import { EXTENSION, type AnswerOption, type Coding } from './resource.js'
 import type { Texts } from './texts.js'
@@ -36,6 +44,16 @@ const ALONE = { url: EXTENSION.optionExclusive, valueBoolean: true } as const
 /** Whether `option`, as a Questionnaire states it, is chosen alone or not at all. */
 export function chosenAlone(option: AnswerOption): boolean {
   return option.extension?.some((extension) => extension.url === ALONE.url && extension.valueBoolean === true) ?? false
+}
+
+/** The value set of the source `name`'s options: its name under the host's `base`, a canonical nothing fetches (0028). */
+export function sourceValueSet(base: string, name: string, path: string): FhirUri {
+  return uri(`${base}/ValueSet/${name}`, path)
+}
+
+/** The coding of the value `value` of the source `name`: a code of the code system of the same name under the host's `base`, and no display, which a submission does not hold. */
+export function sourceCoding(base: string, name: string, value: string, path: string): Coding {
+  return { system: uri(`${base}/CodeSystem/${name}`, path), code: code(value, path) }
 }
 
 /** The code system the options of the field `key` are named in. */
@@ -50,7 +68,6 @@ export function optionCoding(url: string, key: string, value: string, path: stri
 
 /** The answer options of `field`, at `path`; undefined, refused, where one cannot be written. */
 export function answerOptionsOf(field: FieldDef, path: string, url: string, texts: Texts, refusals: Refusals): AnswerOption[] | undefined {
-  if (field.optionsSource !== undefined) return refusals.add('unmapped', member(path, 'optionsSource'))
   // A select may offer nothing in formancy, which then accepts no answer
   // at all; a choice item with no option says nothing either way.
   if (field.options === undefined || field.options.length === 0) return refusals.add('unmapped', member(path, 'options'))

@@ -126,8 +126,8 @@ export function mapForm(form: FormSchema, context: CheckedContext | undefined, r
   const url = `${context.base}/Questionnaire/${read.id}`
   const places = placesOf(read)
   const texts = new Texts(read, context.languages, refusals)
-  const effects = ruleEffects(read, places, url, refusals)
-  const items = itemsOf(places.roots, { places, effects, texts, url, refusals })
+  const effects = ruleEffects(read, places, url, context.base, refusals)
+  const items = itemsOf(places.roots, { places, effects, texts, base: context.base, url, refusals })
   if (refusals.count > before) return undefined
   return { questionnaire: questionnaireOf(read, context, url, texts, items), pairs: pairsOf(places.roots, items) }
 }

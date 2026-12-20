@@ -156,6 +156,25 @@ describe('an answer the Questionnaire could not hold', () => {
     expect(refusedAs(topics, ['a', 'z', 'a', 3])).toEqual(['option answers.topics[1]', 'option answers.topics[2]', 'answer-type answers.topics[3]'])
   })
 
+  // A list from a source holds what the deployment's source vouched for
+  // (formancy.ai 0077), and no label: the answer is a coding of the
+  // source's code system under the host's base, the value its code, and
+  // no display, which the submission does not have (0028). Membership is
+  // the source's to say; a code R4 cannot hold, a tick given twice and a
+  // value of another type are refused as any choice's.
+  test('writes a list from a source as codings of its code system, with no display', () => {
+    const SYSTEM = 'https://forms.synthetic.invalid/CodeSystem/clinics'
+    const clinic: FieldDef = { key: 'clinic', type: 'select', optionsSource: 'clinics' }
+    const clinics: FieldDef = { key: 'clinics', type: 'selectboxes', optionsSource: 'clinics' }
+    expect(written(clinic, 'VS')).toBe(`{"answer":[{"valueCoding":{"system":"${SYSTEM}","code":"VS"}}]}`)
+    expect(written(clinics, ['VS', 'BE'])).toBe(
+      `{"answer":[{"valueCoding":{"system":"${SYSTEM}","code":"VS"}},{"valueCoding":{"system":"${SYSTEM}","code":"BE"}}]}`,
+    )
+    expect(refusedAs(clinic, 'V  S')).toEqual(['grammar answers.clinic'])
+    expect(refusedAs(clinic, 3)).toEqual(['answer-type answers.clinic'])
+    expect(refusedAs(clinics, ['VS', 'VS'])).toEqual(['option answers.clinics[1]'])
+  })
+
   // An answer is at its field's width (formancy.ai 0238), and is written
   // as it is, a fraction digit for digit, its trailing zero included; one
   // of another width is no answer formancy's engine accepts, and a day

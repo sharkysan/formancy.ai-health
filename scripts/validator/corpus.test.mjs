@@ -117,6 +117,39 @@ function itemStarts(items = [], into = new Set()) {
 }
 
 /** Every field type a form holds, nested ones included. */
+/**
+ * What `questionnaire`, and `responses` answering it, say of an item
+ * whose answers come from a value set: the item's answerValueSet, what it
+ * starts with, a condition on it, an answer to it, each by its member.
+ */
+function sourcedShapes(questionnaire, responses = []) {
+  const found = new Set()
+  const sourced = new Set()
+  const walk = (items = [], visit) => {
+    for (const item of items) {
+      visit(item)
+      walk(item.item, visit)
+      for (const answer of item.answer ?? []) walk(answer.item, visit)
+    }
+  }
+  walk(questionnaire.item, (item) => {
+    if (item.answerValueSet === undefined) return
+    sourced.add(item.linkId)
+    found.add('answerValueSet')
+    for (const initial of item.initial ?? []) for (const name of Object.keys(initial)) found.add(`initial ${name}`)
+  })
+  walk(questionnaire.item, (item) => {
+    for (const condition of item.enableWhen ?? [])
+      if (sourced.has(condition.question)) for (const name of Object.keys(condition)) if (name.startsWith('answer')) found.add(`enableWhen ${name}`)
+  })
+  for (const response of responses)
+    walk(response.item, (item) => {
+      if (sourced.has(item.linkId))
+        for (const answer of item.answer ?? []) for (const name of Object.keys(answer)) if (name.startsWith('value')) found.add(`answer ${name}`)
+    })
+  return found
+}
+
 function fieldTypes(fields, into = new Set()) {
   for (const field of fields) {
     into.add(field.type)
@@ -297,6 +330,44 @@ describe('the corpus of the validator gate', () => {
       [exported(intake, intakeContext), exported(minimal, minimalContext)].flatMap((result) => (result.ok ? [...itemStarts(result.questionnaire.item)] : [])),
     )
     expect([...derived].filter((start) => !written.has(start)).sort()).toEqual([])
+  })
+
+  // A list from a source is a value set the validator cannot resolve
+  // offline, and it judges an item naming one, what it starts with, a
+  // condition on it and an answer to it each otherwise than an option's
+  // (0028). Every field type that offers options is offered a source in
+  // their place, a default, a condition and an answer of its first value,
+  // and whatever the package writes of it the gate must judge.
+  test('holds a list from a source, what it starts with, a condition on it and an answer to it, in the resources the gate judges', () => {
+    const context = { questionnaire: HOST, status: 'in-progress', authored: '2026-10-17' }
+    const derived = new Set(
+      FIELD_TYPES.flatMap((type) => {
+        const [field] = oneField(type).model.fields
+        if (field.options === undefined) return []
+        const { options, ...rest } = field
+        const value = type === 'select' || type === 'radio' ? options[0].value : [options[0].value]
+        const fields = [
+          { ...rest, optionsSource: 'probe', default: value },
+          { key: 'shown', type: 'text' },
+        ]
+        const cel = Array.isArray(value) ? `'${options[0].value}' in only` : `only == '${value}'`
+        const form = { specVersion: '7', id: 'probe', title: 'Probe', model: { fields }, logic: { rules: [{ target: 'shown', kind: 'visible', cel }] } }
+        const made = exported(form)
+        const response = toQuestionnaireResponse(form, { only: value }, context)
+        return made.ok && response.ok ? [...sourcedShapes(made.questionnaire, [response.questionnaireResponse])] : []
+      }),
+    )
+    // A guard on the guard: a derivation that wrote nothing would be held by any corpus.
+    expect([...derived].sort()).toEqual(['answer valueCoding', 'answerValueSet', 'enableWhen answerCoding', 'initial valueCoding'])
+    const written = new Set(
+      [exported(intake, intakeContext), exported(minimal, minimalContext)].flatMap((result) => {
+        if (!result.ok) return []
+        const { url } = result.questionnaire
+        const answering = responses.map(([, made]) => made).filter((made) => made.questionnaire.split('|')[0] === url)
+        return [...sourcedShapes(result.questionnaire, answering)]
+      }),
+    )
+    expect([...derived].filter((shape) => !written.has(shape)).sort()).toEqual([])
   })
 
   // A rule kind is mapped when a form whose one rule is of that kind, on a

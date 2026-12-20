@@ -41,11 +41,11 @@ export interface RuleEffects {
 }
 
 /** What every rule of `form` changes, with each it cannot say in `refusals`. */
-export function ruleEffects(form: FormSchema, places: Places, url: string, refusals: Refusals): RuleEffects {
+export function ruleEffects(form: FormSchema, places: Places, url: string, base: string, refusals: Refusals): RuleEffects {
   const rules = form.logic?.rules ?? []
   const skipped = new Set(rules.filter((rule) => rule.kind === 'skip').map((rule) => rule.target))
   const targeted = new Set(rules.filter((rule) => rule.kind === 'visible').map((rule) => rule.target))
-  const scope: ConditionScope = { places, url, skipped, refusals }
+  const scope: ConditionScope = { places, url, base, skipped, refusals }
   const enabling = new Map<FieldDef, Enabling>()
   const readOnly = new Set<FieldDef>()
   /** Whether a visible rule can hide the field at `place`: it, or a container it is in, is a visible rule's target. */

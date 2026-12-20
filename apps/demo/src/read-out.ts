@@ -1,8 +1,9 @@
 /**
  * The Questionnaire the page shows, read out as a person reads a form: its
  * items in their order and nesting, each its text in the page's language,
- * its type, whether it is required or repeats, its options and the
- * conditions that show it (0013).
+ * its type, whether it is required or repeats, its options -- or the
+ * value set they come from, which the resource names and does not hold
+ * (0028) -- and the conditions that show it (0013).
  *
  * Read from the bytes `writeJson` wrote -- the JSON shown below the
  * read-out and downloaded -- by health-core's `readJson`, and never from
@@ -15,8 +16,10 @@
  * (https://hl7.org/fhir/R4/questionnaire.html, read on 18 October 2026),
  * and refuses the rest whole: a member or an extension it does not know,
  * an item type the package does not write, an operator R4 does not have,
- * an answer of no type an operator takes or that is no option of its
- * question, or a shape that is not the resource's stops the reading at its
+ * an answer of no type an operator takes or that is no option of a
+ * question whose options the resource holds, a question with both options
+ * and a value set (R4's que-4), or a shape that is not the resource's
+ * stops the reading at its
  * path, and the page shows the JSON alone rather than part of a form. What
  * it knows and does not read -- the resource's canonical, version, status,
  * profile and version algorithm, and an item's length, bounds, read-only
@@ -78,6 +81,8 @@ export interface ReadItem {
   readonly required: boolean
   readonly repeats: boolean
   readonly options: readonly ReadOption[]
+  /** The canonical of the value set its answers come from, which the resource names and does not hold (0028); undefined where it holds its options. */
+  readonly valueSet: string | undefined
   readonly conditions: readonly ReadCondition[]
   /** How several conditions join, as R4's enableBehavior says it; undefined for one or none. */
   readonly behaviour: 'all' | 'any' | undefined
@@ -122,6 +127,7 @@ const MEMBERS: Readonly<Record<'questionnaire' | 'item' | 'condition' | 'option'
     'repeats',
     'readOnly',
     'maxLength',
+    'answerValueSet',
     'answerOption',
     'initial',
     'item',
@@ -310,6 +316,11 @@ function answerOf(when: FhirJsonObject, at: string, question: Asked, scope: Scop
   if (kind !== 'option') throw new Unread(path)
   const coding = known(value, MEMBERS.coding, path)
   const [system, code] = [optional(coding, 'system', path, isString), needed(coding, 'code', path)]
+  // A value set's codes are not in the resource: the code is the
+  // condition's to name, its display its own, which the package writes
+  // none of (0028).
+  if (optional(question.holder, 'answerValueSet', question.at, isString) !== undefined)
+    return { kind, code, display: wordingOf(coding, 'display', path, scope) }
   const option = optionsOf(question.holder, question.at, scope).find((each) => each.system === system && each.code === code)
   if (option === undefined) throw new Unread(path)
   return { kind, code, display: option.display }
@@ -346,6 +357,9 @@ function itemOf(each: FhirJson, at: string, scope: Scope): ReadItem {
   const behaviour = optional(holder, 'enableBehavior', at, isString)
   // R4's que-12: more than one condition says how they join, and only then.
   if (conditions.length > 1 !== (behaviour !== undefined) || (behaviour !== undefined && behaviour !== 'all' && behaviour !== 'any')) throw new Unread(at)
+  const valueSet = optional(holder, 'answerValueSet', at, isString)
+  // R4's que-4: options of its own, or a value set's, never both.
+  if (valueSet !== undefined && holder.answerOption !== undefined) throw new Unread(at)
   return {
     linkId: needed(holder, 'linkId', at),
     text: wordingOf(holder, 'text', at, scope),
@@ -353,6 +367,7 @@ function itemOf(each: FhirJson, at: string, scope: Scope): ReadItem {
     required: optional(holder, 'required', at, isBoolean) ?? false,
     repeats: optional(holder, 'repeats', at, isBoolean) ?? false,
     options: optionsOf(holder, at, scope),
+    valueSet,
     conditions,
     behaviour,
     items: itemsOf(holder, at, scope),

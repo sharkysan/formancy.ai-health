@@ -48,7 +48,7 @@ import { code, integer, type FhirCode, type Refusals } from '@formancy/health-co
 import { unanswered } from './answers.js'
 import type { Comparison, Condition, Literal, Operator } from './cel.js'
 import { itemTypeOf, repeats, type ItemType } from './item-types.js'
-import { optionCoding } from './options.js'
+import { optionCoding, sourceCoding } from './options.js'
 import { isTopLevel, type Place, type Places } from './places.js'
 import type { EnableWhen } from './resource.js'
 import { dateOf, dateTimeOf, decimalLiteralOf, timeOf } from './values.js'
@@ -64,6 +64,8 @@ export interface ConditionScope {
   readonly places: Places
   /** The Questionnaire's url, under which an option's system is named. */
   readonly url: string
+  /** The host's canonical base, under which a source's code system is named (0028). */
+  readonly base: string
   /** The keys of the pages a skip rule walks past. */
   readonly skipped: ReadonlySet<string>
   readonly refusals: Refusals
@@ -105,6 +107,8 @@ function answerOf(type: ItemType, place: Place, literal: Literal, scope: Conditi
   const write = (literal.kind === 'number' ? NUMBER_ANSWERS : TEXT_ANSWERS)[type]
   if (write !== undefined) return write(literal.text, path, place.field.precision)
   if (type !== 'choice' || literal.kind !== 'string') return undefined
+  const source = place.field.optionsSource
+  if (source !== undefined) return { answerCoding: sourceCoding(scope.base, source, literal.text, path) }
   const offered = (place.field.options ?? []).some((option) => option.value === literal.text)
   return offered ? { answerCoding: optionCoding(scope.url, place.field.key, literal.text, path) } : undefined
 }

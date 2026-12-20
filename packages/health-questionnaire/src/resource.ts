@@ -68,10 +68,11 @@ export type AnswerOption = {
 
 /**
  * A value an item starts with: an answer as the response writes it
- * (response-resource.ts), never a coding, since a choice's is its option
- * selected (R4's que-11).
+ * (response-resource.ts). A coding only on an item whose answers come from
+ * a value set (0028): a listed choice's is its option selected, R4's que-11
+ * allowing no initial beside answerOption (0025).
  */
-export type Initial = Omit<QuestionnaireResponseAnswer, 'valueCoding'>
+export type Initial = QuestionnaireResponseAnswer
 
 export type QuestionnaireItem = {
   readonly extension?: readonly Extension[]
@@ -85,6 +86,7 @@ export type QuestionnaireItem = {
   readonly repeats?: boolean
   readonly readOnly?: boolean
   readonly maxLength?: FhirInteger
+  readonly answerValueSet?: FhirUri
   readonly answerOption?: readonly AnswerOption[]
   readonly initial?: readonly Initial[]
   readonly item?: readonly QuestionnaireItem[]

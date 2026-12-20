@@ -83,6 +83,19 @@ describe("the corpus's intake, drawn", () => {
     expect(conditions('Bemerkung zum Datum')[0]).toBe(`Gesehen am (seen) ${en.readOut.moments['<']} 2026-06-01T00:00:00.000Z`)
   })
 
+  // A list from a source has no options in the resource: drawn as the
+  // value set it names, by its canonical, and a condition on it by the code
+  // the condition names (0028). Drawn as an empty list, or not at all, the
+  // page would say the question offers nothing.
+  test('draws answers from a value set by its canonical, and a condition on it by its code', () => {
+    render(<ReadOutView json={json(intake, intakeContext)} language="en" words={en} targetOf={() => undefined} />)
+    const w = en.readOut
+    const site = 'https://forms.synthetic.invalid/ValueSet/sites'
+    expect(facts('Gewünschter Standort')).toMatchObject({ linkId: 'site', [w.options]: `${w.fromValueSet} ${site}` })
+    expect(within(screen.getByRole('listitem', { name: 'Gewünschter Standort' })).getByText(site).tagName).toBe('CODE')
+    expect(conditions('Bemerkung zum Standort')).toEqual([`Gewünschter Standort (site) ${w.is} south`])
+  })
+
   // What no corpus Questionnaire says, in the package's bytes changed in
   // three places: a question answered, a no, and an option with no
   // display, which is read out by its code, never given a display.

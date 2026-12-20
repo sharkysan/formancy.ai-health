@@ -15,7 +15,9 @@ export interface QuestionnaireContext {
    * The canonical base the host names its definitions under, such as
    * `https://forms.example.ch/fhir`. A name and never an address
    * (formancy.ai 0077): nothing fetches it. The Questionnaire's url is
-   * this, `/Questionnaire/` and the form's id.
+   * this, `/Questionnaire/` and the form's id; a list of options from a
+   * source is the ValueSet of the source's name under it, its codes the
+   * CodeSystem of the same name (0028).
    */
   readonly base: string
   /**

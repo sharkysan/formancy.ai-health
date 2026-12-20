@@ -133,11 +133,11 @@
       ]
     },
     "0006": {
-      "reviewed": "sha256:a78126f27ae64cf6b86142dba921f9d0993966d637a69e45f8e951b7f58083f3",
+      "reviewed": "sha256:fb104d735c52bb7151e0a86ea0bdb6bb98b75dc4831221d6fc23ca102780e973",
       "limitations": [
         {
           "area": "forms",
-          "says": "A form with a pattern, an email or URL format, a mask, a step other than one, a sourced option list or a required checkbox, or a rule that is not a simple comparison of a field before it, is refused whole until its author changes it.",
+          "says": "A form with a pattern, an email or URL format, a mask, a step other than one or a required checkbox, or a rule that is not a simple comparison of a field before it, is refused whole until its author changes it.",
           "heldBy": "packages/health-questionnaire/src/items.test.ts"
         },
         {
@@ -435,7 +435,7 @@
       ]
     },
     "0013": {
-      "reviewed": "sha256:253fada4c995ad8034aa2dec97450d4bf541360a8e1e0f13c70d4e84e0f72cc3",
+      "reviewed": "sha256:b2f7f009f5813be0059180420352f3f7724a1f85fc19ee32221853fafa146ad7",
       "limitations": [
         {
           "area": "demo",
@@ -594,13 +594,8 @@
       ]
     },
     "0022": {
-      "reviewed": "sha256:a8721f1c0c96f8986ec041377e3a91ae902c90772c5953432254b09889fe71d4",
+      "reviewed": "sha256:e319b31ab638b502d4f4b77721858cd98ddc3c1487dd12e342591a4009e1e029",
       "limitations": [
-        {
-          "area": "forms",
-          "says": "A form of spec version 7 holding the answers a source is told (`optionsReads`) is refused whole, by name, until a decision maps it -- whatever it holds.",
-          "heldBy": "packages/health-questionnaire/src/items.test.ts"
-        },
         {
           "area": "forms",
           "says": "What versions 5 to 7 add for presentation -- an `autocomplete` purpose, a `shuffle` and an option's `keepPlace`, a number's `grouping` and `decimals` -- is not in the Questionnaire: rendered elsewhere, its options are in the order written and its numbers without grouping or places.",
@@ -729,6 +724,35 @@
         {
           "area": "forms",
           "says": "0.1.0 refuses every form of spec version 5 to 7, a precision and all; `main` maps it, and the next release carries it."
+        }
+      ]
+    },
+    "0028": {
+      "reviewed": "sha256:ff52c761ca474f104eefcf775e98e83b9c72984ae49a11101d183509b7105f7d",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A list of options from a source is named by `answerValueSet` as `<base>/ValueSet/<source>`, its answers codes of `<base>/CodeSystem/<source>`: the host publishes both, or a receiver resolves neither; nothing here writes, publishes or checks them.",
+          "heldBy": "packages/health-questionnaire/src/items.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "An answer from a source is written with no display, and whether its code is a member nothing here checks, nor the validator gate offline, which accepts the warning that says so (`Terminology_TX_ValueSet_NotFound`) wherever the corpus raises it.",
+          "heldBy": "packages/health-questionnaire/src/answers.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "A form whose source is told other answers (`optionsReads`) is refused whole, by name, whatever it holds: SDC narrows a list by other answers only by an expression, which nothing here writes.",
+          "heldBy": "packages/health-questionnaire/src/items.test.ts"
+        },
+        {
+          "area": "demo",
+          "says": "The demo's read-out shows a list from a source by its value set's canonical, not by its options, which the resource does not hold.",
+          "heldBy": "apps/demo/src/read-out.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "0.1.0 refuses a source in every spec version; `main` maps it, and the next release carries it."
         }
       ]
     }

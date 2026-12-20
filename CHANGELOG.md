@@ -10,6 +10,29 @@ later.
 
 ## Unreleased
 
+**A list of options from a source is exported, as a value set the host
+publishes** ([0028](docs/decisions/0028-a-list-of-options-from-a-source-is-r4s-answervalueset-under-the-hosts-base-and-the-answers-a-source-is-told-are-refused.md)).
+A formancy select or list of ticks may take its options from a source
+the deployment names, `optionsSource`, instead of the form; a form
+holding one was refused whole. What changes for an integrator:
+
+- **The item names a value set** by R4's `answerValueSet`,
+  `<base>/ValueSet/<source>`, under the canonical base the host already
+  names, and holds no options.
+- **An answer is a coding of `<base>/CodeSystem/<source>`**, its code
+  the value formancy holds, with no display, which formancy does not
+  store; so is a default and a rule's literal.
+- **The host publishes both**: a receiver resolves neither unless the
+  host serves a ValueSet there that includes the code system's codes.
+  Nothing here writes, publishes or checks them, and whether a code is a
+  member is the source's to say.
+- **A source told other answers (`optionsReads`) stays refused**, by
+  name: SDC narrows a list by other answers only by an expression, which
+  nothing here writes.
+- **The validator gate accepts its warning on an answer**,
+  `Terminology_TX_ValueSet_NotFound`, registered with its reason: the
+  value set is the host's, and the gate runs offline.
+
 **A time's or an instant's precision is exported, as the width its
 values are written at**
 ([0027](docs/decisions/0027-a-times-or-an-instants-precision-is-the-width-its-values-are-written-at-and-a-time-with-a-fraction-is-refused.md)).
@@ -137,12 +160,12 @@ says, so a form of one holding only what version 4 has is the same
 Questionnaire, byte for byte. What they add is decided property by
 property, in one table typed against formancy's own types:
 
-- **Refused by name**, until a decision maps it: the answers a source
-  of options is told (`optionsReads`), which says what a person may
-  answer, and which no decision here has mapped yet. A field's help text
-  (`description`), example answer (`placeholder`), `default` and
-  `precision`, and an option chosen alone (`exclusive`), were refused
-  here too, until 0023 to 0027, above, mapped them.
+- **Refused by name**: the answers a source of options is told
+  (`optionsReads`), which says what a person may answer, kept refused
+  by 0028, above. A field's help text (`description`), example answer
+  (`placeholder`), `default` and `precision`, and an option chosen
+  alone (`exclusive`), were refused here too, until 0023 to 0027,
+  above, mapped them.
 - **Not carried**, as presentation in formancy's own words: an
   `autocomplete` purpose, a `shuffle` and an option's `keepPlace`, a
   number's `grouping` and `decimals`, as a widget is not.

@@ -202,6 +202,20 @@ describe("the corpus's intake, read out", () => {
     expect(itemOf(read(intakeJson, 'en'), 'about').text).toEqual({ text: 'Angaben', lang: 'de-CH', untranslated: true })
   })
 
+  // A list from a source is a value set the resource names, and none of
+  // its options is in the resource (0028): read as that canonical and no
+  // options, and a condition on it as the code the condition names, with
+  // no display, which nothing gives it -- never matched against options
+  // the item does not hold, which would stop the reading.
+  test('reads answers from a value set as its canonical, and a condition on it as the code it names', () => {
+    const out = read(intakeJson, 'fr')
+    expect(itemOf(out, 'site')).toMatchObject({ valueSet: 'https://forms.synthetic.invalid/ValueSet/sites', options: [] })
+    expect(itemOf(out, 'canton').valueSet).toBeUndefined()
+    expect(itemOf(out, 'site_detail').conditions.map(({ question, operator, answer }) => ({ question, operator, answer }))).toEqual([
+      { question: 'site', operator: '=', answer: { kind: 'option', code: 'south', display: undefined } },
+    ])
+  })
+
   // A hidden field has no text, and an item need not have one: it is read
   // out by its linkId alone, never given a text it does not have.
   test('reads an item with no text as having none', () => {
@@ -374,10 +388,20 @@ describe('what the read-out cannot read', () => {
       '$.extension[0]',
     ],
     [
-      'answers from a value set',
+      'answers from a value set beside options, which R4 forbids (que-4)',
       demo,
       demo.replace('"linkId":"specialty",', '"linkId":"specialty","answerValueSet":"https://example.invalid/ValueSet/specialty",'),
-      '$.item[1].answerValueSet',
+      '$.item[1]',
+    ],
+    // The condition on it taken out, whose reading of its question would
+    // stop at the same place: the item's own reading is what refuses it.
+    [
+      'a value set named by no text',
+      intakeJson,
+      intakeJson
+        .replace('"answerValueSet":"https://forms.synthetic.invalid/ValueSet/sites"', '"answerValueSet":1')
+        .replace(/,"enableWhen":\[\{"question":"site",.*?\}\}\]/, ''),
+      '$.item[0].item[26].answerValueSet',
     ],
     ['a member of an item it does not know, a prefix', demo, demo.replace('"linkId":"question",', '"linkId":"question","prefix":"1.",'), '$.item[0].prefix'],
     [
