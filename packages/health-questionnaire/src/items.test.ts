@@ -409,15 +409,6 @@ describe('what spec versions 5 to 7 add to a field and an option', () => {
   /** The one item of a version 7 form whose one field is `field`. */
   const sevenItem = (field: FieldDef) => exported(form([field], { specVersion: '7' })).item?.[0]
 
-  // A precision is the width of every answer, fractions of a second
-  // included (formancy.ai 0238): an item without it would take an answer
-  // of another width than the form does.
-  test('refuses a time or an instant that declares its precision', () => {
-    expect(refused(form([{ key: 'arrival', type: 'time', label: 'Arrival', precision: 3 }], { specVersion: '7' }))).toEqual([
-      'unmapped form.model.fields[0].precision',
-    ])
-  })
-
   // The answers a source is told stand only beside the source, which is
   // refused: each is named.
   test('refuses the answers a source of options reads, beside the source', () => {
@@ -711,5 +702,50 @@ describe('an option chosen alone', () => {
   test('beside another in a default is refused at the default', () => {
     expect(refused(seven(ticks({ default: ['a', 'none'] })))).toEqual(['option form.model.fields[0].default'])
     expect(exported(seven(ticks({ default: ['none'] }))).item?.[0]?.answerOption?.map((each) => each.initialSelected ?? false)).toEqual([false, false, true])
+  })
+})
+
+describe("a time's or an instant's precision", () => {
+  const seven = (field: FieldDef) => form([field], { specVersion: '7' })
+  /** The item of a version 7 form whose one field is `field`. */
+  const only = (field: FieldDef) => exported(seven(field)).item?.[0]
+
+  // formancy's precision is how many digits follow the seconds, every
+  // answer at that one width (formancy.ai 0238). R4's time admits a
+  // fraction in its grammar, and validator 7.0.2 refuses every time that
+  // has one, "is not a valid time", at one digit and at nine (measured):
+  // no time item the gate accepts takes such an answer (0027).
+  test.each([1, 3, 9])('of %i digits on a time is refused, at it', (precision) => {
+    expect(refused(seven({ key: 'arrival', type: 'time', precision }))).toEqual(['unmapped form.model.fields[0].precision'])
+  })
+
+  // A bound is at the field's width (formancy's bounds.width). Read as a
+  // field without a precision reads it, a time's seconds would not be its
+  // shape, and an instant's fraction would lose the digits it has.
+  test('bounds a time to the second, and an instant to its fraction, as written', () => {
+    const minValue = 'http://hl7.org/fhir/StructureDefinition/minValue'
+    const time = only({ key: 'arrival', type: 'time', precision: 0, earliest: '07:00:30', latest: '18:30:00' })
+    expect(writeJson(time?.extension as never)).toBe(
+      `[{"url":"${minValue}","valueTime":"07:00:30"},{"url":"http://hl7.org/fhir/StructureDefinition/maxValue","valueTime":"18:30:00"}]`,
+    )
+    const instant = only({ key: 'seen', type: 'datetime', precision: 3, earliest: '2026-01-01T00:00:00.120Z' })
+    expect(writeJson(instant?.extension as never)).toBe(`[{"url":"${minValue}","valueDateTime":"2026-01-01T00:00:00.120Z"}]`)
+  })
+
+  // A default is the answer it is (0025): at another width it is one
+  // formancy's engine refuses, and formancy's validator lets through
+  // (measured on @formancy/spec 0.15.0).
+  test('starts the item at its width, and refuses a default of another', () => {
+    expect(writeJson(only({ key: 'arrival', type: 'time', precision: 0, default: '08:00:15' })?.initial as never)).toBe('[{"valueTime":"08:00:15"}]')
+    expect(refused(seven({ key: 'arrival', type: 'time', precision: 0, default: '08:00' }))).toEqual(['grammar form.model.fields[0].default'])
+    expect(refused(seven({ key: 'seen', type: 'datetime', precision: 3, default: '2026-01-01T08:00:00Z' }))).toEqual(['grammar form.model.fields[0].default'])
+  })
+
+  // R4 has no element for a width that the validator reads -- its regex
+  // extension, deprecated, is read on a text answer alone (measured) --
+  // and a field without a precision states none of its own either.
+  test('writes nothing of the width on the item', () => {
+    expect(only({ key: 'seen', type: 'datetime', precision: 6 })).toEqual(only({ key: 'seen', type: 'datetime' }))
+    expect(only({ key: 'arrival', type: 'time', precision: 0 })).toEqual(only({ key: 'arrival', type: 'time' }))
   })
 })

@@ -2,7 +2,7 @@ import { writeJson } from '@formancy/health-core'
 import type { FieldDef, LogicRule } from '@formancy/spec'
 import { describe, expect, test } from 'vitest'
 import type { QuestionnaireItem } from './resource.js'
-import { URL, exported, refused, ruled } from './test-support.js'
+import { URL, exported, form, refused, ruled } from './test-support.js'
 
 const country: FieldDef = {
   key: 'country',
@@ -188,6 +188,21 @@ describe('a visibility rule', () => {
     ['a day the calendar does not have', "born == '2026-02-30'", 'calendar'],
   ])('refuses %s as its type does', (_, cel, rule) => {
     expect(refused(ruled([age, arrival, born, seen, target], [{ target: 'follow_up', kind: 'visible', cel }]))).toEqual([`${rule} form.logic.rules[0].cel`])
+  })
+
+  // A literal is at its question's width, as formancy's publish check
+  // holds it and its validator does not (measured on @formancy/spec
+  // 0.15.0); read at another, it would order answers formancy orders
+  // otherwise (0027).
+  test('compares a time to the second and an instant to its fraction as written, and refuses another width', () => {
+    const timed = (field: FieldDef, cel: string) =>
+      form([field, target], { specVersion: '7', logic: { rules: [{ target: 'follow_up', kind: 'visible', cel }] } })
+    const when = (field: FieldDef, cel: string) => writeJson((exported(timed(field, cel)).item?.at(-1) as QuestionnaireItem).enableWhen?.[0] as never)
+    expect(when({ ...arrival, precision: 0 }, "arrival <= '07:30:15'")).toBe('{"question":"arrival","operator":"<=","answerTime":"07:30:15"}')
+    expect(when({ ...seen, precision: 3 }, "seen < '2026-06-01T00:00:00.500Z'")).toBe(
+      '{"question":"seen","operator":"<","answerDateTime":"2026-06-01T00:00:00.500Z"}',
+    )
+    expect(refused(timed({ ...arrival, precision: 0 }, "arrival <= '07:30'"))).toEqual(['grammar form.logic.rules[0].cel'])
   })
 
   // A choice that offers nothing is refused as an item, and a rule

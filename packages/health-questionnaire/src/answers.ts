@@ -94,12 +94,12 @@ const SCALARS: Partial<Record<ItemType, Write>> = {
     return { valueDate: answer }
   },
   time: (field, value, path) => {
-    const answer = timeOf(typed<string>(value, 'string', path), path)
+    const answer = timeOf(typed<string>(value, 'string', path), path, field.precision)
     within(value as string, field.earliest, field.latest, path)
     return { valueTime: answer }
   },
   dateTime: (field, value, path) => {
-    const answer = dateTimeOf(typed<string>(value, 'string', path), path)
+    const answer = dateTimeOf(typed<string>(value, 'string', path), path, field.precision)
     within(value as string, field.earliest, field.latest, path)
     return { valueDateTime: answer }
   },

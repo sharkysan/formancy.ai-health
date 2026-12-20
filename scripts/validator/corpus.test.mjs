@@ -125,6 +125,15 @@ function fieldTypes(fields, into = new Set()) {
   return into
 }
 
+/** Every field a form holds, nested ones included. */
+function fieldsOf(fields, into = []) {
+  for (const field of fields) {
+    into.push(field)
+    fieldsOf(field.fields ?? [], into)
+  }
+  return into
+}
+
 const exported = (form, context = HOST) => toQuestionnaire(form, context)
 const mappedFieldTypes = FIELD_TYPES.filter((type) => exported(oneField(type)).ok)
 const mappedItemTypes = new Set(
@@ -209,6 +218,32 @@ describe('the corpus of the validator gate', () => {
       ),
     )
     expect([...derived].filter((extension) => !written.has(extension))).toEqual([])
+  })
+
+  // A precision is the width of a time's or an instant's values (0027),
+  // which the validator holds to R4's grammar for the type, a time with a
+  // fraction refused by both. Each temporal field type is offered every
+  // precision formancy has; the width of each the package exports -- to
+  // the second, or with a fraction -- must stand in a field of a
+  // Questionnaire the gate judges, as a precision written there.
+  test('holds every width the package writes a time or an instant at, in the Questionnaires the gate judges', () => {
+    const width = (type, precision) => `${type} ${precision === 0 ? 'to the second' : 'with a fraction'}`
+    const derived = new Set(
+      ['time', 'datetime'].flatMap((type) =>
+        Array.from({ length: 10 }, (_, precision) => precision)
+          .filter((precision) => exported({ ...oneField(type, { precision }), specVersion: '7' }).ok)
+          .map((precision) => width(type, precision)),
+      ),
+    )
+    expect([...derived].sort()).toEqual(['datetime to the second', 'datetime with a fraction', 'time to the second'])
+    const held = new Set(
+      [intake, minimal].flatMap((form) =>
+        fieldsOf(form.model.fields)
+          .filter((field) => field.precision !== undefined)
+          .map((field) => width(field.type, field.precision)),
+      ),
+    )
+    expect([...derived].filter((each) => !held.has(each)).sort()).toEqual([])
   })
 
   // An option chosen alone is R4's optionExclusive on it (0026), which the

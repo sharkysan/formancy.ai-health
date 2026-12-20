@@ -184,7 +184,7 @@ describe("the corpus's intake, read out", () => {
     const lines = outline(read(intakeJson, 'de-CH').items)
     expect(lines.slice(0, 4)).toEqual(['about', '  given_name', '    given_name.help', '  family_name'])
     expect(lines.slice(lines.indexOf('  address'), lines.indexOf('  address') + 3)).toEqual(['  address', '    address.help', '    city'])
-    expect(lines.slice(-3)).toEqual(['contact_page', '  contact_page.help', '  contact_phone'])
+    expect(lines.slice(-4)).toEqual(['contact_page', '  contact_page.help', '  contact_phone', '  contact_since'])
     expect(itemOf(read(intakeJson, 'de-CH'), 'contacts')).toMatchObject({
       type: 'group',
       required: true,
@@ -237,7 +237,7 @@ describe("the corpus's intake, read out", () => {
     expect(said('children_detail').conditions[0]).toEqual({ question: 'children', operator: '>', answer: { kind: 'number', value: '2' } })
     expect(said('guardian').conditions[0]).toEqual({ question: 'born', operator: '>', answer: { kind: 'moment', value: '2008-10-17' } })
     expect(said('early_arrival').conditions[0]).toEqual({ question: 'arrival', operator: '<=', answer: { kind: 'moment', value: '07:30:00' } })
-    expect(said('seen_detail').conditions[0]).toEqual({ question: 'seen', operator: '<', answer: { kind: 'moment', value: '2026-06-01T00:00:00Z' } })
+    expect(said('seen_detail').conditions[0]).toEqual({ question: 'seen', operator: '<', answer: { kind: 'moment', value: '2026-06-01T00:00:00.000Z' } })
     expect(new Set(flat(out.items).flatMap(({ conditions }) => conditions.map(({ operator }) => operator)))).toEqual(new Set(OPERATORS))
   })
 

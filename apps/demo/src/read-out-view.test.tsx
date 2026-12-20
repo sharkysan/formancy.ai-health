@@ -80,7 +80,7 @@ describe("the corpus's intake, drawn", () => {
     expect(conditions('Angaben zu den Kindern')[0]).toBe(`Anzahl Kinder (children) ${en.readOut.numbers['>']} 2`)
     expect(conditions('Gesetzliche Vertretung')[0]).toBe(`Geburtsdatum (born) ${en.readOut.moments['>']} 2008-10-17`)
     expect(conditions('Grund der frühen Ankunft')[0]).toBe(`Ankunftszeit (arrival) ${en.readOut.moments['<=']} 07:30:00`)
-    expect(conditions('Bemerkung zum Datum')[0]).toBe(`Gesehen am (seen) ${en.readOut.moments['<']} 2026-06-01T00:00:00Z`)
+    expect(conditions('Bemerkung zum Datum')[0]).toBe(`Gesehen am (seen) ${en.readOut.moments['<']} 2026-06-01T00:00:00.000Z`)
   })
 
   // What no corpus Questionnaire says, in the package's bytes changed in

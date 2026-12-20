@@ -156,6 +156,22 @@ describe('an answer the Questionnaire could not hold', () => {
     expect(refusedAs(topics, ['a', 'z', 'a', 3])).toEqual(['option answers.topics[1]', 'option answers.topics[2]', 'answer-type answers.topics[3]'])
   })
 
+  // An answer is at its field's width (formancy.ai 0238), and is written
+  // as it is, a fraction digit for digit, its trailing zero included; one
+  // of another width is no answer formancy's engine accepts, and a day
+  // the calendar lacks is refused at any width (0027).
+  test('writes a time to the second and an instant to its fraction as given, and refuses another width', () => {
+    const arrival: FieldDef = { key: 'arrival', type: 'time', precision: 0 }
+    const seen: FieldDef = { key: 'seen', type: 'datetime', precision: 9 }
+    const of = (field: FieldDef, value: unknown) => answered(form([field], { specVersion: '7' }), { [field.key]: value }).item?.[0]?.answer ?? []
+    expect(writeJson({ answer: of(arrival, '10:15:30') })).toBe('{"answer":[{"valueTime":"10:15:30"}]}')
+    expect(writeJson({ answer: of(seen, '2026-01-01T10:00:00.123456780Z') })).toBe('{"answer":[{"valueDateTime":"2026-01-01T10:00:00.123456780Z"}]}')
+    const refusedAt = (field: FieldDef, value: unknown) => refusedAnswers(form([field], { specVersion: '7' }), { [field.key]: value })
+    expect(refusedAt(arrival, '10:15')).toEqual(['grammar answers.arrival'])
+    expect(refusedAt(seen, '2026-01-01T10:00:00Z')).toEqual(['grammar answers.seen'])
+    expect(refusedAt(seen, '2026-02-30T10:00:00.000000000Z')).toEqual(['calendar answers.seen'])
+  })
+
   // formancy's engine refuses a list of ticks holding an option chosen
   // alone with anything else, another chosen alone included (formancy.ai
   // 0199), and the Questionnaire's optionExclusive says the same (0026):

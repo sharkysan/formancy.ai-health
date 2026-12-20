@@ -10,6 +10,33 @@ later.
 
 ## Unreleased
 
+**A time's or an instant's precision is exported, as the width its
+values are written at**
+([0027](docs/decisions/0027-a-times-or-an-instants-precision-is-the-width-its-values-are-written-at-and-a-time-with-a-fraction-is-refused.md)).
+From spec version 6 a time or a date and time may declare `precision`,
+how many digits follow its seconds, every value of it at that one width;
+a form holding one was refused whole by name. What changes for an
+integrator:
+
+- **Values are written at the field's width.** A time to the second is
+  `HH:MM:SS`, an instant's fraction is written digit for digit, a
+  trailing zero kept, in its bounds, its default, a rule's literal and
+  every answer, each held to formancy's own pattern for the width.
+- **Another width is refused** as `grammar`, at the default, the rule or
+  the answer: formancy's validator lets a default and a literal of
+  another width through, and its engine refuses them.
+- **A time to a fraction of a second is refused**, at its `precision`:
+  R4's grammar admits one, and the HL7 validator refuses every time with
+  a fraction (measured on 7.0.2). A date and time with one is exported.
+- **The Questionnaire says nothing of the width**, as it says nothing of
+  a field without a precision: R4's `regex` extension, deprecated, is
+  read by the validator on a text answer alone.
+
+The corpus's intake holds a time to the second and a date and time to
+the millisecond, each with its bounds, default, rule and answer, and a
+date and time to the second the urgent response answers, all of which
+the HL7 validator accepts.
+
 **An option chosen alone is exported, and an answer holding it beside
 another is refused**
 ([0026](docs/decisions/0026-an-option-chosen-alone-is-r4s-optionexclusive-and-an-answer-holding-it-beside-another-is-refused.md)).
@@ -110,13 +137,12 @@ says, so a form of one holding only what version 4 has is the same
 Questionnaire, byte for byte. What they add is decided property by
 property, in one table typed against formancy's own types:
 
-- **Refused by name**, until a decision maps each: a time's
-  `precision` and the answers a source of options is told
-  (`optionsReads`) -- each says what a person reads or answers, and no
-  decision here has mapped it yet. A field's help text (`description`),
-  example answer (`placeholder`) and `default`, and an option chosen
-  alone (`exclusive`), were refused here too, until 0023, 0024, 0025 and
-  0026, above, mapped them.
+- **Refused by name**, until a decision maps it: the answers a source
+  of options is told (`optionsReads`), which says what a person may
+  answer, and which no decision here has mapped yet. A field's help text
+  (`description`), example answer (`placeholder`), `default` and
+  `precision`, and an option chosen alone (`exclusive`), were refused
+  here too, until 0023 to 0027, above, mapped them.
 - **Not carried**, as presentation in formancy's own words: an
   `autocomplete` purpose, a `shuffle` and an option's `keepPlace`, a
   number's `grouping` and `decimals`, as a widget is not.

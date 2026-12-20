@@ -24,11 +24,16 @@
  * - **A time** is `HH:MM`, with no seconds and no zone, and R4's time is
  *   `hh:mm:ss`. A formancy time names a minute, so `09:30` is `09:30:00`
  *   exactly: the seconds are written, and nothing is rounded.
+ * - **A precision**, from spec version 6, is the width of every value of
+ *   its field (formancy.ai 0238): a time of 0 is `HH:MM:SS`, and a date
+ *   and time of n has n digits after its seconds. Each is written as it
+ *   is, at that width and no other, a fraction's trailing zero kept
+ *   (0027).
  *
  * Each is checked by health-core's primitive, so a value that is not one
  * is refused at the path it was given.
  */
-import { TEMPORAL_SHAPES } from '@formancy/spec'
+import { TEMPORAL_SHAPES, temporalShapeRegExp } from '@formancy/spec'
 import {
   Refusal,
   date,
@@ -86,8 +91,6 @@ export function decimalLiteralOf(text: string, path: string): FhirDecimal {
 }
 
 const DATE = new RegExp(TEMPORAL_SHAPES.date)
-const TIME = new RegExp(TEMPORAL_SHAPES.time)
-const DATETIME = new RegExp(TEMPORAL_SHAPES.datetime)
 
 /**
  * A formancy date as a FHIR date. Held to formancy's shape first: a string
@@ -100,14 +103,19 @@ export function dateOf(value: string, path: string): FhirDate {
   return date(value, path)
 }
 
-/** A formancy time, `HH:MM`, as the FHIR time of that minute, `HH:MM:00`. */
-export function timeOf(value: string, path: string): FhirTime {
-  if (!TIME.test(value)) throw new Refusal('grammar', path, { type: 'time' })
-  return time(`${value}:00`, path)
+/**
+ * A formancy time as a FHIR time: `HH:MM` as the time of that minute,
+ * `HH:MM:00`, or, at the field's `precision` of 0, `HH:MM:SS` as it is.
+ * Held to the field's width by formancy's own `temporalShapeRegExp`; a
+ * time with a fraction never reaches here, its field refused (items.ts).
+ */
+export function timeOf(value: string, path: string, precision?: number): FhirTime {
+  if (!temporalShapeRegExp('time', precision).test(value)) throw new Refusal('grammar', path, { type: 'time' })
+  return time(precision === undefined ? `${value}:00` : value, path)
 }
 
-/** A formancy date and time, in UTC, as a FHIR dateTime. */
-export function dateTimeOf(value: string, path: string): FhirDateTime {
-  if (!DATETIME.test(value)) throw new Refusal('grammar', path, { type: 'dateTime' })
+/** A formancy date and time, in UTC, at the field's width, as a FHIR dateTime: a fraction digit for digit. */
+export function dateTimeOf(value: string, path: string, precision?: number): FhirDateTime {
+  if (!temporalShapeRegExp('datetime', precision).test(value)) throw new Refusal('grammar', path, { type: 'dateTime' })
   return dateTime(value, path)
 }
