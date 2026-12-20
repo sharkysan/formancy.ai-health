@@ -78,8 +78,8 @@ the HL7 validator counts against each row's answers, so that no response
 would validate: one, on a required repeater, is what `required` says
 already, and one above is refused. `pattern`, `format`, `mask` and an
 `optionsSource` are refused, and so, from spec version 5 on, are a
-field's `default` and `precision`, an `optionsReads` and an option's
-`exclusive`, each by name, until a decision maps it
+time's `precision`, an `optionsReads` and an option's `exclusive`, each
+by name, until a decision maps it
 ([0022](../../docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)).
 A field's help text, its `description` from version 5 on, is a help
 item: a `display` item claiming R4's item control `help`, linkId the
@@ -92,6 +92,12 @@ A text's, a long text's or a number's example answer, its `placeholder`
 from version 5 on, is R4's `entryFormat` extension, translated on its
 value, and never an `initial`: a box left empty under one is unanswered
 ([0024](../../docs/decisions/0024-a-fields-example-answer-is-r4s-entryformat-translated-and-never-an-answer.md)).
+A field's default, from version 5 on, is what its item starts with,
+written as the answer it is: `initial` of the item's type, or a
+choice's options `initialSelected`. It is refused where the same answer
+would be -- no option, past a bound, a day the calendar lacks -- and on
+a computed field; a submission is never filled from it
+([0025](../../docs/decisions/0025-a-fields-default-is-what-its-item-starts-with-written-as-the-answer-it-is.md)).
 A whole-number bound past R4's 32 bits is refused, never wrapped.
 
 Rules: a `visible` rule is `enableWhen` where its CEL is a comparison of a

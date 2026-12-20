@@ -10,6 +10,32 @@ later.
 
 ## Unreleased
 
+**A field's default is exported, as what its item starts with**
+([0025](docs/decisions/0025-a-fields-default-is-what-its-item-starts-with-written-as-the-answer-it-is.md)).
+formancy's admin offers a default -- "the answer this field starts with
+in a new form" -- on most fields from spec version 5, and a form holding
+one was refused whole by name. It is now the item's `initial`, written by
+the answers' export as the answer it is, of the item's type; on a choice,
+whose item R4 allows no `initial` beside its options, each option the
+default names is `initialSelected`. What changes for an integrator:
+
+- **A default is refused where the same answer would be**: no option,
+  past a bound, a day the calendar lacks. `@formancy/spec`'s validator
+  passes such a default, and formancy's engine refuses the form; here it
+  is refused at the default. One on a computed field is refused too.
+- **A submission is never filled from a default.** A field it leaves
+  unanswered has no answer in the response.
+- **Where else formancy starts a field with it is not said.** formancy
+  starts a new repeater row, and a field shown again after its hiding
+  cleared it, with the default; R4's `initial` is for the first
+  rendering, and the rest is the renderer's.
+
+The corpus's intake holds a default of every value type an item starts
+with -- a hidden text, a decimal, a whole number in a repeater, a tick
+box, a date, a time, a date and time, a radio's option -- which the HL7
+validator accepts, and the corpus's guard derives every one the package
+writes. The demo's read-out knows `initial` and `initialSelected`.
+
 **A field's example answer is exported, as R4's `entryFormat`**
 ([0024](docs/decisions/0024-a-fields-example-answer-is-r4s-entryformat-translated-and-never-an-answer.md)).
 formancy's admin offers an example in the empty box, a field's
@@ -61,13 +87,13 @@ says, so a form of one holding only what version 4 has is the same
 Questionnaire, byte for byte. What they add is decided property by
 property, in one table typed against formancy's own types:
 
-- **Refused by name**, until a decision maps each: a field's `default`
-  and a time's `precision`, the answers a source of options is told
-  (`optionsReads`), and an option chosen alone (`exclusive`) -- each
-  says what a person reads or answers, and SDC has an element for most of
-  them, which no decision here has mapped yet. A field's help text
-  (`description`) and example answer (`placeholder`) were refused here
-  too, until 0023 and 0024, above, mapped them.
+- **Refused by name**, until a decision maps each: a time's
+  `precision`, the answers a source of options is told (`optionsReads`),
+  and an option chosen alone (`exclusive`) -- each says what a person
+  reads or answers, and SDC has an element for most of them, which no
+  decision here has mapped yet. A field's help text (`description`),
+  example answer (`placeholder`) and `default` were refused here too,
+  until 0023, 0024 and 0025, above, mapped them.
 - **Not carried**, as presentation in formancy's own words: an
   `autocomplete` purpose, a `shuffle` and an option's `keepPlace`, a
   number's `grouping` and `decimals`, as a widget is not.

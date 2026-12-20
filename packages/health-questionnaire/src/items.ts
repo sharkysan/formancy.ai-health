@@ -33,8 +33,14 @@
  * - `placeholder`, from spec version 5 on, is R4's `entryFormat` extension,
  *   its translations on its value: an example in the empty box, and never
  *   an answer the item starts with (0024).
- * - From spec version 5 on, `default`, `precision` and `optionsReads`
- *   are refused, each by name, until a decision maps it (0022).
+ * - `default`, from spec version 5 on, is what the item starts with,
+ *   written as the answers' export writes that answer (answers.ts):
+ *   `initial` of the item's type, or a choice's options selected, R4's
+ *   que-11 allowing no `initial` beside `answerOption`. Refused where
+ *   the answer would be, and on a computed field, whose value is the
+ *   engine's (0025).
+ * - From spec version 5 on, `precision` and `optionsReads` are
+ *   refused, each by name, until a decision maps it (0022).
  *
  * Not carried, because they say how a form looks and not what it collects
  * or what an answer means: `widget`, a datagrid's `columns`, a repeater's
@@ -49,6 +55,7 @@
  * 'http://hl7.org/fhir/questionnaire-item-control' version '4.0.1'`).
  */
 import type { FieldDef } from '@formancy/spec'
+import { answersOf } from './answers.js'
 import { code, member, uri, type FhirInteger, type Refusals } from '@formancy/health-core'
 import { itemTypeOf, repeats, type ItemType } from './item-types.js'
 import { answerOptionsOf } from './options.js'
@@ -161,6 +168,25 @@ function helpOf(field: FieldDef, type: ItemType, path: string, scope: ItemScope)
   }
 }
 
+/**
+ * What `item`, the item `field` became, starts with: its default as an
+ * answer to it -- `initial`, or its options with the chosen ones selected
+ * -- or nothing, with what is wrong in the scope's refusals (0025).
+ */
+function startOf(field: FieldDef, item: QuestionnaireItem, path: string, scope: ItemScope): Pick<QuestionnaireItem, 'initial' | 'answerOption'> {
+  if (field.default === undefined) return {}
+  const at = member(path, 'default')
+  if (scope.effects.readOnly.has(field)) {
+    scope.refusals.add('unmapped', at)
+    return {}
+  }
+  const answers = answersOf(field, item, field.default, at, scope.refusals)
+  if (answers === undefined || answers.length === 0) return {}
+  if (item.answerOption === undefined) return { initial: answers }
+  const chosen = new Set(answers.map((answer) => answer.valueCoding?.code))
+  return { answerOption: item.answerOption.map((option) => (chosen.has(option.valueCoding.code) ? { ...option, initialSelected: true } : option)) }
+}
+
 /** The item of the field at `place`, or undefined with what it cannot say in the scope's refusals. */
 function itemOf(place: Place, scope: ItemScope): QuestionnaireItem | undefined {
   const { refusals, effects } = scope
@@ -181,6 +207,17 @@ function itemOf(place: Place, scope: ItemScope): QuestionnaireItem | undefined {
     else children.push(...itemsOf(place.children, scope))
   }
   if (refusals.count > before) return undefined
+  // A default is checked as an answer to the item, so against the item
+  // as it is written, once nothing else of it is refused.
+  const asked: QuestionnaireItem = {
+    linkId: field.key,
+    type: code(type, member(path, 'type')),
+    ...(repeats(field) ? { repeats: true } : {}),
+    ...(constraints.answerOption === undefined ? {} : { answerOption: constraints.answerOption }),
+  }
+  const start = startOf(field, asked, path, scope)
+  if (refusals.count > before) return undefined
+  const answerOption = start.answerOption ?? constraints.answerOption
   const enabling = effects.enabling.get(field)
   return {
     ...(constraints.extension.length === 0 ? {} : { extension: constraints.extension }),
@@ -194,7 +231,8 @@ function itemOf(place: Place, scope: ItemScope): QuestionnaireItem | undefined {
     ...(repeats(field) ? { repeats: true } : {}),
     ...(effects.readOnly.has(field) ? { readOnly: true } : {}),
     ...(constraints.maxLength === undefined ? {} : { maxLength: constraints.maxLength }),
-    ...(constraints.answerOption === undefined ? {} : { answerOption: constraints.answerOption }),
+    ...(answerOption === undefined ? {} : { answerOption }),
+    ...(start.initial === undefined ? {} : { initial: start.initial }),
     ...(children.length === 0 ? {} : { item: children }),
   }
 }

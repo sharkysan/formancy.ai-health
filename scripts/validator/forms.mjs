@@ -23,10 +23,10 @@ const words = {
   'history.label': ['Vorgeschichte', 'Antécédents', 'Anamnesi'],
   'history.placeholder': ['z. B. keine Operationen', 'p. ex. aucune opération', 'p. es. nessun intervento'],
   'weight.label': ['Gewicht in Kilogramm', 'Poids en kilogrammes', 'Peso in chilogrammi'],
-  'weight.placeholder': ['z. B. 70.5', 'p. ex. 70.5', 'p. es. 70.5'],
   'weight_note.label': ['Bemerkung zum Gewicht', 'Remarque sur le poids', 'Nota sul peso'],
   'weight_note.placeholder': ['z. B. am Morgen gewogen', 'p. ex. pesé le matin', 'p. es. pesato al mattino'],
   'children.label': ['Anzahl Kinder', "Nombre d'enfants", 'Numero di figli'],
+  'children.placeholder': ['z. B. 2', 'p. ex. 2', 'p. es. 2'],
   'consent.label': ['Einverstanden', "D'accord", "D'accordo"],
   'consent_detail.label': ['Einzelheiten', 'Détails', 'Dettagli'],
   'canton.label': ['Kanton', 'Canton', 'Cantone'],
@@ -84,8 +84,12 @@ const option = (value, id) => ({ value, label: t(id) })
  * validator judges what the package writes of a form that has them
  * (0022); a help text on a question, a group, a repeater and a page,
  * each a help item the validator judges in its place (0023), none on the
- * first page itself, whose items the broken entries name by index; and
- * an example on a text, a long text and a number (0024).
+ * first page itself, whose items the broken entries name by index; an
+ * example on a text, a long text and a number (0024); and a default of
+ * every type an item starts with -- a hidden text, a decimal, a whole
+ * number in a repeater, a tick box, a date, a time, a date and time and a
+ * radio's option -- none on an option or an item the broken entries name
+ * (0025).
  */
 export const intake = {
   specVersion: '7',
@@ -111,10 +115,10 @@ export const intake = {
           { key: 'family_name', type: 'text', label: t('family_name.label'), maxLength: 80, autocomplete: 'family-name' },
           { key: 'full_name', type: 'text', label: t('full_name.label') },
           { key: 'history', type: 'textarea', label: t('history.label'), placeholder: t('history.placeholder'), maxLength: 2000 },
-          { key: 'weight', type: 'number', label: t('weight.label'), placeholder: t('weight.placeholder'), min: 0.5, max: 300, grouping: true, decimals: 2 },
+          { key: 'weight', type: 'number', label: t('weight.label'), min: 0.5, max: 300, default: 70.5, grouping: true, decimals: 2 },
           { key: 'weight_note', type: 'text', label: t('weight_note.label'), placeholder: t('weight_note.placeholder') },
-          { key: 'children', type: 'number', label: t('children.label'), step: 1, min: 0, max: 20, widget: 'slider' },
-          { key: 'consent', type: 'checkbox', label: t('consent.label') },
+          { key: 'children', type: 'number', label: t('children.label'), placeholder: t('children.placeholder'), step: 1, min: 0, max: 20, widget: 'slider' },
+          { key: 'consent', type: 'checkbox', label: t('consent.label'), default: false },
           {
             key: 'canton',
             type: 'select',
@@ -128,6 +132,7 @@ export const intake = {
             type: 'radio',
             label: t('urgency.label'),
             required: true,
+            default: 'routine',
             options: [option('routine', 'urgency.routine'), option('urgent', 'urgency.urgent')],
           },
           {
@@ -141,10 +146,10 @@ export const intake = {
             options: [option('a', 'topics.a'), option('b', 'topics.b'), { ...option('c', 'topics.c'), keepPlace: true }],
           },
           { key: 'urgent_reason', type: 'textarea', label: t('urgent_reason.label') },
-          { key: 'born', type: 'date', label: t('born.label'), earliest: '1900-01-01', latest: '2026-10-17' },
-          { key: 'arrival', type: 'time', label: t('arrival.label'), earliest: '07:00', latest: '18:30' },
-          { key: 'seen', type: 'datetime', label: t('seen.label'), earliest: '2026-01-01T00:00:00Z' },
-          { key: 'campaign', type: 'hidden' },
+          { key: 'born', type: 'date', label: t('born.label'), earliest: '1900-01-01', latest: '2026-10-17', default: '2000-01-01' },
+          { key: 'arrival', type: 'time', label: t('arrival.label'), earliest: '07:00', latest: '18:30', default: '08:00' },
+          { key: 'seen', type: 'datetime', label: t('seen.label'), earliest: '2026-01-01T00:00:00Z', default: '2026-01-01T08:00:00Z' },
+          { key: 'campaign', type: 'hidden', default: 'spring' },
           { key: 'notice', type: 'static', label: t('notice.label') },
           {
             key: 'address',
@@ -163,7 +168,7 @@ export const intake = {
             maxItems: 5,
             fields: [
               { key: 'contact_name', type: 'text', label: t('contact_name.label'), required: true },
-              { key: 'contact_calls', type: 'number', label: t('contact_calls.label'), step: 1, min: 0, max: 50 },
+              { key: 'contact_calls', type: 'number', label: t('contact_calls.label'), step: 1, min: 0, max: 50, default: 1 },
             ],
           },
           // After every question they read, so that the indices the broken
