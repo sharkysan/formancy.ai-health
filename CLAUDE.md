@@ -228,8 +228,9 @@ states a fact about the repository, something fails when it stops being true,
 and the document says what. Three shapes, in order of preference:
 
 1. **Derive it.** `codecov.yml` is generated from the workspace by
-   `scripts/codecov-config.mjs`; the README's licence sentence is generated
-   from `LICENSE.md` by `scripts/licence-status.mjs`; its compatibility
+   `scripts/codecov-config.mjs`; the README's licence sentence, and the box
+   at its top that says where a production licence is asked for, are
+   generated from `LICENSE.md` by `scripts/licence-status.mjs`; its compatibility
    table, the tuple the packages are built and judged against, from the
    registers, health-core's `FHIR_VERSION` and the toolchain by
    `scripts/compatibility.mjs`.
