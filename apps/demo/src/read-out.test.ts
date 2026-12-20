@@ -176,17 +176,20 @@ describe('the read-out reads the resource, and nothing else', () => {
 describe("the corpus's intake, read out", () => {
   // Groups, pages and repeaters are items holding items: flattened, a
   // reader could not tell which questions a repeating group asks again.
+  // A help text is a display item in the item it explains, a question's
+  // or a group's (health-questionnaire, 0023), and is read where it
+  // stands: beside its question's siblings, it would read as a text of
+  // the form's own.
   test('nests its items as the resource nests them', () => {
     const lines = outline(read(intakeJson, 'de-CH').items)
-    expect(lines.slice(0, 3)).toEqual(['about', '  given_name', '  family_name'])
-    expect(lines).toContain('  address')
-    expect(lines).toContain('    city')
-    expect(lines.slice(-2)).toEqual(['contact_page', '  contact_phone'])
+    expect(lines.slice(0, 4)).toEqual(['about', '  given_name', '    given_name.help', '  family_name'])
+    expect(lines.slice(lines.indexOf('  address'), lines.indexOf('  address') + 3)).toEqual(['  address', '    address.help', '    city'])
+    expect(lines.slice(-3)).toEqual(['contact_page', '  contact_page.help', '  contact_phone'])
     expect(itemOf(read(intakeJson, 'de-CH'), 'contacts')).toMatchObject({
       type: 'group',
       required: true,
       repeats: true,
-      items: [{ linkId: 'contact_name' }, { linkId: 'contact_calls' }],
+      items: [{ linkId: 'contacts.help', type: 'display' }, { linkId: 'contact_name' }, { linkId: 'contact_calls' }],
     })
   })
 

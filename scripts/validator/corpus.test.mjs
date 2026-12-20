@@ -83,6 +83,17 @@ function itemTypes(items = [], into = new Set()) {
   return into
 }
 
+/** Every item control a Questionnaire's items claim, nested ones included. */
+function itemControls(items = [], into = new Set()) {
+  for (const item of items) {
+    for (const extension of item.extension ?? [])
+      if (extension.url === 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl')
+        for (const coding of extension.valueCodeableConcept.coding) into.add(coding.code)
+    itemControls(item.item, into)
+  }
+  return into
+}
+
 /** Every field type a form holds, nested ones included. */
 function fieldTypes(fields, into = new Set()) {
   for (const field of fields) {
@@ -151,6 +162,25 @@ describe('the corpus of the validator gate', () => {
       [exported(intake, intakeContext), exported(minimal, minimalContext)].flatMap((result) => (result.ok ? [...itemTypes(result.questionnaire.item)] : [])),
     )
     expect([...mappedItemTypes].filter((type) => !written.has(type))).toEqual([])
+  })
+
+  // An item control is written for what a field says beside its type: a
+  // help text is a help item (0023). Each field type is offered with one,
+  // in a form of the version that has it, and every control the package
+  // writes must stand in a Questionnaire the gate judges, or the validator
+  // has never judged it.
+  test('holds every item control the package writes, in the Questionnaires the gate judges', () => {
+    const derived = new Set(
+      FIELD_TYPES.flatMap((type) => {
+        const result = exported({ ...oneField(type, { description: 'Probe help' }), specVersion: '7' })
+        return result.ok ? [...itemControls(result.questionnaire.item)] : []
+      }),
+    )
+    expect([...derived]).toContain('help')
+    const written = new Set(
+      [exported(intake, intakeContext), exported(minimal, minimalContext)].flatMap((result) => (result.ok ? [...itemControls(result.questionnaire.item)] : [])),
+    )
+    expect([...derived].filter((control) => !written.has(control))).toEqual([])
   })
 
   // A rule kind is mapped when a form whose one rule is of that kind, on a

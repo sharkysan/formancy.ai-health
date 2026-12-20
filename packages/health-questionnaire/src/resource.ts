@@ -17,6 +17,7 @@ export type Extension = {
   readonly extension?: readonly Extension[]
   readonly valueBoolean?: boolean
   readonly valueCode?: FhirCode
+  readonly valueCodeableConcept?: CodeableConcept
   readonly valueCoding?: Coding
   readonly valueDate?: FhirDate
   readonly valueDateTime?: FhirDateTime
@@ -36,6 +37,11 @@ export type Coding = {
   readonly code: FhirCode
   readonly display?: string
   readonly _display?: PrimitiveElement
+}
+
+/** A concept by its codings: here, only an item control's one. */
+export type CodeableConcept = {
+  readonly coding: readonly Coding[]
 }
 
 /** One condition of `enableWhen`, with the answer of the type its question has. */
@@ -95,6 +101,7 @@ export const SDC_QUESTIONNAIRE = 'http://hl7.org/fhir/uv/sdc/StructureDefinition
 /** The R4 core extensions the mapping writes, by their canonical. Never fetched. */
 export const EXTENSION = {
   hidden: 'http://hl7.org/fhir/StructureDefinition/questionnaire-hidden',
+  itemControl: 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl',
   maxOccurs: 'http://hl7.org/fhir/StructureDefinition/questionnaire-maxOccurs',
   maxValue: 'http://hl7.org/fhir/StructureDefinition/maxValue',
   minLength: 'http://hl7.org/fhir/StructureDefinition/minLength',
@@ -103,6 +110,13 @@ export const EXTENSION = {
   translation: 'http://hl7.org/fhir/StructureDefinition/translation',
   versionAlgorithm: 'http://hl7.org/fhir/StructureDefinition/artifact-versionAlgorithm',
 } as const
+
+/**
+ * R4's code system of item controls, whose codes say how an item is
+ * drawn. The mapping writes one, `help`, and no other: SDC's `page` is
+ * not in R4's, and the validator refuses it (items.ts).
+ */
+export const ITEM_CONTROL = 'http://hl7.org/fhir/questionnaire-item-control'
 
 /** The code system of `versionAlgorithm`'s codes. */
 export const VERSION_ALGORITHM = 'http://hl7.org/fhir/version-algorithm'

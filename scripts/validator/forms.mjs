@@ -17,6 +17,7 @@
 const words = {
   'about.label': ['Angaben', 'Informations', 'Informazioni'],
   'given_name.label': ['Vorname', 'Prénom', 'Nome'],
+  'given_name.description': ['Wie im Pass', 'Comme dans le passeport', 'Come nel passaporto'],
   'family_name.label': ['Nachname', 'Nom', 'Cognome'],
   'full_name.label': ['Vollständiger Name', 'Nom complet', 'Nome completo'],
   'history.label': ['Vorgeschichte', 'Antécédents', 'Anamnesi'],
@@ -43,11 +44,14 @@ const words = {
   'seen.label': ['Gesehen am', 'Vu le', 'Visto il'],
   'notice.label': ['Bitte vollständig ausfüllen.', 'Veuillez remplir entièrement.', 'Si prega di compilare completamente.'],
   'address.label': ['Adresse', 'Adresse', 'Indirizzo'],
+  'address.description': ['Wo Sie wohnen', 'Où vous habitez', 'Dove abita'],
   'city.label': ['Ort', 'Localité', 'Località'],
   'contacts.label': ['Kontaktpersonen', 'Personnes de contact', 'Persone di contatto'],
+  'contacts.description': ['Wen wir anrufen dürfen', 'Qui nous pouvons appeler', 'Chi possiamo chiamare'],
   'contact_name.label': ['Name', 'Nom', 'Nome'],
   'contact_calls.label': ['Anrufe pro Woche', 'Appels par semaine', 'Chiamate a settimana'],
   'contact_page.label': ['Kontakt', 'Contact', 'Contatto'],
+  'contact_page.description': ['Wie wir Sie erreichen', 'Comment vous joindre', 'Come raggiungerla'],
   'contact_phone.label': ['Telefon', 'Téléphone', 'Telefono'],
   'history_detail.label': ['Einzelheiten zur Vorgeschichte', 'Détails des antécédents', "Dettagli dell'anamnesi"],
   'children_detail.label': ['Angaben zu den Kindern', 'Précisions sur les enfants', 'Dettagli sui figli'],
@@ -75,7 +79,9 @@ const option = (value, id) => ({ value, label: t(id) })
  * add that the Questionnaire does not carry -- an autocomplete purpose,
  * a shuffle and a kept place, a number's grouping and decimals -- so the
  * validator judges what the package writes of a form that has them
- * (0022).
+ * (0022); and a help text on a question, a group, a repeater and a page,
+ * each a help item the validator judges in its place (0023). None is on
+ * the first page itself, whose items the broken entries name by index.
  */
 export const intake = {
   specVersion: '7',
@@ -88,7 +94,16 @@ export const intake = {
         type: 'page',
         label: t('about.label'),
         fields: [
-          { key: 'given_name', type: 'text', label: t('given_name.label'), required: true, minLength: 1, maxLength: 80, autocomplete: 'given-name' },
+          {
+            key: 'given_name',
+            type: 'text',
+            label: t('given_name.label'),
+            description: t('given_name.description'),
+            required: true,
+            minLength: 1,
+            maxLength: 80,
+            autocomplete: 'given-name',
+          },
           { key: 'family_name', type: 'text', label: t('family_name.label'), maxLength: 80, autocomplete: 'family-name' },
           { key: 'full_name', type: 'text', label: t('full_name.label') },
           { key: 'history', type: 'textarea', label: t('history.label'), maxLength: 2000 },
@@ -127,11 +142,18 @@ export const intake = {
           { key: 'seen', type: 'datetime', label: t('seen.label'), earliest: '2026-01-01T00:00:00Z' },
           { key: 'campaign', type: 'hidden' },
           { key: 'notice', type: 'static', label: t('notice.label') },
-          { key: 'address', type: 'group', label: t('address.label'), fields: [{ key: 'city', type: 'text', label: t('city.label') }] },
+          {
+            key: 'address',
+            type: 'group',
+            label: t('address.label'),
+            description: t('address.description'),
+            fields: [{ key: 'city', type: 'text', label: t('city.label') }],
+          },
           {
             key: 'contacts',
             type: 'repeater',
             label: t('contacts.label'),
+            description: t('contacts.description'),
             required: true,
             minItems: 1,
             maxItems: 5,
@@ -150,7 +172,13 @@ export const intake = {
           { key: 'seen_detail', type: 'text', label: t('seen_detail.label') },
         ],
       },
-      { key: 'contact_page', type: 'page', label: t('contact_page.label'), fields: [{ key: 'contact_phone', type: 'text', label: t('contact_phone.label') }] },
+      {
+        key: 'contact_page',
+        type: 'page',
+        label: t('contact_page.label'),
+        description: t('contact_page.description'),
+        fields: [{ key: 'contact_phone', type: 'text', label: t('contact_phone.label') }],
+      },
     ],
   },
   logic: {

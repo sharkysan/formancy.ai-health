@@ -21,7 +21,7 @@ import { code, member, Refusals, uri, type Refusal } from '@formancy/health-core
 import type { FormSchema } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
 import { checkContext, type CheckedContext, type QuestionnaireContext } from './context.js'
-import { itemsOf } from './items.js'
+import { helpLinkId, itemsOf } from './items.js'
 import { placesOf, type Place } from './places.js'
 import { EXTENSION, SDC_QUESTIONNAIRE, VERSION_ALGORITHM, type Extension, type Questionnaire, type QuestionnaireItem } from './resource.js'
 import { FORM, fromPointer } from './refusals.js'
@@ -92,14 +92,23 @@ export interface Mapped {
 /**
  * The places beside the items made of them. itemsOf makes one item per
  * place, in order, when nothing is refused, and a container's of its
- * fields: anything else is a bug here, and thrown as one.
+ * fields, beside a help item that is no field's and is passed over
+ * (0023): anything else is a bug here, and thrown as one.
  */
 export function pairsOf(places: readonly Place[], items: readonly QuestionnaireItem[]): Pair[] {
   if (places.length !== items.length) throw new Error('the items are not one per field')
   return places.map((place, index) => {
     const item = items[index] as QuestionnaireItem
     if (item.linkId !== place.field.key) throw new Error('an item is not its field')
-    return { place, item, children: pairsOf(place.children, item.item ?? []) }
+    const help = helpLinkId(place.field.key)
+    return {
+      place,
+      item,
+      children: pairsOf(
+        place.children,
+        (item.item ?? []).filter((child) => child.linkId !== help),
+      ),
+    }
   })
 }
 
