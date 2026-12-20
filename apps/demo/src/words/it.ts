@@ -1,5 +1,5 @@
 /**
- * The page in Italian, addressed as "voi". formancy 0.6.0 ships no
+ * The page in Italian, addressed as "voi". formancy 0.15.0 ships no
  * Italian, so the words its renderer draws for the demo's form are given
  * here too (`formancy`), and an Italian page draws none of them in English.
  */
@@ -15,8 +15,20 @@ export const it = {
     'Questa demo funziona con dati fittizi: i dati reali dei pazienti non vanno inseriti qui. Ciò che inserite viene trasformato qui, nel vostro browser, in risorse FHIR: questa pagina non lo invia da nessuna parte e non ne conserva nulla. Se ricaricate o chiudete la pagina, le vostre risposte vanno perse.',
   // 'form.submit' labels the submit control in every language; in Italian
   // 'form.required' too, the hint a required group says, so that a group
-  // the form gains is not announced in English.
-  formancy: { 'form.submit': 'Alle risorse', 'form.required': 'obbligatorio' },
+  // the form gains is not announced in English; the count of characters
+  // under a field with a maximum length; and the errors a visitor's typing
+  // reaches in the demo's form: an answer missing, too long, or a day
+  // before the earliest.
+  formancy: {
+    'form.submit': 'Alle risorse',
+    'form.required': 'obbligatorio',
+    'count.limit': { one: 'Potete inserire fino a {count} carattere.', other: 'Potete inserire fino a {count} caratteri.' },
+    'count.left': { one: 'Vi resta {count} carattere.', other: 'Vi restano {count} caratteri.' },
+    'count.over': { one: 'Avete {count} carattere di troppo.', other: 'Avete {count} caratteri di troppo.' },
+    'error.required': 'Questa domanda richiede una risposta.',
+    'error.maxLength': { one: 'Inserite al massimo {count} carattere.', other: 'Inserite al massimo {count} caratteri.' },
+    'error.earliest': 'Al più presto: {earliest}.',
+  },
   form: {
     heading: 'Il modulo',
     intro: (formancy) =>
@@ -109,7 +121,7 @@ export const it = {
     cases: {
       version: {
         heading: 'Un modulo in una versione della spec che nulla qui legge',
-        what: 'Il modulo dice di essere scritto nella versione 5 della spec di formancy.',
+        what: 'Il modulo dice di essere scritto nella versione 8 della spec di formancy.',
       },
       unmapped: {
         heading: 'Una regola che la corrispondenza non sa dire',

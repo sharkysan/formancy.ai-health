@@ -52,11 +52,13 @@ export function ruleEffects(form: FormSchema, places: Places, url: string, refus
     const path = item(member(member(FORM, 'logic'), 'rules'), index)
     if (rule.kind === 'computed') {
       const target = places.byDataPath.get(rule.target)
-      // formancy computes a field while a visible rule hides it, and the
-      // value stays in its submission (measured, 0007), where R4 gives a
-      // disabled item no answer: every such response would be refused,
-      // as clearOnHide off would be. On a page a skip rule walks past it
-      // is left out with every other value there.
+      // formancy 0.6.0 computed a field while a visible rule hid it, and
+      // the value stayed in its submission (measured, 0007), where R4
+      // gives a disabled item no answer: every such response would be
+      // refused, as clearOnHide off would be. 0.15.0 computes none into a
+      // hidden field (0020); the refusal stands until a decision maps it.
+      // On a page a skip rule walks past it is left out with every other
+      // value there.
       const holdsNone = target === undefined || target.field.fields !== undefined || target.field.type === 'static'
       if (holdsNone || hiddenByVisible(target)) refusals.add('unmapped', member(path, 'target'))
       else readOnly.add(target.field)

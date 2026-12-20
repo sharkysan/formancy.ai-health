@@ -78,6 +78,7 @@ import { headersFor } from '../../../scripts/demo-headers.mjs'
 import { demoBase, demoUrl, readDemoConfig } from '../../../scripts/demo.mjs'
 import { HL7_NOTICE, LOINC_NOTICE, MARK } from '../../../scripts/notices.mjs'
 import { NOTICES_FILE } from '../../../scripts/third-party-notices.mjs'
+import { decideGradients, selectTextClipped } from './gate-gradient.mjs'
 import { corpusBytes, journey } from './gate-journey.mjs'
 import { app, audit, describeFocus, dist, FONT_FILE, fontProblem, measureWidth, passes, reactProblem, recordReact, roomProblem } from './gate-page.mjs'
 import { consoleErrors, policyChecks, privacyChecks, recordViolations, watch } from './gate-privacy.mjs'
@@ -100,7 +101,11 @@ async function measured(gate, page, state) {
   gate.axe(result.axe)
   check(`${state}: axe's default rules and target size find nothing`, result.violations.length === 0 ? null : result.violations.join('; '))
   check(`${state}: contrast and target size measured, over something`, result.measured.length === 2 ? null : `only ${result.measured.join(', ') || 'nothing'}`)
-  check(`${state}: the contrast of every text in view decided`, result.undecided.length === 0 ? null : `undecided: ${result.undecided.join('; ')}`)
+  // A select behind Blueprint's drawn arrow is decided by 0021's rule, and anything else axe left undecided fails, with its reason.
+  const { rest, left, failing } = await decideGradients(page, result.undecided)
+  const undecided = [...rest.map((node) => `${node.html} (${node.reason})`), ...left]
+  check(`${state}: the contrast of every text in view decided`, undecided.length === 0 ? null : `undecided: ${undecided.slice(0, 4).join('; ')}`)
+  check(`${state}: every select's text behind its drawn arrow at the contrast axe asks`, failing.length === 0 ? null : failing.slice(0, 4).join('; '))
   gate.measure({
     name: `${state}: texts whose contrast axe could not decide because their region had scrolled them out of view`,
     value: result.hidden,
@@ -337,6 +342,9 @@ async function inBrowser(name, { modules, list, url, headers }) {
     console.log(`\n== ${browserName(name)}`)
     browser = await launch(name, options)
     gate.launched(browser, options)
+    // What 0021's rule for a select's drawn arrow rests on, in this browser, on a page of its own: before the first pass,
+    // since the rule decides no select in a browser until its probe has held there.
+    gate.check('a select draws its chosen text inside its content box, as 0021’s rule for its arrow takes it', await selectTextClipped(browser))
     for (const each of list) await pass(gate, { browser, name }, { url, headers }, each, modules)
     const failures = gate.failures()
     if (failures.length > 0) return `${String(failures.length)} check(s) failed in ${browserName(name)}:\n  ${failures.join('\n  ')}`

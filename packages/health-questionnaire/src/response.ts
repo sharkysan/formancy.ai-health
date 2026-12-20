@@ -21,13 +21,15 @@
  * - **Suppressed** is a value on an item the other answers disable, which
  *   R4 gives no answer, read as the validator reads the Questionnaire's
  *   enableWhen (enablement.ts). On a page a skip rule walks past, formancy
- *   keeps what was typed and neither shows nor validates it: left out. On
- *   an item a visible rule hides, formancy's engine clears the value when
- *   the rule hides it, and an initial value, and a renderer offers nobody
- *   a hidden field; what stays is a value a host set while it was hidden,
- *   or the two readings of the rule disagree: refused as `disabled`, for
- *   omitting it would hide which. A computed field, which formancy fills
- *   while it is hidden, the mapping refuses there (rules.ts).
+ *   keeps what was typed and neither shows nor validates it, and 0.15.0's
+ *   `submission()` leaves it out: left out here too. On an item a visible
+ *   rule hides, formancy's engine clears the value when the rule hides it,
+ *   and an initial value, and a renderer offers nobody a hidden field;
+ *   what stays is a value a host set while it was hidden, which 0.6.0
+ *   kept and 0.15.0 removes, or the two readings of the rule disagree:
+ *   refused as `disabled`, for omitting it would hide which. A computed
+ *   field, which formancy 0.6.0 filled while it was hidden, the mapping
+ *   refuses there (rules.ts).
  * - **Required**: a completed or amended response answers every enabled
  *   required item, as R4 asks and the validator holds; a required repeater
  *   of empty rows, which formancy counts, has none.

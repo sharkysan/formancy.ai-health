@@ -105,7 +105,7 @@ export const fr = {
     cases: {
       version: {
         heading: 'Un formulaire dans une version de la spec que rien ici ne lit',
-        what: 'Le formulaire dit être écrit dans la version 5 de la spec de formancy.',
+        what: 'Le formulaire dit être écrit dans la version 8 de la spec de formancy.',
       },
       unmapped: {
         heading: 'Une règle que la correspondance ne peut pas dire',

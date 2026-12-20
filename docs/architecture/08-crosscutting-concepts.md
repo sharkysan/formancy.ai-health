@@ -327,13 +327,16 @@ prefers, and its form's Questionnaire carries the same four. The packages'
 refusals stay in English there, as they state them, and so do HL7's and
 LOINC's notices and CLAUDE.md's sentence of what the product is not, each
 marked `lang="en"`. The page gives formancy's renderer the submit
-control's word in every language, and, since formancy 0.6.0 ships no
-Italian words, as 0.5.0 shipped none, the required hint too in Italian;
-under a field the renderer shows its error's code, such
-as `required`, in every language, which is upstream's to word. The
-page's French and Italian were translated, and no native reader has read
-them yet
-([0012](../decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md)).
+control's word in every language, and, since formancy 0.15.0 ships no
+Italian words, as 0.5.0 and 0.6.0 shipped none, every word its renderer
+draws in Italian in the states a visitor reaches: the required hint, the
+count of characters under a field with a length, and the sentence that
+says what is wrong under a field, which in German, French and English
+are formancy's own; a word drawn in a state the journey does not reach
+falls back to English. The page's French and Italian were translated,
+and no native reader has read them yet
+([0012](../decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md),
+[0020](../decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)).
 
 ## 8.10 The user interface, and accessibility
 
@@ -358,7 +361,9 @@ with axe and every
 control's name, and its browser gate in Chromium, Firefox and WebKit,
 which measures what jsdom cannot -- the room, every variable
 `@formancy/themes/room.css` sets as the browser computes it, reflow down
-to 320 pixels, contrast,
+to 320 pixels, contrast -- a select's text behind Blueprint's drawn
+arrow by formancy.ai-data 0178's rule, ported
+([0021](../decisions/0021-the-demos-browser-gate-decides-a-selects-text-behind-its-drawn-arrow-by-formancy-ai-data-0178s-rule.md)) --
 target size, the keyboard's path through the form and where each control
 it presses leaves it -- in each of the page's languages, every check in
 every browser, what they disagree on named and held, never skipped

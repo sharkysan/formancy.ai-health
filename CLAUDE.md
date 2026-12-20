@@ -103,8 +103,10 @@ JavaScript number -- writes and reads FHIR JSON exactly, by a writer and a
 parser of its own, and holds the one `Refusal` every package refuses with
 ([0004](docs/decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)).
 `@formancy/health-questionnaire` exports a formancy form, read through
-`@formancy/spec` 0.6.0, as an SDC 4.0.0 Questionnaire, or refuses it whole
+`@formancy/spec` 0.15.0, as an SDC 4.0.0 Questionnaire, or refuses it whole
 ([0006](docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md)),
+a form of spec version 5 to 7 among them until a decision maps what each
+adds ([0020](docs/decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)),
 and a submission of it as a QuestionnaireResponse walked from that
 Questionnaire's own mapping
 ([0007](docs/decisions/0007-a-formancy-submission-is-a-questionnaireresponse-of-the-same-mapping-refused-whole-where-an-answer-cannot-be-one.md)).

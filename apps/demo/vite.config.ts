@@ -59,9 +59,14 @@ export default defineConfig({
     // (226.98 kB gzipped) before the page carried the letter twice, and
     // 799.11 kB (231.24 kB gzipped) after (0019): 32.00 kB more, of which
     // 30.9 kB is the PDF/A-2b render's 23,183 bytes as base64, beside the
-    // plain one the page declares PDF/A-2b on purpose. The limit is the
-    // measurement with the room 770 left over 765.31, so a dependency that
-    // grows still warns.
-    chunkSizeWarningLimit: 804,
+    // plain one the page declares PDF/A-2b on purpose. On 2026-12-20, with
+    // formancy 0.15.0 (0020), it is 922.39 kB (263.19 kB gzipped), 123.28 kB
+    // more, each package's bytes read from the source maps of this build
+    // and main's that day: @formancy/spec 269.5 kB, 74.6 kB more, and
+    // formancy's renderer, engine and expressions 155.2 kB, 47.2 kB more;
+    // the Italian words for formancy's counts and errors are 0.5 kB. The
+    // limit leaves about 5 kB over the last measurement, so a dependency
+    // that grows still warns.
+    chunkSizeWarningLimit: 927,
   },
 })

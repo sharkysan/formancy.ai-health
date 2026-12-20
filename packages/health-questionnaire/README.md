@@ -28,9 +28,10 @@ if (result.ok) send(writeJson(result.questionnaire))
 else for (const refusal of result.refusals) log(refusal.rule, refusal.path, refusal.language)
 ```
 
-The form is read through `@formancy/spec` 0.6.0, as formancy defines it:
-a spec version this package does not map (it maps 1 to 4) is refused
-first and alone, and a form formancy's own validator refuses is refused at
+The form is read through `@formancy/spec` 0.15.0, as formancy defines it:
+a spec version this package does not map (it maps 1 to 4 of the 1 to 7
+that release reads, and formancy's admin writes 7 into every form it
+makes) is refused first and alone, and a form formancy's own validator refuses is refused at
 each of its errors' paths. A refusal is health-core's `Refusal`: a `rule`
 (`version`, `invalid`, `unmapped`, `missing`, or a primitive's, such as
 `range`), a `path` from `form` or `context` (`form.model.fields[2].step`),
@@ -95,15 +96,16 @@ whitespace is refused, since formancy shows what it enables and the
 response, reading formancy's "no answer", never writes such a text. A
 `computed` field is `readOnly`, and never a `calculatedExpression`; on a
 field a visible rule can hide it is refused, as `clearOnHide: false` is
-there, since formancy computes the field while it is hidden and keeps the
-value. Every other rule, and every other expression, is refused: no
+there, since formancy 0.6.0 computed the field while it was hidden and
+kept the value; 0.15.0 no longer does, and the refusal stands until a
+decision maps it. Every other rule, and every other expression, is refused: no
 FHIRPath is written anywhere.
 
 Not carried, because they say how a form looks and not what it collects:
 widgets, layouts, a datagrid's columns, a repeater's button labels, an
 option's picture. Nor `renamedFrom`. A translation is R4's `translation`
 extension on the text's element; a text missing in a language asked for is
-refused. The form's title is a plain string in `@formancy/spec` 0.6.0 and
+refused. The form's title is a plain string in `@formancy/spec` 0.15.0 and
 is written untranslated.
 
 ## The answers
@@ -168,10 +170,12 @@ not the text a person typed.
 whitespace, an empty list. Such an item is not written, nor a group, a page
 or a row with nothing answered in it; a checkbox left false is answered
 false. **A value on a disabled item**, read as the validator reads the
-Questionnaire's enableWhen: on a page a skip rule walks past, formancy
-keeps it, and it is left out; on an item a visible rule hides, formancy
-clears it when the rule hides it, so one there was set while the item was
-hidden, and is refused, as `disabled`. A text answer is written as
+Questionnaire's enableWhen: on a page a skip rule walks past, formancy's
+engine keeps it, its submission leaves it out from 0.15.0 on, and it is
+left out here; on an item a visible rule hides, formancy clears it when
+the rule hides it, and 0.15.0 removes one set while it is hidden, so one
+there was set by a host or under an older release, and is refused, as
+`disabled`. A text answer is written as
 formancy holds it: leading or trailing whitespace, and a line break in a
 `text` field's answer, which is a `string` item, are kept, and the
 validator warns of each, quoting the answer in the first warning.
@@ -207,7 +211,8 @@ The form is read with formancy's validator, and not with its engine,
 which this package does not depend on: a form the engine would refuse to
 build -- a field keyed with a word CEL reserves, such as `if` or `int`, read
 by a rule -- is exported all the same, though formancy's publish gate,
-by `@formancy/core` 0.6.0's own account of `engineRefusal`, refuses it.
+by `@formancy/core`'s own account of `engineRefusal`, 0.6.0's and
+0.15.0's alike, refuses it.
 Nothing here checks that a form computes no clinical result: a
 customer's form is the customer's (plan 15.2).
 

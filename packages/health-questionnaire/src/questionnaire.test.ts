@@ -5,6 +5,9 @@ import { placesOf } from './places.js'
 import { SPEC_VERSIONS_MAPPED, pairsOf, toQuestionnaire } from './questionnaire.js'
 import { HOST, URL, exported, form, refused, ruled } from './test-support.js'
 
+/** The versions `@formancy/spec` 0.15.0 reads that are refused whole (0020). */
+const REFUSED_VERSIONS = ['5', '6', '7'] as const
+
 const name = { key: 'given_name', type: 'text', label: 'Given name', required: true } as const
 
 describe('toQuestionnaire', () => {
@@ -67,9 +70,18 @@ describe('toQuestionnaire', () => {
   })
 
   // A spec release that reads another version would be read here as if
-  // the mapping had been decided for it. This fails until somebody has.
-  test('maps exactly the spec versions the @formancy/spec it reads reads', () => {
-    expect([...SPEC_VERSIONS_MAPPED]).toEqual([...SPEC_VERSIONS])
+  // the mapping had been decided for it. This fails until somebody has:
+  // for 5 to 7, which @formancy/spec 0.15.0 reads, the decision so far is
+  // to refuse them whole (0020).
+  test('maps or refuses by name every spec version the @formancy/spec it reads reads', () => {
+    expect([...SPEC_VERSIONS_MAPPED, ...REFUSED_VERSIONS]).toEqual([...SPEC_VERSIONS])
+  })
+
+  // formancy's admin writes version 7 into every form it makes, and 5 to
+  // 7 add properties and rules no mapping here has been decided for: a
+  // form of one is refused for its version alone, read no further.
+  test.each(REFUSED_VERSIONS)('refuses a form of spec version %s, which @formancy/spec reads, for its version', (specVersion) => {
+    expect(refused({ ...form([name]), specVersion })).toEqual(['version form.specVersion'])
   })
 
   // What a form means is formancy's validator's to say (0002): a form it

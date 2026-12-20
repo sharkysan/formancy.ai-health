@@ -62,8 +62,9 @@ corpus's synthetic referral filled with formancy's React renderer, and
 what the packages make of it, in the visitor's browser. Its colours are
 `@formancy/themes`' as the release its manifest pins ships them, the
 workbench, formancy.ai's room after it and Blueprint for the form, at
-0.6.0, imported
-([0015](../decisions/0015-the-demo-wears-formancy-ais-room-imported-from-formancy-0-6-0-and-the-packages-read-forms-through-the-same-release.md)),
+0.15.0, imported
+([0015](../decisions/0015-the-demo-wears-formancy-ais-room-imported-from-formancy-0-6-0-and-the-packages-read-forms-through-the-same-release.md),
+[0020](../decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)),
 and its own stylesheet states
 none and declares no variable
 ([0002](../decisions/0002-depend-on-upstream-never-copy-it.md)); its build
@@ -253,7 +254,7 @@ gate. Its own suite and its browser gate hold it instead.
 | [`scripts/third-party-notices.mjs`](../../scripts/third-party-notices.mjs) | The build's `THIRD-PARTY-NOTICES.txt`, which the footer links: every package the bundle holds with the licence and notice files it ships, each held to [`dependency-licences.mjs`](../../scripts/dependency-licences.mjs)' policy, or the build stops |
 | [`scripts/demo.mjs`](../../scripts/demo.mjs) | The deploy Workers Builds runs: the config and the build checked, the build staged under `/health/` with `_headers`, the pinned Wrangler run |
 | [`scripts/notices.mjs`](../../scripts/notices.mjs), [`purpose.mjs`](../../scripts/purpose.mjs) | HL7's and LOINC's notices and HL7's marks in a name, and the reading of CLAUDE.md's sentence of what the product is not: one text each, which the guards hold the files to and the build hands the page |
-| [`apps/demo/scripts/browser-test.mjs`](../../apps/demo/scripts/browser-test.mjs), [`gate-page.mjs`](../../apps/demo/scripts/gate-page.mjs), [`gate-journey.mjs`](../../apps/demo/scripts/gate-journey.mjs), [`gate-privacy.mjs`](../../apps/demo/scripts/gate-privacy.mjs), [`gate-results.mjs`](../../apps/demo/scripts/gate-results.mjs) | The browser gate: its plan from the stylesheets' breakpoints, the journey, what the page asked for and kept, and the results file the release report reads ([§6.7](06-runtime-view.md#67-the-demos-browser-gate-walks-the-page)) |
+| [`apps/demo/scripts/browser-test.mjs`](../../apps/demo/scripts/browser-test.mjs), [`gate-page.mjs`](../../apps/demo/scripts/gate-page.mjs), [`gate-journey.mjs`](../../apps/demo/scripts/gate-journey.mjs), [`gate-privacy.mjs`](../../apps/demo/scripts/gate-privacy.mjs), [`gate-results.mjs`](../../apps/demo/scripts/gate-results.mjs), [`gate-gradient.mjs`](../../apps/demo/scripts/gate-gradient.mjs) | The browser gate: its plan from the stylesheets' breakpoints, the journey, what the page asked for and kept, the results file the release report reads ([§6.7](06-runtime-view.md#67-the-demos-browser-gate-walks-the-page)), and formancy.ai-data 0178's rule for a select's text behind Blueprint's drawn arrow, ported, with its probe of the browser ([0021](../decisions/0021-the-demos-browser-gate-decides-a-selects-text-behind-its-drawn-arrow-by-formancy-ai-data-0178s-rule.md)) |
 | [`apps/demo/scripts/pictures.mjs`](../../apps/demo/scripts/pictures.mjs) | The README's pictures of the page: one act per scene of [`scenes.json`](../../scripts/pictures/scenes.json), each reaching its state by role and name, in Chromium, 1440 pixels wide, past the breakpoints `gate-page.mjs` reads, the page served from the build under its path and the headers `demo-headers.mjs` decides ([0016](../decisions/0016-the-readmes-pictures-of-the-demo-are-taken-by-a-script-and-held-to-the-text-they-show.md)) |
 
 ### Beside the packages: the gates' own code
