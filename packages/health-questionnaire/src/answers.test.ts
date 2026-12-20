@@ -156,6 +156,24 @@ describe('an answer the Questionnaire could not hold', () => {
     expect(refusedAs(topics, ['a', 'z', 'a', 3])).toEqual(['option answers.topics[1]', 'option answers.topics[2]', 'answer-type answers.topics[3]'])
   })
 
+  // formancy's engine refuses a list of ticks holding an option chosen
+  // alone with anything else, another chosen alone included (formancy.ai
+  // 0199), and the Questionnaire's optionExclusive says the same (0026):
+  // written, the response would answer its item as the item forbids. It
+  // is refused at the list, since the pair is wrong and neither tick is.
+  test('refuses an option chosen alone beside another, at the list, and answers it chosen by itself', () => {
+    const alone: FieldDef = {
+      ...topics,
+      options: [option('a', 'A'), { ...option('none', 'None'), exclusive: true }, { ...option('unsure', 'Unsure'), exclusive: true }],
+    }
+    const seven = form([alone], { specVersion: '7' })
+    expect(refusedAnswers(seven, { topics: ['a', 'none'] })).toEqual(['option answers.topics'])
+    expect(refusedAnswers(seven, { topics: ['none', 'unsure'] })).toEqual(['option answers.topics'])
+    expect(writeJson({ answer: answered(seven, { topics: ['none'] }).item?.[0]?.answer ?? [] })).toBe(
+      `{"answer":[{"valueCoding":{"system":"${URL}/topics","code":"none","display":"None"}}]}`,
+    )
+  })
+
   // formancy's date shape does not check the calendar (2026-02-30
   // validates on @formancy/core 0.5.0, 0.6.0 and 0.15.0), and R4's date
   // does; a date and time is always UTC in formancy, so one with an offset is no formancy

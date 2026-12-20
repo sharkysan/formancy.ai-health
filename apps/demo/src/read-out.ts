@@ -23,7 +23,8 @@
  * and hidden flags, how often it may be answered, the example shown in
  * its empty box, what it starts with -- an initial value, an option
  * selected -- and the control it is drawn with, a help item's `help`
- * among them -- the page's words leave to the JSON. It holds the bytes to no profile, which is the
+ * among them, and an option's being chosen alone -- the page's words
+ * leave to the JSON. It holds the bytes to no profile, which is the
  * validator's (0005): it is a reading, not a FHIR renderer.
  */
 import { isFhirNumber, item, member, readJson, type FhirJson, type FhirJsonObject } from '@formancy/health-core'
@@ -126,7 +127,7 @@ const MEMBERS: Readonly<Record<'questionnaire' | 'item' | 'condition' | 'option'
     'item',
   ],
   condition: ['question', 'operator', ...Object.keys(ANSWERS)],
-  option: ['valueCoding', 'initialSelected'],
+  option: ['extension', 'valueCoding', 'initialSelected'],
   coding: ['system', 'code', 'display', '_display'],
   /** A text's element, `_text` or `_display`: its translations. */
   text: ['extension'],
@@ -138,11 +139,12 @@ const R4 = 'http://hl7.org/fhir/StructureDefinition/'
 const TRANSLATION = `${R4}translation`
 
 /**
- * The extensions health-questionnaire writes on the resource and on an
- * item (its `resource.ts`'s EXTENSION), none of which the read-out reads:
- * what they say is in the JSON alone, as the page's words say.
+ * The extensions health-questionnaire writes on the resource, on an item
+ * and on an option (its `resource.ts`'s EXTENSION), none of which the
+ * read-out reads: what they say is in the JSON alone, as the page's words
+ * say.
  */
-const EXTENSIONS: Readonly<Record<'questionnaire' | 'item', readonly string[]>> = {
+const EXTENSIONS: Readonly<Record<'questionnaire' | 'item' | 'option', readonly string[]>> = {
   questionnaire: [`${R4}artifact-versionAlgorithm`],
   item: [
     'entryFormat',
@@ -154,6 +156,7 @@ const EXTENSIONS: Readonly<Record<'questionnaire' | 'item', readonly string[]>> 
     'minValue',
     'maxValue',
   ].map((name) => `${R4}${name}`),
+  option: [`${R4}questionnaire-optionExclusive`],
 }
 
 /** A translation's two parts, each with the member its value is in. */
@@ -282,7 +285,9 @@ function optionsOf(holder: FhirJsonObject, at: string, scope: Scope): ReadOption
   return listAt(holder, 'answerOption', at).map((each, index) => {
     const option = item(member(at, 'answerOption'), index)
     const path = member(option, 'valueCoding')
-    const coding = known(known(each, MEMBERS.option, option).valueCoding, MEMBERS.coding, path)
+    const read = known(each, MEMBERS.option, option)
+    extensionsOf(read, option, EXTENSIONS.option)
+    const coding = known(read.valueCoding, MEMBERS.coding, path)
     return { system: optional(coding, 'system', path, isString), code: needed(coding, 'code', path), display: wordingOf(coding, 'display', path, scope) }
   })
 }

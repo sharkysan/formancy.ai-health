@@ -42,6 +42,7 @@ const words = {
   'topics.a': ['Thema A', 'Thème A', 'Tema A'],
   'topics.b': ['Thema B', 'Thème B', 'Tema B'],
   'topics.c': ['Thema C', 'Thème C', 'Tema C'],
+  'topics.none': ['Keines davon', 'Aucun de ceux-ci', 'Nessuno di questi'],
   'born.label': ['Geburtsdatum', 'Date de naissance', 'Data di nascita'],
   'arrival.label': ['Ankunftszeit', "Heure d'arrivée", "Ora d'arrivo"],
   'seen.label': ['Gesehen am', 'Vu le', 'Visto il'],
@@ -89,7 +90,8 @@ const option = (value, id) => ({ value, label: t(id) })
  * every type an item starts with -- a hidden text, a decimal, a whole
  * number in a repeater, a tick box, a date, a time, a date and time and a
  * radio's option -- none on an option or an item the broken entries name
- * (0025).
+ * (0025); and an option chosen alone, last in a list of ticks, which the
+ * routine submission chooses by itself (0026).
  */
 export const intake = {
   specVersion: '7',
@@ -143,7 +145,12 @@ export const intake = {
             minItems: 1,
             maxItems: 2,
             shuffle: true,
-            options: [option('a', 'topics.a'), option('b', 'topics.b'), { ...option('c', 'topics.c'), keepPlace: true }],
+            options: [
+              option('a', 'topics.a'),
+              option('b', 'topics.b'),
+              { ...option('c', 'topics.c'), keepPlace: true },
+              { ...option('none', 'topics.none'), exclusive: true },
+            ],
           },
           { key: 'urgent_reason', type: 'textarea', label: t('urgent_reason.label') },
           { key: 'born', type: 'date', label: t('born.label'), earliest: '1900-01-01', latest: '2026-10-17', default: '2000-01-01' },
@@ -327,7 +334,7 @@ export const intakeRoutine = {
   consent: false,
   canton: null,
   urgency: 'routine',
-  topics: ['b'],
+  topics: ['none'],
   arrival: null,
   campaign: 'synthetic-campaign',
   address: {},

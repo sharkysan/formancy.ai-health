@@ -223,6 +223,15 @@ function responseOutput(core, { toQuestionnaireResponse }) {
       }),
     },
     {
+      file: 'questionnaireresponse-option-alone-beside-another.json',
+      why: "an option chosen alone answered beside another: the routine intake's 'none' after the urgent intake's first topic, which formancy's engine refuses (formancy.ai 0199) and the package refuses at the list (0026); the validator reads the Questionnaire's optionExclusive, and refuses it at the option chosen alone (measured)",
+      expect: [{ severity: 'error', id: 'QUESTIONNAIRE_QR_ITEM_EXCLUSIVE', expression: `QuestionnaireResponse.item[0].item[${String(topics)}].answer[1]` }],
+      resource: broken(routine, (resource) => {
+        const ticked = about(urgent).find((item) => item.linkId === 'topics').answer[0]
+        about(resource)[topics].answer = [ticked, ...about(resource)[topics].answer]
+      }),
+    },
+    {
       file: 'questionnaireresponse-linkid-not-in-questionnaire.json',
       why: "an item of a linkId the Questionnaire lacks, which a submission's name its form does not have would be, and which the package refuses",
       expect: [{ severity: 'error', id: 'Questionnaire_QR_Item_NotFound', expression: 'QuestionnaireResponse' }],

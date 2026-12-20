@@ -78,8 +78,8 @@ the HL7 validator counts against each row's answers, so that no response
 would validate: one, on a required repeater, is what `required` says
 already, and one above is refused. `pattern`, `format`, `mask` and an
 `optionsSource` are refused, and so, from spec version 5 on, are a
-time's `precision`, an `optionsReads` and an option's `exclusive`, each
-by name, until a decision maps it
+time's `precision` and an `optionsReads`, each by name, until a
+decision maps it
 ([0022](../../docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)).
 A field's help text, its `description` from version 5 on, is a help
 item: a `display` item claiming R4's item control `help`, linkId the
@@ -98,6 +98,10 @@ choice's options `initialSelected`. It is refused where the same answer
 would be -- no option, past a bound, a day the calendar lacks -- and on
 a computed field; a submission is never filled from it
 ([0025](../../docs/decisions/0025-a-fields-default-is-what-its-item-starts-with-written-as-the-answer-it-is.md)).
+An option of a list of ticks chosen alone, `exclusive`, carries R4's
+`questionnaire-optionExclusive`, and a submission or a default holding
+it beside another tick is refused at the list, as `option`
+([0026](../../docs/decisions/0026-an-option-chosen-alone-is-r4s-optionexclusive-and-an-answer-holding-it-beside-another-is-refused.md)).
 A whole-number bound past R4's 32 bits is refused, never wrapped.
 
 Rules: a `visible` rule is `enableWhen` where its CEL is a comparison of a

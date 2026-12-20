@@ -594,11 +594,11 @@
       ]
     },
     "0022": {
-      "reviewed": "sha256:e2f21fce721527b1dcb348df7e8c375da91258dfde7ab85437f80c461f5228d5",
+      "reviewed": "sha256:803a9a58ad46a06bb4f0c722560cdb0c5ab454b85cfc1b6981883e052322d759",
       "limitations": [
         {
           "area": "forms",
-          "says": "A form of spec version 5, 6 or 7 holding a time's `precision`, the answers a source is told (`optionsReads`) or an option chosen alone (`exclusive`) is refused whole, each by name, until a decision maps it -- whatever it holds, `exclusive: false` included.",
+          "says": "A form of spec version 5, 6 or 7 holding a time's `precision` or the answers a source is told (`optionsReads`) is refused whole, each by name, until a decision maps it -- whatever it holds.",
           "heldBy": "packages/health-questionnaire/src/items.test.ts"
         },
         {
@@ -686,6 +686,25 @@
         {
           "area": "forms",
           "says": "0.1.0 refuses every form of spec version 5 to 7, defaults and all; `main` maps a default, and the next release carries it."
+        }
+      ]
+    },
+    "0026": {
+      "reviewed": "sha256:2888080c7e8851cc5944a569e0bf2c461337044dcba26c5324d7dd32f42bac85",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "An option chosen alone is R4's `questionnaire-optionExclusive`, an extension R4 marks draft: a renderer that does not know it shows an ordinary option, and a person may tick it beside another, which the answers' export then refuses.",
+          "heldBy": "packages/health-questionnaire/src/items.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "A list of ticks holding an option chosen alone beside another, or two such options, refuses the response at the list, as `option` -- a second implementation of the check formancy's engine makes, held to it by tests.",
+          "heldBy": "packages/health-questionnaire/src/answers.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "0.1.0 refuses every form of spec version 5 to 7, an option chosen alone and all; `main` maps it, and the next release carries it."
         }
       ]
     }

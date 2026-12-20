@@ -25,7 +25,8 @@
  *   a date and time not in formancy's shape and for a fraction on an
  *   integer item, `calendar` for a day the calendar lacks, `range` for a
  *   whole number past R4's 32 bits;
- * - `option`, a choice's value no option has, or a tick given twice;
+ * - `option`, a choice's value no option has, a tick given twice, or a
+ *   list of ticks holding an option chosen alone beside another (0026);
  * - `bound`, past a bound the item states: `min`, `max`, `earliest`,
  *   `latest`, `minLength`, `maxLength`, `minItems`, `maxItems`, compared
  *   as formancy compares them -- the same doubles and fixed-width texts,
@@ -41,6 +42,7 @@
 import { item as indexed, Refusal, type Refusals } from '@formancy/health-core'
 import type { FieldDef } from '@formancy/spec'
 import type { ItemType } from './item-types.js'
+import { chosenAlone } from './options.js'
 import type { QuestionnaireItem } from './resource.js'
 import type { QuestionnaireResponseAnswer, ResponseCoding } from './response-resource.js'
 import { dateOf, dateTimeOf, decimalOf, integerOf, timeOf } from './values.js'
@@ -130,6 +132,11 @@ function ticksOf(field: FieldDef, item: QuestionnaireItem, value: unknown, path:
     if (coding !== undefined) answers.push({ valueCoding: coding })
   }
   if (refusals.count > before) return undefined
+  // An option chosen alone, beside any other: the pair is wrong, and
+  // neither tick is, so the list is refused (0026).
+  const alone = new Set(item.answerOption?.filter(chosenAlone).map((option) => option.valueCoding.code))
+  if (answers.length > 1 && answers.some((answer) => answer.valueCoding !== undefined && alone.has(answer.valueCoding.code)))
+    return refusals.add('option', path)
   refusals.take(() => within(answers.length, field.minItems, field.maxItems, path))
   return refusals.count > before ? undefined : answers
 }

@@ -1,13 +1,13 @@
 /**
  * What becomes of each property a formancy field or option can carry,
  * decided here once for every property `@formancy/spec` 0.15.0 defines,
- * versions 1 to 7 (0006, 0022, 0023, 0024, 0025):
+ * versions 1 to 7 (0006, 0022, 0023, 0024, 0025, 0026):
  *
  * - `mapped`: the mapping reads it, and writes it where SDC has an
  *   element that says it, or refuses it by what it holds (items.ts,
  *   item-types.ts, options.ts, texts.ts, rules.ts).
- * - `refused`: no element here says it, and a field or an option carrying
- *   it refuses the form, naming it, whatever it holds.
+ * - `refused`: no element here says it, and a field carrying it refuses
+ *   the form, naming it, whatever it holds. No option property is.
  * - `with its type`: it stands only on a field type that is refused
  *   (item-types.ts), and is refused with it.
  * - `not carried`: it says how the form looks or is typed, or a key's
@@ -74,24 +74,21 @@ export const FIELD_PROPERTIES = {
   mask: 'refused',
 } as const satisfies Record<keyof FieldDef, Handling>
 
-/** Every property of an option. */
+/**
+ * Every property of an option. None is refused, and none can be marked so
+ * here: the refusal that read this table went with the last refused one,
+ * `exclusive` (0026), and a property a spec release adds that no element
+ * says fails the build until a refusal is written back in options.ts.
+ */
 export const OPTION_PROPERTIES = {
   value: 'mapped',
   label: 'mapped',
   image: 'not carried',
-  // Version 5: chosen alone or not at all is what an answer may hold; a
-  // place kept among shuffled options is presentation (0022).
-  exclusive: 'refused',
+  // Version 5: chosen alone or not at all is R4's optionExclusive (0026);
+  // a place kept among shuffled options is presentation (0022).
+  exclusive: 'mapped',
   keepPlace: 'not carried',
-} as const satisfies Record<keyof FieldOption, Handling>
+} as const satisfies Record<keyof FieldOption, Exclude<Handling, 'refused' | 'with its type'>>
 
-/** The keys of `table` whose handling is `refused`, in its order. */
-function refusedOf<K extends string>(table: Readonly<Record<K, Handling>>): readonly K[] {
-  return (Object.keys(table) as K[]).filter((key) => table[key] === 'refused')
-}
-
-/** The field properties refused wherever they stand. */
-export const REFUSED_FIELD_PROPERTIES = refusedOf(FIELD_PROPERTIES)
-
-/** The option properties refused wherever they stand. */
-export const REFUSED_OPTION_PROPERTIES = refusedOf(OPTION_PROPERTIES)
+/** The field properties refused wherever they stand, in the table's order. */
+export const REFUSED_FIELD_PROPERTIES = (Object.keys(FIELD_PROPERTIES) as (keyof FieldDef)[]).filter((key) => FIELD_PROPERTIES[key] === 'refused')
