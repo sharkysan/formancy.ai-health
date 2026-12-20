@@ -3,8 +3,9 @@
  * every state of the form, and nowhere else.
  *
  * What formancy's engine does, measured on `@formancy/core` 0.5.0 with
- * `@marcbachmann/cel-js` 8.0.0 on 17 October 2026, and on 0.6.0, with the
- * same cel-js, on 19 October: an unanswered field is
+ * `@marcbachmann/cel-js` 8.0.0 on 17 October 2026, on 0.6.0, with the
+ * same cel-js, on 19 October, and on 0.15.0, with it again, on 20
+ * December: an unanswered field is
  * null; `x == 'a'` is then false, as R4's `=` is with no answer, and
  * `x != 'a'` true. R4's own words for `!=` are garbled; R5's are "no
  * answer is equal", which is true with no answer too; but the HL7
@@ -33,8 +34,9 @@
  * system for a choice, and a literal checked by the same primitives as a
  * bound (values.ts). A question is a field at the top of the submission
  * that nothing hides while its value stays behind: on a page a skip rule
- * walks past, formancy keeps the value and still reads it, where R4 reads
- * a disabled question as unanswered. And a question comes before the
+ * walks past, formancy's engine keeps the value and still reads it --
+ * 0.15.0's `submission()` leaves it out, its `value()` does not -- where
+ * R4 reads a disabled question as unanswered. And a question comes before the
  * item it enables, as the validator asks of enableWhen ("The target of
  * this enableWhen rule ... comes after the question itself", a warning
  * with no message id the gate could register): a renderer that walks the

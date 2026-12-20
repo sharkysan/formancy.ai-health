@@ -99,7 +99,7 @@ export const en = {
     intro:
       'Fixed inputs, each broken in one way and run here through the package that refuses it. Nothing in them is typed by you, and every refusal is the package’s own.',
     cases: {
-      version: { heading: 'A form in a spec version nothing here reads', what: 'The form says it is written in version 5 of formancy’s spec.' },
+      version: { heading: 'A form in a spec version nothing here reads', what: 'The form says it is written in version 8 of formancy’s spec.' },
       unmapped: {
         heading: 'A rule the mapping cannot say',
         what: 'The form shows the language to interpret only when an interpreter is needed and the patient’s language is not German: a != under &&, which an SDC enableWhen cannot say for a question left unanswered.',

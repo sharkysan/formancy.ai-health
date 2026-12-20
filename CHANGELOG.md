@@ -10,6 +10,57 @@ later.
 
 ## Unreleased
 
+**The packages, the demo and the lint rules move to formancy 0.15.0**
+([0020](docs/decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)).
+health-questionnaire reads forms through `@formancy/spec` 0.15.0, exactly,
+where it read 0.6.0, health-ch's tests too; the demo draws its form with
+`@formancy/core`, `@formancy/react` and `@formancy/themes` 0.15.0; and
+the root pins `@formancy/code-style` 0.15.0, whose rules pass over every
+file as before. 0.15.0, released on 18 December 2026, is formancy's
+latest, and 0.6.0 was two months behind it. Nothing a package writes
+changed: the corpus's 52 entries are byte for byte what 0.6.0 made. What
+an integrator meets:
+
+- **A form of spec version 5, 6 or 7 is refused whole**, at
+  `form.specVersion`, as any version the mapping does not read is.
+  0.15.0's spec reads 1 to 7 and its admin writes 7 into every form, so a
+  form formancy's admin makes today is refused, as 0.1.0 refuses it; the
+  mapping of what 5 to 7 add is the next decision's. A test names every
+  version the spec reads as mapped or refused.
+- **What formancy's engine does changed, and the export did not.** 0.15.0
+  no longer computes a field while a visible rule hides it, removes a
+  value set while hidden, leaves a skipped page out of its new
+  `submission()`, and refuses a value of the wrong type; the packages
+  check every answer themselves, so the comments and the package README
+  say what each release does, and every refusal stands.
+- **`@formancy/spec` twice where Report 0.3.0 is installed**, 0.15.0 and
+  Report's 0.12.0, as before with 0.6.0; the guide installs
+  `@formancy/spec@0.15.0`.
+
+The demo draws in Italian every word 0.15.0's renderer draws in the
+states a visitor reaches -- the counts of characters under a field with a
+length and the sentences that say what is wrong, new with 0.15.0 -- since
+formancy ships no Italian; its read-out leads to a file's and a
+signature's field, which 0.15.0 draws with the engine's id; its case
+refused on purpose is a form of version 8, which no release reads; and
+its script is 922.39 kB, 263.19 kB gzipped, 123.28 kB more, most of it
+formancy's spec, renderer and engine. Two of the README's pictures were
+retaken: the form, with its counts, and the case refused on purpose.
+
+**The demo's browser gate decides a select's text behind Blueprint's
+drawn arrow** ([0021](docs/decisions/0021-the-demos-browser-gate-decides-a-selects-text-behind-its-drawn-arrow-by-formancy-ai-data-0178s-rule.md)).
+Since formancy 0.14.0, Blueprint draws a select's arrow as two gradients,
+which axe cannot see past, so on 0.15.0 the gate failed the form's
+specialty in every state of every pass as a contrast nobody measured.
+Formancy Data decided the same in its 0178, and its rule is ported:
+`apps/demo/scripts/gate-gradient.mjs` sets the arrow aside where it lies
+clear of the text and asks axe again, once a probe page has shown, in
+each browser before the first pass, that the browser clips a select's
+text to its content box. A text it measures under AA fails a check of its
+own -- watched with the specialty's text at 2.5:1, which axe's own rules
+let pass -- and one it cannot place fails as undecided, with its reason.
+Nothing compares the copy with Data's.
+
 **The corpus, and the guide's install line, move to Formancy Report
 0.3.0**, the release that draws PDF/A-2b (formancy.ai-report 0057), which
 H09 needs to attach a PDF/A-2b and prove it here. The referral letter,

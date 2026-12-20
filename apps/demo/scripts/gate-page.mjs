@@ -228,13 +228,16 @@ export function measureWidth(page) {
  * something. Every text whose contrast axe left undecided is sorted:
  * scrolled out of its region, wholly or in part, which axe cannot see past
  * -- the tall pass brings more into view -- or a text nobody measured,
- * which fails.
+ * which fails but where gate-gradient.mjs decides it (0021). What axe left
+ * undecided is kept, as axe answered, in `window.formancyGateUndecided`,
+ * and each text in view comes with its index there (`at`), its markup,
+ * axe's reason and axe's message keys, for that module to read.
  */
 export async function audit(page, target) {
   if (!(await page.evaluate(() => 'axe' in window))) await page.evaluate(AXE)
   const subject = target ?? (await page.evaluateHandle(() => document))
   return subject.evaluate(async (context) => {
-    const results = await window.axe.run(context, { rules: { 'target-size': { enabled: true } } })
+    const results = await window.axe.run(context, { rules: { 'target-size': { enabled: true } }, elementRef: true })
     const nodes = (list, id) => list.find((rule) => rule.id === id)?.nodes ?? []
     const why = (node) => node.any?.[0]?.data?.messageKey ?? node.any?.[0]?.message ?? 'no reason given'
     const elementOf = (node) => document.querySelector(String(node.target[0]))
@@ -254,15 +257,17 @@ export async function audit(page, target) {
       return shown < box.width * box.height - 1
     }
     const undecided = nodes(results.incomplete, 'color-contrast')
+    window.formancyGateUndecided = undecided.map((node) => node.element)
     const hidden = undecided.filter(clipped)
     return {
       axe: window.axe.version,
       violations: results.violations.map((rule) => `${rule.id} (${String(rule.nodes.length)}): ${rule.nodes[0]?.html.slice(0, 90) ?? ''}`),
       measured: ['color-contrast', 'target-size'].filter((id) => nodes(results.passes, id).length > 0),
-      undecided: undecided
-        .filter((node) => !hidden.includes(node))
-        .map((node) => `${node.html.slice(0, 60)} (${why(node)})`)
-        .slice(0, 4),
+      undecided: undecided.flatMap((node, at) =>
+        hidden.includes(node)
+          ? []
+          : [{ html: node.html.slice(0, 60), at, reason: why(node), keys: (node.any ?? []).map((check) => check.data?.messageKey ?? null) }],
+      ),
       hidden: hidden.length,
     }
   })

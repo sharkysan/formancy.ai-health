@@ -239,8 +239,8 @@ describe('the items of a response', () => {
 
   // formancy pads a repeater with empty rows to its minimum, and counts a
   // required one answered by an empty row (measured on @formancy/core
-  // 0.5.0, and again on 0.6.0, 19 October 2026). R4 has no item for a row
-  // that holds nothing: the validator
+  // 0.5.0, again on 0.6.0, 19 October 2026, and on 0.15.0, 20 December).
+  // R4 has no item for a row that holds nothing: the validator
   // refuses one ("No sub-items found for required group", measured). An
   // empty row is not written; a required repeater whose rows are all
   // empty has no answer, and a completed response is refused for it.
@@ -339,11 +339,12 @@ describe('missing, null and suppressed answers', () => {
   // validator refuses one (Questionnaire_QR_Item_NotEnabled2, measured).
   // formancy's engine clears a field when a visible rule hides it, and one
   // handed in with the form's initial value, and a renderer offers nobody
-  // a hidden field (measured on @formancy/core 0.5.0, and on 0.6.0, which
-  // clears a group's fields with it too); a value set while
-  // it is hidden stays (measured in review): a host's, or the two readings
-  // of the rule disagree. Omitted, nobody would know which; refused, the
-  // host does.
+  // a hidden field (measured on @formancy/core 0.5.0, on 0.6.0, which
+  // clears a group's fields with it too, and on 0.15.0); a value set while
+  // it is hidden stayed on 0.6.0 (measured in review), and 0.15.0 removes
+  // it (measured 20 December 2026): one here is a host's, or the two
+  // readings of the rule disagree. Omitted, nobody would know which;
+  // refused, the host does.
   test('refuses a value on an item a visible rule disables', () => {
     expect(refusedAnswers(shownWhenUrgent, { urgency: 'routine', detail: 'typed' })).toEqual(['disabled answers.detail'])
     expect(answered(shownWhenUrgent, { urgency: 'urgent', detail: 'typed' }).item?.map((item) => item.linkId)).toEqual(['urgency', 'detail'])
@@ -365,9 +366,9 @@ describe('missing, null and suppressed answers', () => {
 
   // formancy keeps what was typed on a page a skip rule then walks past,
   // so that going back finds it, and neither shows nor validates it
-  // (measured on @formancy/core 0.5.0, and again on 0.6.0, 19 October
-  // 2026); R4 gives the disabled page no
-  // answer. It is left out: the answers a person submitted are those of
+  // (measured on @formancy/core 0.5.0, again on 0.6.0, 19 October 2026,
+  // and on 0.15.0, 20 December, whose `submission()` leaves it out); R4
+  // gives the disabled page no answer. It is left out: the answers a person submitted are those of
   // the pages they were taken through.
   test('leaves out what a skipped page holds', () => {
     const later: FieldDef = { key: 'later', type: 'page', fields: [{ key: 'phone', type: 'text', required: true }] }

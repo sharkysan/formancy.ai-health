@@ -58,7 +58,9 @@ What a host needs:
   which shows a browser can run them and is not a host's install.
 - **What it supplies**: a form, as `@formancy/spec` reads it, which comes
   with health-questionnaire at the exact version it depends on, 0.6.0 in
-  0.1.0 -- a host that runs Formancy Report 0.3.0 too holds Report's own
+  0.1.0 and 0.15.0 on `main`, of whose spec versions 1 to 7 the mapping
+  reads 1 to 4
+  ([0020](../decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)) -- a host that runs Formancy Report 0.3.0 too holds Report's own
   0.12.0 beside it, which hashes only Report's definitions
   ([0015](../decisions/0015-the-demo-wears-formancy-ais-room-imported-from-formancy-0-6-0-and-the-packages-read-forms-through-the-same-release.md)); a
   submission, as formancy's engine holds it; a PDF's bytes as a

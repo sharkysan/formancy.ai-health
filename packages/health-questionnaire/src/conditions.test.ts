@@ -46,7 +46,7 @@ const unequal = (key: string, answer: string) =>
 describe('a visibility rule', () => {
   // formancy shows `x == 'a'` when x is 'a' and hides it otherwise,
   // unanswered included, and so does R4's `=`. Measured on @formancy/core
-  // 0.5.0, and again on 0.6.0, 19 October 2026.
+  // 0.5.0, again on 0.6.0, 19 October 2026, and on 0.15.0, 20 December.
   test.each([
     ["country == 'CH'", `"enableWhen":[{"question":"country","operator":"=","answerCoding":${coding('country', 'CH')}}]`],
     ['consent == true', '"enableWhen":[{"question":"consent","operator":"=","answerBoolean":true}]'],
@@ -116,8 +116,8 @@ describe('a visibility rule', () => {
 
   // CEL reads a number literal as the double nearest it: on
   // @formancy/core 0.5.0, `weight == 0.30000000000000001` shows its field
-  // for an answer of 0.3 (measured 17 October 2026, and on 0.6.0 on 19
-  // October). R4 compares the
+  // for an answer of 0.3 (measured 17 October 2026, on 0.6.0 on 19
+  // October and on 0.15.0 on 20 December). R4 compares the
   // digits, and would hide it. Fifteen significant digits are as many as
   // every double keeps, so a literal of more, or one so small that a
   // double keeps fewer, may mean another number in each, and is refused.
@@ -151,8 +151,8 @@ describe('a visibility rule', () => {
     ['a string for a number', "age == '18'"],
     ['an empty string', "reason == ''"],
     // formancy shows `reason == '  '` for an answer of two spaces
-    // (measured on @formancy/core 0.5.0 in review, 17 October 2026, and on
-    // 0.6.0 on 19 October), and
+    // (measured on @formancy/core 0.5.0 in review, 17 October 2026, on
+    // 0.6.0 on 19 October and on 0.15.0 on 20 December), and
     // its `unanswered` reads that answer as none, which the response
     // therefore never writes (0007): R4's `=` would hide the item
     // formancy showed, and refuse what was typed into it.
@@ -223,9 +223,10 @@ describe('a visibility rule', () => {
     expect(refused(ruled([rows], [{ target: 'rows[].detail', kind: 'visible', cel: "item.kind == 'x'" }]))).toEqual(['unmapped form.logic.rules[0].target'])
   })
 
-  // A field on a page a skip rule walks past keeps its value in formancy,
-  // and its rules still read it; R4 reads a disabled question as
-  // unanswered, so the two would disagree.
+  // A field on a page a skip rule walks past keeps its value in formancy's
+  // engine, and its rules still read it -- 0.15.0 leaves it out of the
+  // submission, and not out of what its rules read; R4 reads a disabled
+  // question as unanswered, so the two would disagree.
   test('refuses a question on a page a skip rule walks past', () => {
     const page: FieldDef = { key: 'visa', type: 'page', fields: [{ key: 'needs_visa', type: 'checkbox' }] }
     const rest: FieldDef = { key: 'rest', type: 'page', fields: [target] }

@@ -106,10 +106,10 @@ describe('docs/getting-started.md', () => {
         Object.keys(host.with).filter((package_) => !pinned.some((install) => install.name === package_)),
         `${name} pins`,
       ).toEqual([])
-      // And saved as the gate saves it, exactly: npm saves `@formancy/spec@0.6.0`
-      // as `^0.6.0`, and a reader's next install without the lockfile takes
-      // 0.6.1 beside health-questionnaire's 0.6.0 -- two copies of the form's
-      // types, the thing section 1 warns of.
+      // And saved as the gate saves it, exactly: npm saves `@formancy/spec@0.15.0`
+      // as `^0.15.0`, and a reader's next install without the lockfile takes
+      // 0.15.1 beside health-questionnaire's 0.15.0 -- two copies of the
+      // form's types, the thing section 1 warns of.
       expect(
         application.filter((install) => !install.exact).map((install) => install.name),
         `${name} saves exactly`,

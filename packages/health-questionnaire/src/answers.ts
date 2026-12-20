@@ -3,15 +3,19 @@
  * (0007): of the item's type, as the Questionnaire states it, or refused.
  *
  * What formancy holds, read on `@formancy/core` 0.5.0 on 17 October 2026,
- * and on 0.6.0 again on 19 October. `@formancy/spec` 0.6.0 types no
- * submission: an answer is whatever the
- * engine's value holds at the field's data path. The engine checks less
+ * on 0.6.0 on 19 October and on 0.15.0 on 20 December. `@formancy/spec`
+ * 0.15.0 types no submission, though it names the shape of each field
+ * type's answer (`ANSWER_KINDS`): an answer is whatever the engine's value
+ * holds at the field's data path. Through 0.6.0 the engine checked less
  * than the types its own expression checker assumes (text a string,
  * number a double, checkbox a bool, hidden a string): a number field
- * without a bound or a step validates `'abc'`, a text field `42`, a
- * checkbox `'yes'`, a hidden field `7`, a static text any value, a date
- * `2026-02-30`, and a step of one `2.0000001` and `3e9`. Each of those is
- * refused here, where the Questionnaire's item could not hold it:
+ * without a bound or a step validated `'abc'`, a text field `42`, a
+ * checkbox `'yes'`, a hidden field `7` and a static text any value.
+ * 0.15.0 refuses the first four as `type` and holds nothing under a
+ * static text, and still validates a date `2026-02-30`, and a step of one
+ * `2.0000001` and `3e9`. A submission is the host's, whichever release
+ * made it, so each of those is refused here, where the Questionnaire's
+ * item could not hold it:
  *
  * - `answer-type`, a value of another type than the item's, or a value on
  *   an item that takes none (a display item);
@@ -26,8 +30,8 @@
  *   and a text's length in UTF-16 units, as both formancy and the
  *   validator count it.
  *
- * "No answer" is formancy's own (`unanswered` in `@formancy/core` 0.6.0,
- * as in 0.5.0):
+ * "No answer" is formancy's own (`unanswered` in `@formancy/core`, 0.5.0's,
+ * 0.6.0's and 0.15.0's alike):
  * absent, null, a text of nothing but whitespace, an empty list. R4 has no
  * null answer and no empty list, so each is an item with no answer. A
  * checkbox left false is answered false, as it is formancy's value.
@@ -39,7 +43,7 @@ import type { QuestionnaireItem } from './resource.js'
 import type { QuestionnaireResponseAnswer, ResponseCoding } from './response-resource.js'
 import { dateOf, dateTimeOf, decimalOf, integerOf, timeOf } from './values.js'
 
-/** Whether formancy holds no answer in `value`, as `@formancy/core`'s `unanswered` reads one, 0.5.0's and 0.6.0's -- but a checkbox's false, which is an answer. */
+/** Whether formancy holds no answer in `value`, as `@formancy/core`'s `unanswered` reads one, 0.5.0's to 0.15.0's -- but a checkbox's false, which is an answer. */
 export function unanswered(value: unknown): boolean {
   if (value === undefined || value === null) return true
   if (typeof value === 'string') return value.trim() === ''

@@ -327,10 +327,12 @@ async function clear(gate, at, measured) {
     'a required answer cleared is refused for it, and the CH ORF document is not made',
     rules.join() === 'required' && unmade ? null : `the response lists ${rules.join(', ') || 'nothing'}`,
   )
-  const live = await page.getByRole('status').textContent()
+  // formancy 0.15.0's renderer keeps status regions of its own in the
+  // form, silent here: the page's is the only one that speaks.
+  const speaking = (await page.getByRole('status').allTextContents()).filter((text) => text !== '')
   check(
     'and the page says so once, politely, to a screen reader',
-    live === w.form.refused(new Intl.NumberFormat(language).format(1)) ? null : `the status says ${JSON.stringify(live)}`,
+    speaking.length === 1 && speaking[0] === w.form.refused(new Intl.NumberFormat(language).format(1)) ? null : `the statuses say ${JSON.stringify(speaking)}`,
   )
   await measured('refused')
   await enter(at.submit)

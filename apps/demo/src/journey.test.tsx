@@ -172,7 +172,11 @@ describe('a visitor changing the answers', () => {
     expect(within(response).getByText('required').textContent).toBe('required')
     expect(within(response).getByText(/answers\.question/)).toBeDefined()
     expect(screen.getByText(en.document.notMade)).toBeDefined()
-    expect(screen.getByRole('status').textContent).toBe(en.form.refused('1'))
+    // formancy 0.15.0's renderer keeps status regions of its own in the
+    // form, silent here; the page's says the refusal, and is the only one
+    // that speaks.
+    const speaking = screen.getAllByRole('status').filter((status) => status.textContent !== '')
+    expect(speaking.map((status) => status.textContent)).toEqual([en.form.refused('1')])
     expect(await audited()).toEqual([])
   })
 
@@ -213,25 +217,91 @@ describe('a visitor changing the answers', () => {
 })
 
 describe('the page in Italian', () => {
-  // formancy 0.6.0 ships no Italian: what its renderer draws would fall
-  // back to English under an Italian page -- its own English, or the
-  // English the page gives it -- unless the page gives it Italian.
-  test("draws none of formancy's words in English", () => {
-    open('it')
-    const form = screen.getByRole('region', { name: WORDS.it.form.heading })
-    const english = [...Object.values(FORM_WORDS), ...Object.values(en.formancy)].flatMap((word): string[] =>
-      typeof word === 'string' && !word.includes('{') ? [word] : [],
-    )
-    expect(english).toContain(SUBMIT)
+  /** A placeholder in one of formancy's words, which its renderer fills: `{count}`, `{label}`. */
+  const PLACEHOLDER = /\{[^}]*\}/g
+
+  /**
+   * formancy's English words, each plural form of one on its own, but
+   * those with no letter outside their placeholders -- an error's
+   * "{label}: {problems}" -- which say nothing English of their own.
+   */
+  const english = [...Object.values(FORM_WORDS), ...Object.values(en.formancy)]
+    .flatMap((word): string[] => (typeof word === 'string' ? [word] : Object.values(word as Readonly<Record<string, string>>)))
+    .filter((word) => /\p{L}/u.test(word.replace(PLACEHOLDER, '')))
+
+  /** The demo form's label of `key` in `language`, as its catalogue gives it. */
+  const labelOf = (language: Language, key: string): string => String(sample.form.i18n?.messages?.[language]?.[`${key}.label`])
+
+  /**
+   * Whether a text the form draws in `language` says a word, its
+   * placeholders filled by anything, in any state in which a visitor's
+   * own typing reaches formancy's words: as it opens; with the question
+   * cleared and the form submitted, which says an answer is needed; and
+   * with the interpreter's language too long and a day before the
+   * earliest, submitted again, which say each is wrong.
+   */
+  async function drawsIn(language: Language): Promise<(word: string) => boolean> {
+    const user = userEvent.setup()
+    open(language)
+    const form = screen.getByRole('region', { name: WORDS[language].form.heading })
     // Each text the form draws, on its own: the form's whole textContent
     // runs a label into the next, and a word at the seam has no boundary.
     const drawn: string[] = []
-    const walker = document.createTreeWalker(form, NodeFilter.SHOW_TEXT)
-    while (walker.nextNode()) drawn.push(walker.currentNode.textContent ?? '')
-    const found = (word: string): boolean => drawn.some((text) => new RegExp(`(^|\\W)${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\W|$)`).test(text))
-    // A guard on the guard: the reading finds a text the form draws.
-    expect(found(WORDS.it.form.heading)).toBe(true)
-    expect(english.filter(found)).toEqual([])
+    const read = () => {
+      const walker = document.createTreeWalker(form, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) drawn.push(walker.currentNode.textContent ?? '')
+    }
+    const word = WORDS[language].formancy['form.submit']
+    if (typeof word !== 'string') throw new Error(`the page does not word the submit button as plain text in ${language}`)
+    const submit = () => user.click(within(form).getByRole('button', { name: word }))
+    read()
+    await user.clear(within(form).getByRole('textbox', { name: labelOf(language, 'question') }))
+    await submit()
+    read()
+    await user.click(within(form).getByRole('textbox', { name: labelOf(language, 'interpreter_language') }))
+    await user.paste('x'.repeat(81))
+    const day = within(form).getByLabelText(labelOf(language, 'available_from'))
+    await user.clear(day)
+    await user.type(day, '2025-12-31')
+    await submit()
+    read()
+    cleanup()
+    return (word) => {
+      const pattern = word
+        .split(PLACEHOLDER)
+        .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('.+?')
+      return drawn.some((text) => new RegExp(`(^|\\W)${pattern}(\\W|$)`).test(text))
+    }
+  }
+
+  // formancy 0.15.0 ships no Italian: what its renderer draws would fall
+  // back to English under an Italian page -- its own English, or the
+  // English the page gives it -- unless the page gives it Italian. Its
+  // words with a number in them are read too, and in the states a
+  // visitor's typing reaches: 0.15.0 counts the characters left under a
+  // field with a maximum length, three of the demo's form's, and words
+  // each error in a sentence of its own, and a reading of the plain words
+  // of the form as it opens passed an Italian page that said both in
+  // English.
+  test("draws none of formancy's words in English", async () => {
+    expect(english).toContain(SUBMIT)
+    // A guard on the guard: in English, the reading finds each word it
+    // must, the numbers in them filled in, so each state was reached.
+    const inEnglish = await drawsIn('en')
+    const reached = [
+      SUBMIT,
+      'You have {count} characters remaining.',
+      'You can enter up to {count} characters.',
+      'You have {count} characters too many.',
+      'This question needs an answer.',
+      'Enter at most {count} characters.',
+      'Enter {earliest} or later.',
+    ]
+    expect(reached.filter(inEnglish)).toEqual(reached)
+    const inItalian = await drawsIn('it')
+    expect(inItalian(WORDS.it.form.heading)).toBe(true)
+    expect(english.filter(inItalian)).toEqual([])
   })
 })
 

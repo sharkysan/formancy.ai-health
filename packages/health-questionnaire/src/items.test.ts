@@ -14,7 +14,7 @@ const digits = (value: unknown): unknown => JSON.parse(writeJson(value as never)
 
 describe('each version 1 field type', () => {
   // Plan 8.1's rows, read against @formancy/spec 0.5.0, whose field types
-  // 0.6.0's are: a field mapped to
+  // 0.6.0's and 0.15.0's are: a field mapped to
   // the wrong item type collects a different answer -- a textarea as a
   // one-line string, a checkbox as a choice -- and the validator would
   // accept the resource all the same.
@@ -349,15 +349,17 @@ describe('a computed field', () => {
     ).toEqual(['unmapped form.logic.rules[0].target'])
   })
 
-  // formancy computes a field while a visible rule hides it: on
+  // formancy computed a field while a visible rule hid it: on
   // @formancy/core 0.5.0 a name typed after the rule hid the field put its
   // computed value in the submission, inside a hidden group too, and the
   // field showed none (measured in review, 17 October 2026, and again on
   // 0.6.0, 19 October 2026). R4 gives a disabled item no answer, so every
-  // such submission would be refused,
-  // `disabled`, though formancy made it: refused here, as clearOnHide off
-  // is, where an author can act on it. A page a skip rule walks past keeps
-  // every value in formancy, and the response leaves all of them out.
+  // such submission would be refused, `disabled`, though formancy made
+  // it: refused here, as clearOnHide off is, where an author can act on
+  // it. 0.15.0 computes none into a hidden field (measured 20 December
+  // 2026); the refusal stands until a decision maps the rule (0020). A
+  // page a skip rule walks past keeps every value in formancy's engine,
+  // and the response leaves all of them out.
   test('refuses a computed rule on a field a visible rule can hide, and not on a skipped page', () => {
     const fields: FieldDef[] = [
       { key: 'consent', type: 'checkbox' },

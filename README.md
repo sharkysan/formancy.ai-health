@@ -47,8 +47,10 @@ give. [Not in 0.1.0](#not-in-010) lists those, and what 0.1.0 refuses.
 > [the changelog](./CHANGELOG.md#010--2026-10-19), and whom it is for
 > [below](#what-010-is). Since 12 December 2026, `main`, which no release
 > holds yet, also attaches a PDF/A-2b that Formancy Report 0.3.0 rendered,
-> proved by veraPDF in the validator gate, as
-> [the changelog's Unreleased](./CHANGELOG.md#unreleased) says.
+> proved by veraPDF in the validator gate; and since 20 December 2026 it
+> reads forms through formancy 0.15.0, whose admin writes spec version 7,
+> which is refused whole, as 0.1.0 refuses it. Both are in
+> [the changelog's Unreleased](./CHANGELOG.md#unreleased).
 
 **Start with [the getting-started guide](./docs/getting-started.md)**: from
 an empty npm project to a Questionnaire, its response, a document Bundle
@@ -149,6 +151,7 @@ open one is still open, are in
 - **PDF/A, and with it the CH EPR's MHD document.** In 0.1.0 no gate proves a producer of PDF/A, so every PDF/A declaration is refused ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)). `main` attaches a PDF/A-2b from Formancy Report 0.3.0's Node renderer, which the validator gate proves ([0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)); the MHD document is still to come.
 - **Extraction**: no resource is extracted from a QuestionnaireResponse.
 - **Germany, the United Kingdom, Austria and Europe.** CH Core and CH ORF are the only national profiles; the [formats](#the-formats-it-targets) say which come next.
+- **Forms of spec version 5, 6 or 7**, formancy 0.15.0's admin writing 7 into every form it makes: the packages map versions 1 to 4 and refuse a later one whole at `form.specVersion`, until a decision maps what each adds ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md), [0020](./docs/decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)).
 - **File, signature, ranking, matrix and rich-text items**, which refuse the form, naming the field ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md)).
 - **FHIRPath, FHIR's expression language, anywhere.** A visibility rule beyond a simple comparison refuses the form, and a computed field is exported read-only, never as a calculated item.
 - **Parts of CH ORF.** The Questionnaire is not put in the Bundle; the response names it by its url and version. A PDF, the Composition's receivers and contacts, and the rest [0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md) lists are refused.
@@ -363,7 +366,7 @@ lists what the claim does not cover.
 | `@formancy/report-render-pdf` | 0.3.0 | the manifest of `@formancy/health-corpus` |
 | `@formancy/report-runtime` | 0.3.0 | the manifest of `@formancy/health-corpus` |
 | `@formancy/report-spec` | 0.3.0 | the manifest of `@formancy/health-corpus` |
-| `@formancy/spec` | 0.6.0 | the manifest of `@formancy/health-ch`, `@formancy/health-questionnaire` |
+| `@formancy/spec` | 0.15.0 | the manifest of `@formancy/health-ch`, `@formancy/health-questionnaire` |
 | Node | `>=22.13.0`; CI runs 22 | the root `engines`; `.node-version` |
 | TypeScript | 6.0.3, declared `~6.0.3` | `pnpm-workspace.yaml` |
 | pnpm | 12.4.2, through corepack | the root `packageManager` |

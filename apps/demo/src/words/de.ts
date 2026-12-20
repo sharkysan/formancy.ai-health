@@ -103,7 +103,7 @@ export const de = {
     cases: {
       version: {
         heading: 'Ein Formular in einer Spec-Version, die hier nichts liest',
-        what: 'Das Formular sagt, es sei in Version 5 von formancys Spec geschrieben.',
+        what: 'Das Formular sagt, es sei in Version 8 von formancys Spec geschrieben.',
       },
       unmapped: {
         heading: 'Eine Regel, die die Abbildung nicht sagen kann',

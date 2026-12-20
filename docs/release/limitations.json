@@ -388,7 +388,7 @@
       ]
     },
     "0012": {
-      "reviewed": "sha256:aa4f753cd12d8ea047f8cf5e7394eab302f2e431258006ba185aef67835bc1c3",
+      "reviewed": "sha256:e8107a93bc48d05bf3fbe21f3c60932f01ef7ddf39efc5b79a24eed4be62dc51",
       "limitations": [
         {
           "area": "demo",
@@ -435,7 +435,7 @@
       ]
     },
     "0013": {
-      "reviewed": "sha256:241fc084e657cedf8e9655696c5441a29bccc2bede46c35471298b593c8bf470",
+      "reviewed": "sha256:253fada4c995ad8034aa2dec97450d4bf541360a8e1e0f13c70d4e84e0f72cc3",
       "limitations": [
         {
           "area": "demo",
@@ -444,13 +444,13 @@
         },
         {
           "area": "demo",
-          "says": "The demo's read-out leads to no radio group, set of tick boxes, ranking, matrix, file or signature, since formancy's React renderer, 0.5.0's and 0.6.0's alike, draws none of them as a control of the id its engine mints that takes the keyboard, and the page does not guess at the ids it makes of its own.",
+          "says": "The demo's read-out leads to no radio group, set of tick boxes, ranking or matrix, since formancy's React renderer 0.15.0 draws none of them as a control of the id its engine mints that takes the keyboard, and the page does not guess at the ids it makes of its own.",
           "heldBy": "apps/demo/src/engine.test.ts"
         }
       ]
     },
     "0014": {
-      "reviewed": "sha256:a51e4e8b4a04f8a05cd505ef9c68b3508e83a29205b339896253645d34c67cd5",
+      "reviewed": "sha256:21fbf7bc583ad066981728eb75643f21ebbc4affebf97b28246865e77ff9aca7",
       "limitations": [
         {
           "area": "demo",
@@ -470,11 +470,11 @@
       ]
     },
     "0015": {
-      "reviewed": "sha256:83ee253a514dc0e158482fd30a5ad95a9514bbe65ae6bf4eeac1504502be5674",
+      "reviewed": "sha256:5c2f285dd665123855fcc7df7077fe801a9a4d7d1c5fe79ae7161806997d5e40",
       "limitations": [
         {
           "area": "demo",
-          "says": "The demo wears formancy.ai's room as `@formancy/themes` 0.6.0 ships it, imported and copied nowhere, so its colours change only when this repository adopts a release that moves them, and are held to that package's `room.css`, not to formancy.ai's admin, which formancy holds to it.",
+          "says": "The demo wears formancy.ai's room as `@formancy/themes` 0.15.0 ships it, imported and copied nowhere, so its colours change only when this repository adopts a release that moves them, and are held to that package's `room.css`, not to formancy.ai's admin, which formancy holds to it.",
           "heldBy": "apps/demo/scripts/gate-page.test.mjs"
         },
         {
@@ -487,7 +487,7 @@
         },
         {
           "area": "forms",
-          "says": "The packages read forms through `@formancy/spec` 0.6.0, and Formancy Report 0.3.0 depends on 0.12.0, so an application that installs Report 0.3.0 beside them holds both copies; Report hashes its own definitions with its copy and names none of its types, so nothing one copy makes reaches the other."
+          "says": "The packages read forms through `@formancy/spec` 0.15.0, and Formancy Report 0.3.0 depends on 0.12.0, so an application that installs Report 0.3.0 beside them holds both copies; Report hashes its own definitions with its copy and names none of its types, so nothing one copy makes reaches the other."
         }
       ]
     },
@@ -566,6 +566,35 @@
         {
           "area": "demo",
           "says": "The demo's page carries the letter twice, as PDF/A-2b and plain for the case refused on purpose, and is the larger by it."
+        }
+      ]
+    },
+    "0020": {
+      "reviewed": "sha256:8bd96cdbf2f67f7119e1cc5741a9e70adb9b9c715555b5b7bb10ca4df8b5f272",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A form of spec version 5, 6 or 7, which `@formancy/spec` 0.15.0 reads, is refused whole at its version until a decision maps what each adds, and formancy 0.15.0's admin writes version 7 into every form it makes: the packages export a form written for version 1 to 4.",
+          "heldBy": "packages/health-questionnaire/src/questionnaire.test.ts"
+        },
+        {
+          "area": "demo",
+          "says": "The demo's Italian for formancy's character counts and errors is the page's own translation, given for the states a visitor reaches; a word formancy 0.15.0's renderer draws in another state, which formancy ships no Italian for, falls back to English on an Italian page.",
+          "heldBy": "apps/demo/src/journey.test.tsx"
+        },
+        {
+          "area": "demo",
+          "says": "The demo's page is one script of 922.39 kB, 263.19 kB gzipped, in the build of 20 December 2026, 123.28 kB more than with formancy 0.6.0, most of it formancy's spec, renderer and engine."
+        }
+      ]
+    },
+    "0021": {
+      "reviewed": "sha256:bafda770cd69620fe1ef5e74ca7e983289a371ea9aa4201463b07eb23127400a",
+      "limitations": [
+        {
+          "area": "demo",
+          "says": "The demo's browser gate measures a select's text behind Blueprint's drawn arrow with the arrow set aside, where it lies clear of the text and the browser is shown to clip a select's text to its content box, and measures the arrow itself by nothing; the rule is formancy.ai-data's, copied, and nothing compares the two.",
+          "heldBy": "apps/demo/scripts/gate-gradient.test.mjs"
         }
       ]
     }
