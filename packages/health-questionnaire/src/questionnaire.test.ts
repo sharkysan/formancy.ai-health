@@ -1,12 +1,9 @@
 import { Refusal, writeJson } from '@formancy/health-core'
-import { SPEC_VERSIONS } from '@formancy/spec'
+import { SPEC_VERSIONS, type FieldDef, type LogicRule } from '@formancy/spec'
 import { describe, expect, test } from 'vitest'
 import { placesOf } from './places.js'
 import { SPEC_VERSIONS_MAPPED, pairsOf, toQuestionnaire } from './questionnaire.js'
 import { HOST, URL, exported, form, refused, ruled } from './test-support.js'
-
-/** The versions `@formancy/spec` 0.15.0 reads that are refused whole (0020). */
-const REFUSED_VERSIONS = ['5', '6', '7'] as const
 
 const name = { key: 'given_name', type: 'text', label: 'Given name', required: true } as const
 
@@ -46,7 +43,7 @@ describe('toQuestionnaire', () => {
   // if it were a version that is read, a field's new meaning would be
   // exported as its old one. It is refused before anything else of it is
   // read, and is its only refusal, since nothing else about it is known.
-  test.each(['5', '0', 4, undefined])('refuses a form of spec version %s, and says nothing else of it', (specVersion) => {
+  test.each(['8', '0', 4, undefined])('refuses a form of spec version %s, and says nothing else of it', (specVersion) => {
     expect(refused({ ...form([{ key: 'x', type: 'signature' }]), specVersion })).toEqual(['version form.specVersion'])
   })
 
@@ -59,7 +56,7 @@ describe('toQuestionnaire', () => {
   // in.
   test("refuses the host's context first, beside a version's, and maps no field under one it refuses", () => {
     const wrong = { ...HOST, base: 'no base' }
-    expect(refused({ ...form([name]), specVersion: '5' }, wrong)).toEqual(['grammar context.base', 'version form.specVersion'])
+    expect(refused({ ...form([name]), specVersion: '8' }, wrong)).toEqual(['grammar context.base', 'version form.specVersion'])
     expect(refused(form([{ key: 'drawn', type: 'signature' }]), wrong)).toEqual(['grammar context.base'])
   })
 
@@ -71,17 +68,25 @@ describe('toQuestionnaire', () => {
 
   // A spec release that reads another version would be read here as if
   // the mapping had been decided for it. This fails until somebody has:
-  // for 5 to 7, which @formancy/spec 0.15.0 reads, the decision so far is
-  // to refuse them whole (0020).
-  test('maps or refuses by name every spec version the @formancy/spec it reads reads', () => {
-    expect([...SPEC_VERSIONS_MAPPED, ...REFUSED_VERSIONS]).toEqual([...SPEC_VERSIONS])
+  // for 5 to 7, which @formancy/spec 0.15.0 reads, each property and rule
+  // they add is mapped, refused by name or not carried (0022).
+  test('maps every spec version the @formancy/spec it reads reads, and no other', () => {
+    expect([...SPEC_VERSIONS_MAPPED]).toEqual([...SPEC_VERSIONS])
   })
 
-  // formancy's admin writes version 7 into every form it makes, and 5 to
-  // 7 add properties and rules no mapping here has been decided for: a
-  // form of one is refused for its version alone, read no further.
-  test.each(REFUSED_VERSIONS)('refuses a form of spec version %s, which @formancy/spec reads, for its version', (specVersion) => {
-    expect(refused({ ...form([name]), specVersion })).toEqual(['version form.specVersion'])
+  // formancy's admin writes version 7 into every form it makes. 5 to 7
+  // add properties and rules, and change nothing a version 4 form says:
+  // a form of 5, 6 or 7 holding only what 4 has is the same
+  // Questionnaire, byte for byte, as the same form of 4. Read as a later
+  // version's, a field would have been mapped as something else, and
+  // refused, it would not be exported at all, as 0.1.0 refuses it.
+  test.each(['5', '6', '7'] as const)("maps a form of spec version %s holding only version 4's constructs as version 4's", (specVersion) => {
+    const fields: FieldDef[] = [
+      { key: 'about', type: 'page', label: 'About', fields: [name, { key: 'size', type: 'radio', label: 'Size', options: [{ value: 's', label: 'Small' }] }] },
+      { key: 'reason', type: 'textarea', label: 'Reason' },
+    ]
+    const rules: LogicRule[] = [{ target: 'reason', kind: 'visible', cel: "size == 's'" }]
+    expect(writeJson(exported({ ...ruled(fields, rules), specVersion }))).toBe(writeJson(exported(ruled(fields, rules))))
   })
 
   // What a form means is formancy's validator's to say (0002): a form it

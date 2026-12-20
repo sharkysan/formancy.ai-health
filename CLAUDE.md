@@ -105,8 +105,9 @@ parser of its own, and holds the one `Refusal` every package refuses with
 `@formancy/health-questionnaire` exports a formancy form, read through
 `@formancy/spec` 0.15.0, as an SDC 4.0.0 Questionnaire, or refuses it whole
 ([0006](docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md)),
-a form of spec version 5 to 7 among them until a decision maps what each
-adds ([0020](docs/decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)),
+every spec version 1 to 7, what 5 to 7 add to a field or an option
+mapped, refused by name or not carried as `properties.ts` holds
+([0022](docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)),
 and a submission of it as a QuestionnaireResponse walked from that
 Questionnaire's own mapping
 ([0007](docs/decisions/0007-a-formancy-submission-is-a-questionnaireresponse-of-the-same-mapping-refused-whole-where-an-answer-cannot-be-one.md)).

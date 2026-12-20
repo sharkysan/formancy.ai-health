@@ -404,3 +404,73 @@ describe('a computed field', () => {
     expect(skipped.item?.[1]?.item).toEqual([{ linkId: 'total', type: 'decimal', readOnly: true }])
   })
 })
+
+describe('what spec versions 5 to 7 add to a field and an option', () => {
+  /** The one item of a version 7 form whose one field is `field`. */
+  const sevenItem = (field: FieldDef) => exported(form([field], { specVersion: '7' })).item?.[0]
+
+  // Each says what a person reads or answers, and SDC has an element for
+  // most -- a help item, `entryFormat`, `initial`, `optionExclusive` --
+  // that no decision here has mapped yet (0022). Left out, the
+  // Questionnaire would show a question without its explanation, start an
+  // answer empty that the form starts filled, or let a "none of these" be
+  // ticked beside the rest; so each refuses the form, by its name.
+  test('refuses a description, a placeholder and a default, at each', () => {
+    expect(
+      refused(
+        form([{ key: 'reason', type: 'text', label: 'Reason', description: 'Why you come', placeholder: 'A cough', default: 'none' }], { specVersion: '7' }),
+      ),
+    ).toEqual(['unmapped form.model.fields[0].description', 'unmapped form.model.fields[0].placeholder', 'unmapped form.model.fields[0].default'])
+  })
+
+  // A precision is the width of every answer, fractions of a second
+  // included (formancy.ai 0238): an item without it would take an answer
+  // of another width than the form does.
+  test('refuses a time or an instant that declares its precision', () => {
+    expect(refused(form([{ key: 'arrival', type: 'time', label: 'Arrival', precision: 3 }], { specVersion: '7' }))).toEqual([
+      'unmapped form.model.fields[0].precision',
+    ])
+  })
+
+  // formancy refuses an answer holding an exclusive option with anything
+  // else; a choice item without it would accept one.
+  test("refuses an option chosen alone or not at all, at the option's exclusive", () => {
+    const topics: FieldDef = {
+      key: 'topics',
+      type: 'selectboxes',
+      label: 'Topics',
+      options: [option('a', 'A'), { ...option('none', 'None'), exclusive: true }],
+    }
+    expect(refused(form([topics], { specVersion: '7' }))).toEqual(['unmapped form.model.fields[0].options[1].exclusive'])
+  })
+
+  // The answers a source is told stand only beside the source, which is
+  // refused: each is named.
+  test('refuses the answers a source of options reads, beside the source', () => {
+    expect(
+      refused(
+        form(
+          [
+            { key: 'clinic', type: 'select', label: 'Clinic', optionsSource: 'clinics', optionsReads: ['canton'] },
+            { key: 'canton', type: 'text' },
+          ],
+          { specVersion: '7' },
+        ),
+      ),
+    ).toEqual(['unmapped form.model.fields[0].optionsReads', 'unmapped form.model.fields[0].optionsSource'])
+  })
+
+  // Presentation, in formancy's own words: the order options are shown
+  // in, an option that keeps its place, a number's grouping and the
+  // places it is shown with -- "never what is stored" -- and the purpose
+  // a browser fills the box for. Their absence changes no answer, as a
+  // widget's does not, so the item is the one written without them.
+  test('does not carry a shuffle, a kept place, grouping, decimals or an autocomplete purpose', () => {
+    const topics: FieldDef = { key: 'topics', type: 'selectboxes', label: 'Topics', options: [option('a', 'A'), option('b', 'B')] }
+    expect(sevenItem({ ...topics, shuffle: true, options: [option('a', 'A'), { ...option('b', 'B'), keepPlace: true }] })).toEqual(onlyItem(topics))
+    const weight: FieldDef = { key: 'weight', type: 'number', label: 'Weight' }
+    expect(sevenItem({ ...weight, grouping: true, decimals: 2 })).toEqual(onlyItem(weight))
+    const given: FieldDef = { key: 'given', type: 'text', label: 'Given name' }
+    expect(sevenItem({ ...given, autocomplete: 'given-name' })).toEqual(onlyItem(given))
+  })
+})

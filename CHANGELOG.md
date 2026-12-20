@@ -10,6 +10,29 @@ later.
 
 ## Unreleased
 
+**A form of spec version 5, 6 or 7 is read, as formancy's admin writes
+every form** ([0022](docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)). formancy 0.15.0's admin writes version 7,
+which the packages refused whole at `form.specVersion`; 0.1.0 refuses
+it still. 5 to 7 add no field type, and change nothing an earlier version
+says, so a form of one holding only what version 4 has is the same
+Questionnaire, byte for byte. What they add is decided property by
+property, in one table typed against formancy's own types:
+
+- **Refused by name**, until a decision maps each: a field's help text
+  (`description`), example answer (`placeholder`), `default` and a
+  time's `precision`, the answers a source of options is told
+  (`optionsReads`), and an option chosen alone (`exclusive`) -- each
+  says what a person reads or answers, and SDC has an element for most of
+  them, which no decision here has mapped yet.
+- **Not carried**, as presentation in formancy's own words: an
+  `autocomplete` purpose, a `shuffle` and an option's `keepPlace`, a
+  number's `grouping` and `decimals`, as a widget is not.
+- **Refused as before**: version 7's `suggest` and `offered` rules, at
+  their kind, and its calls, `hasRole` among them, at a rule's `cel`.
+
+The corpus's intake is a form of version 7 carrying everything not
+carried, and its 52 entries are byte for byte what they were.
+
 **The README says where a production licence is asked for, at its top.**
 The one sentence that named info@formancy.ai sat under the licence's
 table, far below what a reader who is deciding whether to buy reads first.
@@ -31,12 +54,8 @@ latest, and 0.6.0 was two months behind it. Nothing a package writes
 changed: the corpus's 52 entries are byte for byte what 0.6.0 made. What
 an integrator meets:
 
-- **A form of spec version 5, 6 or 7 is refused whole**, at
-  `form.specVersion`, as any version the mapping does not read is.
-  0.15.0's spec reads 1 to 7 and its admin writes 7 into every form, so a
-  form formancy's admin makes today is refused, as 0.1.0 refuses it; the
-  mapping of what 5 to 7 add is the next decision's. A test names every
-  version the spec reads as mapped or refused.
+- **A form of spec version 5, 6 or 7 was refused whole** here, at
+  `form.specVersion`, as 0.1.0 refuses it, until 0022, above, read it.
 - **What formancy's engine does changed, and the export did not.** 0.15.0
   no longer computes a field while a visible rule hides it, removes a
   value set while hidden, leaves a skipped page out of its new

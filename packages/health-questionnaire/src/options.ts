@@ -14,10 +14,13 @@
  * `http://example.org` is an error for a system, and the validator says so.
  *
  * An option's picture is presentation, an address the Questionnaire does
- * not carry.
+ * not carry, and so is the place it keeps among shuffled options. An
+ * option chosen alone or not at all, `exclusive`, is refused at it until a
+ * decision maps it (0022).
  */
 import { code, item, member, uri, type Refusals } from '@formancy/health-core'
 import type { FieldDef } from '@formancy/spec'
+import { REFUSED_OPTION_PROPERTIES } from './properties.js'
 import type { AnswerOption, Coding } from './resource.js'
 import type { Texts } from './texts.js'
 
@@ -41,6 +44,7 @@ export function answerOptionsOf(field: FieldDef, path: string, url: string, text
   const options: AnswerOption[] = []
   for (const [index, option] of field.options.entries()) {
     const at = item(member(path, 'options'), index)
+    for (const property of REFUSED_OPTION_PROPERTIES) if (option[property] !== undefined) refusals.add('unmapped', member(at, property))
     const coding = refusals.take(() => optionCoding(url, field.key, option.value, member(at, 'value')))
     const label = texts.of(option.label, member(at, 'label'))
     if (coding === undefined || label === undefined) continue
