@@ -410,17 +410,17 @@ describe('what spec versions 5 to 7 add to a field and an option', () => {
   const sevenItem = (field: FieldDef) => exported(form([field], { specVersion: '7' })).item?.[0]
 
   // Each says what a person reads or answers, and SDC has an element for
-  // most -- a help item, `entryFormat`, `initial`, `optionExclusive` --
-  // that no decision here has mapped yet (0022). Left out, the
-  // Questionnaire would show a question without its explanation, start an
-  // answer empty that the form starts filled, or let a "none of these" be
-  // ticked beside the rest; so each refuses the form, by its name.
-  test('refuses a description, a placeholder and a default, at each', () => {
+  // most -- `entryFormat`, `initial`, `optionExclusive` -- that no
+  // decision here has mapped yet (0022). Left out, the Questionnaire would
+  // start an answer empty that the form starts filled, or let a "none of
+  // these" be ticked beside the rest; so each refuses the form, by its
+  // name. A help text is mapped (0023), and refuses nothing here.
+  test('refuses a placeholder and a default, at each', () => {
     expect(
       refused(
         form([{ key: 'reason', type: 'text', label: 'Reason', description: 'Why you come', placeholder: 'A cough', default: 'none' }], { specVersion: '7' }),
       ),
-    ).toEqual(['unmapped form.model.fields[0].description', 'unmapped form.model.fields[0].placeholder', 'unmapped form.model.fields[0].default'])
+    ).toEqual(['unmapped form.model.fields[0].placeholder', 'unmapped form.model.fields[0].default'])
   })
 
   // A precision is the width of every answer, fractions of a second
@@ -472,5 +472,70 @@ describe('what spec versions 5 to 7 add to a field and an option', () => {
     expect(sevenItem({ ...weight, grouping: true, decimals: 2 })).toEqual(onlyItem(weight))
     const given: FieldDef = { key: 'given', type: 'text', label: 'Given name' }
     expect(sevenItem({ ...given, autocomplete: 'given-name' })).toEqual(onlyItem(given))
+  })
+})
+
+describe("a field's help text", () => {
+  /** The item control R4 calls help, as the item that carries a help text claims it. */
+  const HELP = {
+    url: 'http://hl7.org/fhir/StructureDefinition/questionnaire-itemControl',
+    valueCodeableConcept: { coding: [{ system: 'http://hl7.org/fhir/questionnaire-item-control', code: 'help' }] },
+  }
+  const seven = (fields: FieldDef[], more = {}) => form(fields, { specVersion: '7', ...more })
+
+  // formancy's description is help text under the question, read out
+  // after the control's name rather than as part of it (formancy.ai 0194).
+  // R4 says help for a question, a group or the whole questionnaire as a
+  // display item nested in what it explains, with the item control
+  // `help`. Written as the question's own text it would become part of
+  // its name; as a display item beside it, a text of its own that
+  // explains nothing. Its linkId is the key and `.help`, which no key can
+  // be, since a key holds no dot (0023).
+  test('is a display item under its question, claiming the help item control', () => {
+    const reason: FieldDef = { key: 'reason', type: 'text', label: 'Reason', description: 'Why you come' }
+    expect(exported(seven([reason])).item).toEqual([
+      { linkId: 'reason', text: 'Reason', type: 'string', item: [{ extension: [HELP], linkId: 'reason.help', text: 'Why you come', type: 'display' }] },
+    ])
+  })
+
+  // On a group, a page or a repeater formancy's description explains the
+  // whole set: R4's help item for a group stands in it, first, before the
+  // fields it explains, and they keep their order.
+  test.each(['group', 'page', 'repeater'] as const)('stands first in a %s, before its fields', (type) => {
+    const address: FieldDef = { key: 'address', type, label: 'Address', description: 'Where you live', fields: [{ key: 'city', type: 'text' }] }
+    expect(exported(seven([address])).item?.[0]?.item).toEqual([
+      { extension: [HELP], linkId: 'address.help', text: 'Where you live', type: 'display' },
+      { linkId: 'city', type: 'string' },
+    ])
+  })
+
+  // A help text is a text a person reads, translated as a label is: each
+  // language asked for is written beside it, and one the catalogue lacks
+  // it in refuses the form at it, never filled from the default language.
+  test('is translated into each language asked for, and refused where one is missing', () => {
+    const reason: FieldDef = { key: 'reason', type: 'text', label: { $t: 'l' }, description: { $t: 'd' } }
+    const i18n = (fr: Record<string, string>) => ({ i18n: { defaultLocale: 'de-CH', messages: { 'de-CH': { l: 'Grund', d: 'Warum' }, fr } } })
+    const help = exported(seven([reason], i18n({ l: 'Motif', d: 'Pourquoi' })), { ...HOST, languages: ['fr'] }).item?.[0]?.item?.[0]
+    expect(help?.text).toBe('Warum')
+    expect(help?._text).toEqual({
+      extension: [
+        {
+          url: 'http://hl7.org/fhir/StructureDefinition/translation',
+          extension: [
+            { url: 'lang', valueCode: 'fr' },
+            { url: 'content', valueString: 'Pourquoi' },
+          ],
+        },
+      ],
+    })
+    expect(refused(seven([reason], i18n({ l: 'Motif' })), { ...HOST, languages: ['fr'] })).toEqual(['missing form.model.fields[0].description (fr)'])
+  })
+
+  // R4's que-1: a display item holds no item, so a static text's help
+  // has nowhere to stand, and is refused rather than dropped.
+  test('is refused on a static text, which holds no item', () => {
+    expect(refused(seven([{ key: 'notice', type: 'static', label: 'Read this', description: 'Please' }]))).toEqual([
+      'unmapped form.model.fields[0].description',
+    ])
   })
 })

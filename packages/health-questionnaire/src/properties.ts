@@ -1,7 +1,7 @@
 /**
  * What becomes of each property a formancy field or option can carry,
  * decided here once for every property `@formancy/spec` 0.15.0 defines,
- * versions 1 to 7 (0006, 0022):
+ * versions 1 to 7 (0006, 0022, 0023):
  *
  * - `mapped`: the mapping reads it, and writes it where SDC has an
  *   element that says it, or refuses it by what it holds (items.ts,
@@ -33,11 +33,12 @@ export const FIELD_PROPERTIES = {
   fields: 'mapped',
   clearOnHide: 'mapped',
   label: 'mapped',
-  // Version 5: help text, an example in the empty box and the answer a
-  // fresh form starts with are each what a person reads or answers, with
-  // no decision mapping them yet; the purpose a browser fills a box for,
-  // and the order options are shown in, are presentation (0022).
-  description: 'refused',
+  // Version 5: help text is a help item under what it explains (0023); an
+  // example in the empty box and the answer a fresh form starts with are
+  // each what a person reads or answers, with no decision mapping them
+  // yet; the purpose a browser fills a box for, and the order options are
+  // shown in, are presentation (0022).
+  description: 'mapped',
   autocomplete: 'not carried',
   placeholder: 'refused',
   default: 'refused',

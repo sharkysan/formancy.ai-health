@@ -594,11 +594,11 @@
       ]
     },
     "0022": {
-      "reviewed": "sha256:01530f08fba0701490504f034ff420e87919493c7253f8f34f5fc624a7cbb132",
+      "reviewed": "sha256:e2b3fce32843a8002570c726d718444d6a27ab8a1ac838b43ab84ac0575d2ab9",
       "limitations": [
         {
           "area": "forms",
-          "says": "A form of spec version 5, 6 or 7 holding a field's help text (`description`), an example answer (`placeholder`), a `default`, a time's `precision`, the answers a source is told (`optionsReads`) or an option chosen alone (`exclusive`) is refused whole, each by name, until a decision maps it -- whatever it holds, `exclusive: false` included.",
+          "says": "A form of spec version 5, 6 or 7 holding an example answer (`placeholder`), a `default`, a time's `precision`, the answers a source is told (`optionsReads`) or an option chosen alone (`exclusive`) is refused whole, each by name, until a decision maps it -- whatever it holds, `exclusive: false` included.",
           "heldBy": "packages/health-questionnaire/src/items.test.ts"
         },
         {
@@ -614,6 +614,30 @@
         {
           "area": "forms",
           "says": "0.1.0 refuses every form of spec version 5 to 7 at its version, the forms formancy's admin writes among them; `main` reads them, and the next release carries it."
+        }
+      ]
+    },
+    "0023": {
+      "reviewed": "sha256:2eab9d6b180e03cf388e96b54e3d363fcf6049ddcc0e711a77d5b663df4733a0",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A field's help text (`description`) is a help item, R4's item control `help`: a renderer that follows R4 shows it when a person asks for help, behind a button or the like, where formancy draws it under the question and reads it out after the control's name.",
+          "heldBy": "packages/health-questionnaire/src/items.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "A question's help item is nested in the question's own item, so a reader that looks for nested items only in a group meets one in a question; its linkId is the key and `.help`, a name the package makes.",
+          "heldBy": "packages/health-questionnaire/src/items.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "A static text with a help text (`description`) refuses the form, at it: a display item holds no item in R4.",
+          "heldBy": "packages/health-questionnaire/src/items.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "0.1.0 refuses every form of spec version 5 to 7, help text and all; `main` maps help text, and the next release carries it."
         }
       ]
     }

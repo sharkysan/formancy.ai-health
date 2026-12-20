@@ -78,9 +78,16 @@ the HL7 validator counts against each row's answers, so that no response
 would validate: one, on a required repeater, is what `required` says
 already, and one above is refused. `pattern`, `format`, `mask` and an
 `optionsSource` are refused, and so, from spec version 5 on, are a
-field's `description`, `placeholder`, `default` and `precision`, an
-`optionsReads` and an option's `exclusive`, each by name, until a
-decision maps it ([0022](../../docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)).
+field's `placeholder`, `default` and `precision`, an `optionsReads`
+and an option's `exclusive`, each by name, until a decision maps it
+([0022](../../docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)).
+A field's help text, its `description` from version 5 on, is a help
+item: a `display` item claiming R4's item control `help`, linkId the
+key and `.help`, translated as a label is, in the field's own item --
+first in a group's, a page's or a repeater's. R4 shows it when a person
+asks for help, where formancy draws it under the question; a static
+text's is refused, since a display item holds no item
+([0023](../../docs/decisions/0023-a-fields-help-text-is-a-help-item-in-the-item-it-explains.md)).
 A whole-number bound past R4's 32 bits is refused, never wrapped.
 
 Rules: a `visible` rule is `enableWhen` where its CEL is a comparison of a

@@ -122,6 +122,26 @@ describe('toQuestionnaireResponse', () => {
     expect(writeJson(answered(form([reason, urgency], { specVersion: '7' }), answers))).toBe(writeJson(answered(form([reason, urgency]), answers)))
   })
 
+  // A help text is a display item the Questionnaire nests in what it
+  // explains (0023), which no answer is given to: the walk of the answers
+  // pairs each field with its item, and a help item taken for a field
+  // would put a container's answers beside the wrong items, or stop the
+  // walk. A question's, a group's, a page's and a repeater's are passed
+  // over, and the response is the one of the form without them.
+  test('answers a form whose fields carry help texts as the same form without them', () => {
+    const fields = (help: boolean): FieldDef[] => {
+      const described = (field: FieldDef, description: string): FieldDef => (help ? { ...field, description } : field)
+      return [
+        described(reason, 'Why you come'),
+        described({ key: 'address', type: 'group', fields: [{ key: 'city', type: 'text' }] }, 'Where you live'),
+        described({ key: 'more', type: 'page', fields: [described({ key: 'note', type: 'text' }, 'Anything else')] }, 'The rest'),
+        described({ key: 'contacts', type: 'repeater', fields: [{ key: 'contact', type: 'text' }] }, 'Who to call'),
+      ]
+    }
+    const answers = { reason: 'x', address: { city: 'y' }, note: 'z', contacts: [{ _id: 'r1', contact: 'w' }] }
+    expect(writeJson(answered(form(fields(true), { specVersion: '7' }), answers))).toBe(writeJson(answered(form(fields(false), { specVersion: '7' }), answers)))
+  })
+
   // The host's context is untrusted all the same: a status R4 does not
   // have, a time without its zone, a subject that is an address, an author
   // R4 does not allow (an Observation), and the Questionnaire's own

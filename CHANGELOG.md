@@ -10,6 +10,30 @@ later.
 
 ## Unreleased
 
+**A field's help text is exported, as R4's help item**
+([0023](docs/decisions/0023-a-fields-help-text-is-a-help-item-in-the-item-it-explains.md)).
+formancy's admin offers help text, a field's `description`, on every
+field from spec version 5, and a form holding one was refused whole by
+name. It is now a `display` item in the item it explains, claiming R4's
+item control `help`, its linkId the key and `.help`, translated into
+each language asked for as a label is: a question's only nested item,
+first in a group's, a page's or a repeater's. What it costs:
+
+- **Where it is shown is not formancy's.** formancy draws help text
+  under the question; a renderer that follows R4 shows it when a person
+  asks for help.
+- **A question item may now hold an item**, its help, which R4 allows
+  and the validator accepts.
+- **A static text with a help text is refused**, at its `description`:
+  a display item holds no item in R4.
+
+The answers to a form with help texts are the QuestionnaireResponse of
+the form without them. The corpus's intake holds a help text on a
+question, a group, a repeater and a page, which the HL7 validator
+accepts, and the corpus's guard derives every item control the package
+writes. The demo's read-out knows the item control, and reads a help
+item where the resource nests it.
+
 **A form of spec version 5, 6 or 7 is read, as formancy's admin writes
 every form** ([0022](docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)). formancy 0.15.0's admin writes version 7,
 which the packages refused whole at `form.specVersion`; 0.1.0 refuses
@@ -18,12 +42,13 @@ says, so a form of one holding only what version 4 has is the same
 Questionnaire, byte for byte. What they add is decided property by
 property, in one table typed against formancy's own types:
 
-- **Refused by name**, until a decision maps each: a field's help text
-  (`description`), example answer (`placeholder`), `default` and a
-  time's `precision`, the answers a source of options is told
-  (`optionsReads`), and an option chosen alone (`exclusive`) -- each
-  says what a person reads or answers, and SDC has an element for most of
-  them, which no decision here has mapped yet.
+- **Refused by name**, until a decision maps each: a field's example
+  answer (`placeholder`), `default` and a time's `precision`, the
+  answers a source of options is told (`optionsReads`), and an option
+  chosen alone (`exclusive`) -- each says what a person reads or
+  answers, and SDC has an element for most of them, which no decision
+  here has mapped yet. A field's help text (`description`) was refused
+  here too, until 0023, above, mapped it.
 - **Not carried**, as presentation in formancy's own words: an
   `autocomplete` purpose, a `shuffle` and an option's `keepPlace`, a
   number's `grouping` and `decimals`, as a widget is not.

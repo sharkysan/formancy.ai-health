@@ -10,6 +10,11 @@
  *   an answer is there (`unanswered` in `@formancy/core`, 0.5.0 to 0.15.0). Where
  *   they do not, it is refused (REQUIRED_REFUSED).
  * - `label` is `text`, with its translations (texts.ts).
+ * - `description`, from spec version 5 on, is a help item: a display
+ *   item claiming R4's item control `help`, with its translations, in
+ *   the item it explains -- first, in a group's (0023). A static text,
+ *   itself a display item, holds no item (que-1), and its description is
+ *   refused.
  * - `maxLength` is `maxLength`, `minLength` the `minLength` extension;
  *   `min` and `max`, `earliest` and `latest` the `minValue` and `maxValue`
  *   extensions, each of the item's own type (values.ts).
@@ -25,8 +30,8 @@
  *   FHIRPath, and are refused; so is `clearOnHide: false` on a field a
  *   rule can hide, whose answer formancy keeps while R4 drops a disabled
  *   item's.
- * - From spec version 5 on, `description`, `placeholder`, `default`,
- *   `precision` and `optionsReads` are refused, each by name, until a
+ * - From spec version 5 on, `placeholder`, `default`, `precision` and
+ *   `optionsReads` are refused, each by name, until a
  *   decision maps it (0022).
  *
  * Not carried, because they say how a form looks and not what it collects
@@ -42,12 +47,12 @@
  * 'http://hl7.org/fhir/questionnaire-item-control' version '4.0.1'`).
  */
 import type { FieldDef } from '@formancy/spec'
-import { code, member, type FhirInteger, type Refusals } from '@formancy/health-core'
+import { code, member, uri, type FhirInteger, type Refusals } from '@formancy/health-core'
 import { itemTypeOf, repeats, type ItemType } from './item-types.js'
 import { answerOptionsOf } from './options.js'
 import type { Place, Places } from './places.js'
 import { REFUSED_FIELD_PROPERTIES } from './properties.js'
-import { EXTENSION, type Extension, type QuestionnaireItem } from './resource.js'
+import { EXTENSION, ITEM_CONTROL, type Extension, type QuestionnaireItem } from './resource.js'
 import type { RuleEffects } from './rules.js'
 import type { Texts } from './texts.js'
 import { dateOf, dateTimeOf, decimalOf, integerOf, timeOf } from './values.js'
@@ -68,6 +73,20 @@ import { dateOf, dateTimeOf, decimalOf, integerOf, timeOf } from './values.js'
  * is for the answers' export to refuse, and it does (response.ts, 0007).
  */
 const REQUIRED_REFUSED: ReadonlySet<FieldDef['type']> = new Set(['checkbox', 'group', 'page', 'static'])
+
+/**
+ * The linkId of the help item in the item of the field keyed `key`. A key
+ * holds no dot (formancy's `fieldKey`, which `validateSchema` holds a form
+ * to), so no field's linkId is one, and the answers' walk passes it over
+ * by it (questionnaire.ts).
+ */
+export const helpLinkId = (key: string): string => `${key}.help`
+
+/** R4's item control `help`, which a help item claims. */
+const HELP: Extension = {
+  url: EXTENSION.itemControl,
+  valueCodeableConcept: { coding: [{ system: uri(ITEM_CONTROL, 'Questionnaire.item.extension'), code: code('help', 'Questionnaire.item.extension') }] },
+}
 
 /** What mapping a field needs of the rest of the export. */
 export interface ItemScope {
@@ -121,6 +140,22 @@ function constraintsOf(field: FieldDef, type: ItemType, path: string, scope: Ite
   return found
 }
 
+/** The help item of `field` at `path`, an item of `type`: none without a description, and refused on a display item. */
+function helpOf(field: FieldDef, type: ItemType, path: string, scope: ItemScope): QuestionnaireItem | undefined {
+  if (field.description === undefined) return undefined
+  const at = member(path, 'description')
+  if (type === 'display') return scope.refusals.add('unmapped', at)
+  const help = scope.texts.of(field.description, at)
+  if (help === undefined) return undefined
+  return {
+    extension: [HELP],
+    linkId: helpLinkId(field.key),
+    text: help.text,
+    ...(help.translations === undefined ? {} : { _text: help.translations }),
+    type: code('display', at),
+  }
+}
+
 /** The item of the field at `place`, or undefined with what it cannot say in the scope's refusals. */
 function itemOf(place: Place, scope: ItemScope): QuestionnaireItem | undefined {
   const { refusals, effects } = scope
@@ -133,11 +168,12 @@ function itemOf(place: Place, scope: ItemScope): QuestionnaireItem | undefined {
   if (field.clearOnHide === false && effects.hideable(place)) refusals.add('unmapped', member(path, 'clearOnHide'))
   const text = field.label === undefined ? undefined : scope.texts.of(field.label, member(path, 'label'))
   const constraints = constraintsOf(field, type, path, scope)
-  let children: QuestionnaireItem[] | undefined
+  const help = helpOf(field, type, path, scope)
+  const children: QuestionnaireItem[] = help === undefined ? [] : [help]
   if (type === 'group') {
     // R4's que-1: a group has items. formancy may hold an empty one.
     if (place.children.length === 0) refusals.add('unmapped', member(path, 'fields'))
-    else children = itemsOf(place.children, scope)
+    else children.push(...itemsOf(place.children, scope))
   }
   if (refusals.count > before) return undefined
   const enabling = effects.enabling.get(field)
@@ -154,7 +190,7 @@ function itemOf(place: Place, scope: ItemScope): QuestionnaireItem | undefined {
     ...(effects.readOnly.has(field) ? { readOnly: true } : {}),
     ...(constraints.maxLength === undefined ? {} : { maxLength: constraints.maxLength }),
     ...(constraints.answerOption === undefined ? {} : { answerOption: constraints.answerOption }),
-    ...(children === undefined ? {} : { item: children }),
+    ...(children.length === 0 ? {} : { item: children }),
   }
 }
 
