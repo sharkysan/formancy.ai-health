@@ -94,6 +94,8 @@ export interface Words {
     readonly yes: string
     readonly no: string
     readonly options: string
+    /** Said before the canonical of the value set a question's options come from, which the resource does not hold. */
+    readonly fromValueSet: string
     readonly shownWhen: string
     /** How several conditions join: R4's enableBehavior `all` and `any`. */
     readonly joined: { readonly all: string; readonly any: string }

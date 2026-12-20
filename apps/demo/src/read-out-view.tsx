@@ -113,6 +113,14 @@ function Item({ item, depth, id, words, targetOf }: Omit<ItemsProps, 'items' | '
         <dd>{item.required ? words.yes : words.no}</dd>
         <dt>{words.repeats}</dt>
         <dd>{item.repeats ? words.yes : words.no}</dd>
+        {item.valueSet === undefined ? null : (
+          <>
+            <dt>{words.options}</dt>
+            <dd>
+              {words.fromValueSet} <code>{item.valueSet}</code>
+            </dd>
+          </>
+        )}
         {item.options.length === 0 ? null : (
           <>
             <dt id={`${id}-options`}>{words.options}</dt>

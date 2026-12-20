@@ -16,6 +16,10 @@
     {
       "id": "http://fhir.ch/ig/ch-core/StructureDefinition/ch-core-gln-identifier#gln-startswith76",
       "reason": "gln-startswith76, CH Core 6.0.0's 'GLN must start with 76 for Swiss HCP', a warning (ch-core-gln-identifier, Identifier.value). The corpus's GLNs are under GS1's prefix 952, 'used for demonstrations and examples of the GS1 system' (GS1 General Specifications 26.0, Table 1-4), so that no organisation or person holds them, which scripts/synthetic-identifiers.test.mjs holds; and health-ch takes a GLN that does not start 76 -- the author's, who may practise outside Switzerland -- as the GLN it is (0009). Accepted wherever the corpus raises it, as every entry here is; a GLN that starts 76, as a Swiss practitioner's does, is in no corpus file, since nothing shows of one that nobody holds it."
+    },
+    {
+      "id": "Terminology_TX_ValueSet_NotFound",
+      "reason": "'ValueSet ... not found', on an answer to an item whose answers come from a value set: a list of options a source the deployment names holds, which the Questionnaire names by answerValueSet, the source's name under the host's base, its codes the code system of the same name (0028). The value set is the host's, and what it holds only the deployment's source knows, at run time (formancy.ai 0077): no guide package holds it and the gate runs offline, so the validator cannot hold an answer's code to it. Measured with validator 7.0.2 and -tx n/a on 20 December 2026: an answer is this warning, with information that its code system is unknown; the Questionnaire naming the value set, a coding it starts with and an enableWhen on the item are information only. Whether a code is a member is the source's to say, and nothing here checks it. A value set any other resource names that the gate cannot find would pass under this entry too, as 0006 names of every entry."
     }
   ]
 }

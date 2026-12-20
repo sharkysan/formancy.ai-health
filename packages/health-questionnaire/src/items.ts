@@ -44,8 +44,11 @@
  *   at (values.ts); the item says nothing of it, R4 having no element for
  *   a width that the validator reads. A time's of 1 to 9 digits is
  *   refused, the validator refusing every time with a fraction (0027).
- * - From spec version 5 on, `optionsReads` is refused, by name, until a
- *   decision maps it (0022).
+ * - `optionsSource`, a list the deployment's source holds, is the item's
+ *   `answerValueSet`, named under the host's base (options.ts); from spec
+ *   version 7 on, `optionsReads`, the answers that source is told, is
+ *   refused, by name: SDC narrows a list by other answers only by an
+ *   expression, which nothing here writes (0028).
  *
  * Not carried, because they say how a form looks and not what it collects
  * or what an answer means: `widget`, a datagrid's `columns`, a repeater's
@@ -61,9 +64,9 @@
  */
 import type { FieldDef } from '@formancy/spec'
 import { answersOf } from './answers.js'
-import { code, member, uri, type FhirInteger, type Refusals } from '@formancy/health-core'
+import { code, member, uri, type FhirInteger, type FhirUri, type Refusals } from '@formancy/health-core'
 import { itemTypeOf, repeats, type ItemType } from './item-types.js'
-import { answerOptionsOf } from './options.js'
+import { answerOptionsOf, sourceValueSet } from './options.js'
 import type { Place, Places } from './places.js'
 import { REFUSED_FIELD_PROPERTIES } from './properties.js'
 import { EXTENSION, ITEM_CONTROL, type Extension, type QuestionnaireItem } from './resource.js'
@@ -107,6 +110,8 @@ export interface ItemScope {
   readonly places: Places
   readonly effects: RuleEffects
   readonly texts: Texts
+  /** The host's canonical base, under which a source's value set is named (0028). */
+  readonly base: string
   readonly url: string
   readonly refusals: Refusals
 }
@@ -115,6 +120,7 @@ export interface ItemScope {
 interface Constraints {
   readonly extension: Extension[]
   maxLength?: FhirInteger
+  answerValueSet?: FhirUri | undefined
   answerOption?: QuestionnaireItem['answerOption']
 }
 
@@ -155,7 +161,9 @@ function constraintsOf(field: FieldDef, type: ItemType, path: string, scope: Ite
   const example = field.placeholder === undefined ? undefined : scope.texts.of(field.placeholder, member(path, 'placeholder'))
   if (example !== undefined)
     add({ url: EXTENSION.entryFormat, valueString: example.text, ...(example.translations === undefined ? {} : { _valueString: example.translations }) })
-  if (type === 'choice') found.answerOption = answerOptionsOf(field, path, scope.url, scope.texts, refusals)
+  const source = field.optionsSource
+  if (type === 'choice' && source !== undefined) found.answerValueSet = refusals.take(() => sourceValueSet(scope.base, source, member(path, 'optionsSource')))
+  else if (type === 'choice') found.answerOption = answerOptionsOf(field, path, scope.url, scope.texts, refusals)
   if (field.type === 'hidden') found.extension.unshift({ url: EXTENSION.hidden, valueBoolean: true })
   return found
 }
@@ -188,7 +196,7 @@ function startOf(field: FieldDef, item: QuestionnaireItem, path: string, scope: 
     scope.refusals.add('unmapped', at)
     return {}
   }
-  const answers = answersOf(field, item, field.default, at, scope.refusals)
+  const answers = answersOf(field, item, scope.base, field.default, at, scope.refusals)
   if (answers === undefined || answers.length === 0) return {}
   if (item.answerOption === undefined) return { initial: answers }
   const chosen = new Set(answers.map((answer) => answer.valueCoding?.code))
@@ -221,6 +229,7 @@ function itemOf(place: Place, scope: ItemScope): QuestionnaireItem | undefined {
     linkId: field.key,
     type: code(type, member(path, 'type')),
     ...(repeats(field) ? { repeats: true } : {}),
+    ...(constraints.answerValueSet === undefined ? {} : { answerValueSet: constraints.answerValueSet }),
     ...(constraints.answerOption === undefined ? {} : { answerOption: constraints.answerOption }),
   }
   const start = startOf(field, asked, path, scope)
@@ -239,6 +248,7 @@ function itemOf(place: Place, scope: ItemScope): QuestionnaireItem | undefined {
     ...(repeats(field) ? { repeats: true } : {}),
     ...(effects.readOnly.has(field) ? { readOnly: true } : {}),
     ...(constraints.maxLength === undefined ? {} : { maxLength: constraints.maxLength }),
+    ...(constraints.answerValueSet === undefined ? {} : { answerValueSet: constraints.answerValueSet }),
     ...(answerOption === undefined ? {} : { answerOption }),
     ...(start.initial === undefined ? {} : { initial: start.initial }),
     ...(children.length === 0 ? {} : { item: children }),

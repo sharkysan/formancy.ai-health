@@ -63,6 +63,8 @@ const words = {
   'guardian.label': ['Gesetzliche Vertretung', 'Représentant légal', 'Rappresentante legale'],
   'early_arrival.label': ['Grund der frühen Ankunft', "Motif de l'arrivée matinale", "Motivo dell'arrivo anticipato"],
   'seen_detail.label': ['Bemerkung zum Datum', 'Remarque sur la date', 'Nota sulla data'],
+  'site.label': ['Gewünschter Standort', 'Site souhaité', 'Sede desiderata'],
+  'site_detail.label': ['Bemerkung zum Standort', 'Remarque sur le site', 'Nota sulla sede'],
 }
 
 const LOCALES = ['de-CH', 'fr', 'it']
@@ -96,7 +98,10 @@ const option = (value, id) => ({ value, label: t(id) })
  * to the second, and on a date and time, to the millisecond, each with
  * its bounds, default, rule and answer at its width, and on a date and
  * time on the contact page, to the second, which the urgent submission
- * answers (0027).
+ * answers (0027); and last on the first page, after every item the broken
+ * entries name, a choice whose options a source the deployment names
+ * holds, with a default, a condition on it and an answer in each
+ * submission (0028).
  */
 export const intake = {
   specVersion: '7',
@@ -198,6 +203,8 @@ export const intake = {
           { key: 'guardian', type: 'text', label: t('guardian.label') },
           { key: 'early_arrival', type: 'text', label: t('early_arrival.label') },
           { key: 'seen_detail', type: 'text', label: t('seen_detail.label') },
+          { key: 'site', type: 'select', label: t('site.label'), optionsSource: 'sites', default: 'north' },
+          { key: 'site_detail', type: 'text', label: t('site_detail.label') },
         ],
       },
       {
@@ -227,6 +234,7 @@ export const intake = {
       { target: 'guardian', kind: 'visible', cel: "born > '2008-10-17'" },
       { target: 'early_arrival', kind: 'visible', cel: "arrival <= '07:30:00'" },
       { target: 'seen_detail', kind: 'visible', cel: "seen < '2026-06-01T00:00:00.000Z'" },
+      { target: 'site_detail', kind: 'visible', cel: "site == 'south'" },
     ],
   },
   i18n: { defaultLocale: 'de-CH', messages: catalogues() },
@@ -326,6 +334,8 @@ export const intakeUrgent = {
   guardian: 'Synthetic Guardian',
   early_arrival: 'Synthetischer Anlass',
   seen_detail: 'Synthetische Bemerkung',
+  site: 'south',
+  site_detail: 'Synthetischer Hinweis',
   contact_phone: '000 000 00 00',
   contact_since: '2025-12-01T08:30:15Z',
 }
@@ -356,6 +366,7 @@ export const intakeRoutine = {
   address: {},
   contacts: [{ _id: 'r1', contact_name: 'Contact One' }, { _id: 'r2' }],
   history_detail: 'Synthetische Vorgeschichte',
+  site: 'north',
   contact_phone: '000 000 00 00',
 }
 

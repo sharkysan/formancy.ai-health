@@ -66,6 +66,8 @@ type Holder = Readonly<Record<string, unknown>>
 interface Walk {
   readonly written: Map<string, readonly QuestionnaireResponseAnswer[]>
   readonly complete: boolean
+  /** The host's canonical base, under which a source's code system is named (0028). */
+  readonly base: string
   readonly refusals: Refusals
 }
 
@@ -156,7 +158,7 @@ function itemOf(pair: Pair, holder: Holder | undefined, at: string, walk: Walk):
   }
   if (field.type === 'repeater') return rowsOf(pair, value, path, walk)
   if (field.type === 'group') return groupOf(pair, value, path, walk)
-  const answers = answersOf(field, item, value, path, walk.refusals)
+  const answers = answersOf(field, item, walk.base, value, path, walk.refusals)
   if (answers === undefined) return []
   if (answers.length === 0) {
     if (item.required === true && walk.complete) walk.refusals.add('required', path)
@@ -202,9 +204,10 @@ function responseOf(questionnaire: Questionnaire, elements: ResponseElements, it
 export function toQuestionnaireResponse(form: FormSchema, answers: unknown, context: ResponseContext): QuestionnaireResponseExport {
   const refusals = new Refusals()
   const checked = checkResponseContext(context, refusals)
-  const mapped = mapForm(form, checked.questionnaire, refusals)
-  if (mapped === undefined) return { ok: false, refusals: refusals.list }
-  const walk: Walk = { written: new Map(), complete: checked.complete, refusals }
+  const questionnaire = checked.questionnaire
+  const mapped = mapForm(form, questionnaire, refusals)
+  if (mapped === undefined || questionnaire === undefined) return { ok: false, refusals: refusals.list }
+  const walk: Walk = { written: new Map(), complete: checked.complete, base: questionnaire.base, refusals }
   let items: QuestionnaireResponseItem[] = []
   if (!isHolder(answers)) refusals.add('answer-type', ANSWERS)
   else {

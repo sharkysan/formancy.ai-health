@@ -76,10 +76,15 @@ page and a static text, where it is refused. `maxLength` is `maxLength`;
 on another. A repeater's `minItems` is not `questionnaire-minOccurs`, which
 the HL7 validator counts against each row's answers, so that no response
 would validate: one, on a required repeater, is what `required` says
-already, and one above is refused. `pattern`, `format`, `mask` and an
-`optionsSource` are refused, and so, from spec version 7 on, is an
-`optionsReads`, by name, until a decision maps it
-([0022](../../docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)).
+already, and one above is refused. `pattern`, `format` and `mask` are
+refused. A select's or a list of ticks' `optionsSource` is the item's
+`answerValueSet`, `<base>/ValueSet/<source>`, and an answer, a default
+or a rule's literal a coding of `<base>/CodeSystem/<source>`, its code
+the value, with no display: the host publishes both, nothing here
+fetches either, and whether a code is a member is the source's to say.
+From spec version 7 on, an `optionsReads` beside it is refused, by name:
+SDC narrows a list by other answers only by an expression
+([0028](../../docs/decisions/0028-a-list-of-options-from-a-source-is-r4s-answervalueset-under-the-hosts-base-and-the-answers-a-source-is-told-are-refused.md)).
 A time's or an instant's `precision`, from version 6 on, is the width
 its bounds, default, rule literals and answers are read at, by
 formancy's own `temporalShapeRegExp`, and written as they are, a

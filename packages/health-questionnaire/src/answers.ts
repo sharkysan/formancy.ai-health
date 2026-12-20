@@ -42,7 +42,7 @@
 import { item as indexed, Refusal, type Refusals } from '@formancy/health-core'
 import type { FieldDef } from '@formancy/spec'
 import type { ItemType } from './item-types.js'
-import { chosenAlone } from './options.js'
+import { chosenAlone, sourceCoding } from './options.js'
 import type { QuestionnaireItem } from './resource.js'
 import type { QuestionnaireResponseAnswer, ResponseCoding } from './response-resource.js'
 import { dateOf, dateTimeOf, decimalOf, integerOf, timeOf } from './values.js'
@@ -116,8 +116,21 @@ function codingOf(item: QuestionnaireItem, value: unknown, path: string): Respon
   return coding
 }
 
+/** The coding `value` chooses: a code of the field's source, whose membership is the source's to say (0028), or the Questionnaire's own option. */
+function chosenOf(field: FieldDef, item: QuestionnaireItem, base: string, value: unknown, path: string): ResponseCoding {
+  if (field.optionsSource === undefined) return codingOf(item, value, path)
+  return sourceCoding(base, field.optionsSource, typed<string>(value, 'string', path), path)
+}
+
 /** Checkboxes' ticks as an answer each, in formancy's order; every one refused at once where it is wrong, and the count held to the field's bounds. */
-function ticksOf(field: FieldDef, item: QuestionnaireItem, value: unknown, path: string, refusals: Refusals): QuestionnaireResponseAnswer[] | undefined {
+function ticksOf(
+  field: FieldDef,
+  item: QuestionnaireItem,
+  base: string,
+  value: unknown,
+  path: string,
+  refusals: Refusals,
+): QuestionnaireResponseAnswer[] | undefined {
   if (!Array.isArray(value)) return refusals.add('answer-type', path)
   const before = refusals.count
   const seen = new Set<unknown>()
@@ -126,7 +139,7 @@ function ticksOf(field: FieldDef, item: QuestionnaireItem, value: unknown, path:
     const at = indexed(path, index)
     const coding = refusals.take(() => {
       if (seen.has(tick)) throw new Refusal('option', at)
-      return codingOf(item, tick, at)
+      return chosenOf(field, item, base, tick, at)
     })
     seen.add(tick)
     if (coding !== undefined) answers.push({ valueCoding: coding })
@@ -149,13 +162,15 @@ function ticksOf(field: FieldDef, item: QuestionnaireItem, value: unknown, path:
 export function answersOf(
   field: FieldDef,
   item: QuestionnaireItem,
+  base: string,
   value: unknown,
   path: string,
   refusals: Refusals,
 ): QuestionnaireResponseAnswer[] | undefined {
   if (unanswered(value)) return []
-  if (item.type === 'choice' && item.repeats === true) return ticksOf(field, item, value, path, refusals)
-  const write: Write | undefined = item.type === 'choice' ? (_, chosen, at) => ({ valueCoding: codingOf(item, chosen, at) }) : SCALARS[item.type as ItemType]
+  if (item.type === 'choice' && item.repeats === true) return ticksOf(field, item, base, value, path, refusals)
+  const write: Write | undefined =
+    item.type === 'choice' ? (_, chosen, at) => ({ valueCoding: chosenOf(field, item, base, chosen, at) }) : SCALARS[item.type as ItemType]
   // A display item takes no answer, and a static text holds none in
   // formancy; one handed over is refused rather than dropped.
   if (write === undefined) return refusals.add('answer-type', path)

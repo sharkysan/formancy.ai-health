@@ -64,6 +64,7 @@ export const fr = {
     yes: 'oui',
     no: 'non',
     options: 'Options',
+    fromValueSet: 'Du ValueSet',
     shownWhen: 'Affiché si',
     joined: { all: 'toutes ces conditions sont remplies :', any: 'au moins une de ces conditions est remplie :' },
     is: 'est',

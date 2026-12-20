@@ -60,6 +60,7 @@ export const en = {
     yes: 'yes',
     no: 'no',
     options: 'Options',
+    fromValueSet: 'From the ValueSet',
     shownWhen: 'Shown when',
     joined: { all: 'all of these hold:', any: 'at least one of these holds:' },
     is: 'is',

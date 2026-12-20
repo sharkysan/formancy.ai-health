@@ -1,7 +1,7 @@
 /**
  * What becomes of each property a formancy field or option can carry,
  * decided here once for every property `@formancy/spec` 0.15.0 defines,
- * versions 1 to 7 (0006, 0022, 0023, 0024, 0025, 0026, 0027):
+ * versions 1 to 7 (0006, 0022, 0023, 0024, 0025, 0026, 0027, 0028):
  *
  * - `mapped`: the mapping reads it, and writes it where SDC has an
  *   element that says it, or refuses it by what it holds (items.ts,
@@ -45,8 +45,10 @@ export const FIELD_PROPERTIES = {
   shuffle: 'not carried',
   options: 'mapped',
   rows: 'with its type',
+  // A list a source the deployment names holds is R4's answerValueSet;
+  // the answers a source is told, from version 7, narrow it, which SDC
+  // says only by an expression, and are refused (0028).
   optionsSource: 'mapped',
-  // Version 7: the answers a source is told, beside the source, refused.
   optionsReads: 'refused',
   minItems: 'mapped',
   maxItems: 'mapped',

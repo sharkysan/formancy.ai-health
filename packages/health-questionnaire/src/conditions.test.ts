@@ -205,6 +205,22 @@ describe('a visibility rule', () => {
     expect(refused(timed({ ...arrival, precision: 0 }, "arrival <= '07:30'"))).toEqual(['grammar form.logic.rules[0].cel'])
   })
 
+  // A literal compared with a list from a source is a code of the source's
+  // code system, as its answer is (0028): written with another system, or
+  // refused, the condition would never hold where formancy's does.
+  test('compares a list from a source with a coding of its code system', () => {
+    const SYSTEM = 'https://forms.synthetic.invalid/CodeSystem/clinics'
+    const sourced = (cel: string) =>
+      exported(
+        ruled(
+          [{ key: 'clinic', type: 'select', optionsSource: 'clinics' }, { key: 'clinics', type: 'selectboxes', optionsSource: 'clinics' }, target],
+          [{ target: 'follow_up', kind: 'visible', cel }],
+        ),
+      ).item?.at(-1)?.enableWhen
+    expect(writeJson(sourced("clinic == 'VS'")?.[0] as never)).toBe(`{"question":"clinic","operator":"=","answerCoding":{"system":"${SYSTEM}","code":"VS"}}`)
+    expect(writeJson(sourced("'BE' in clinics")?.[0] as never)).toBe(`{"question":"clinics","operator":"=","answerCoding":{"system":"${SYSTEM}","code":"BE"}}`)
+  })
+
   // A choice that offers nothing is refused as an item, and a rule
   // comparing it with a value it cannot offer is refused as a rule.
   test('refuses a comparison with a choice that offers nothing', () => {

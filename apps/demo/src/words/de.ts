@@ -62,6 +62,7 @@ export const de = {
     yes: 'Ja',
     no: 'Nein',
     options: 'Optionen',
+    fromValueSet: 'Aus dem ValueSet',
     shownWhen: 'Gezeigt, wenn',
     joined: { all: 'alle diese Bedingungen gelten:', any: 'mindestens eine dieser Bedingungen gilt:' },
     is: 'ist',

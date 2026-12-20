@@ -80,6 +80,7 @@ export const it = {
     yes: 'sì',
     no: 'no',
     options: 'Opzioni',
+    fromValueSet: 'Dal ValueSet',
     shownWhen: 'Mostrato se',
     joined: { all: 'valgono tutte queste condizioni:', any: 'vale almeno una di queste condizioni:' },
     is: 'è',
