@@ -244,7 +244,10 @@ SBOM's making, from what a consumer installs rather than from the
 workspace. A dispatch rehearses everything but `npm-token` and `publish`.
 0.1.0 went this way on 19 October 2026, on one commit: a rehearsal, green
 in every job it runs, then the tag's run, green in every job, `publish`
-among them; what a release
+among them; and 0.2.0 on 21 December 2026, on one commit too, its tag's
+run publishing on its fifth attempt, after npm had refused the token and
+then asked the next two set for a one-time password
+([RELEASING.md](../../RELEASING.md#secrets)); what a release
 reads that only the maintainer can set is RELEASING.md's
 [Before the first release](../../RELEASING.md#before-the-first-release).
 

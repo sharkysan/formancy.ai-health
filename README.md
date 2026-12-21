@@ -46,18 +46,16 @@ Kingdom, Austria and Europe, in the order [the formats](#the-formats-it-targets)
 give. [Not in 0.2.0](#not-in-020) lists those, and what 0.2.0 refuses.
 
 > **Status, 21 December 2026: 0.2.0, the second developer preview, is
-> ready to tag.** It reads forms through formancy 0.15.0, whose admin
-> writes spec version 7, and maps a form of 5 to 7, which 0.1.0 refuses
-> whole, refusing by name what no decision maps yet; and it attaches a
-> PDF/A-2b that Formancy Report 0.3.0 rendered, proved by veraPDF in the
-> validator gate. What it holds is in
-> [the changelog](./CHANGELOG.md#020--2026-12-21), and whom it is for
-> [below](#what-020-is); what is left is the rehearsal and the tag. 0.1.0,
-> the first, was released on 19 October 2026: its packages are on npm,
-> with provenance, and
-> [its GitHub release](https://github.com/sharkysan/formancy.ai-health/releases/tag/v0.1.0)
+> released.** Its packages are on npm, with provenance, and
+> [its GitHub release](https://github.com/sharkysan/formancy.ai-health/releases/tag/v0.2.0)
 > carries the signed SBOM and release report of the run that published
-> them.
+> them. It reads forms through formancy 0.15.0, whose admin writes spec
+> version 7, and maps a form of 5 to 7, which 0.1.0, the first, released
+> on 19 October 2026, refuses whole, refusing by name what no decision
+> maps yet; and it attaches a PDF/A-2b that Formancy Report 0.3.0
+> rendered, proved by veraPDF in the validator gate. What it holds is in
+> [the changelog](./CHANGELOG.md#020--2026-12-21), and whom it is for
+> [below](#what-020-is).
 
 **Start with [the getting-started guide](./docs/getting-started.md)**: from
 an empty npm project to a Questionnaire, its response, a document Bundle

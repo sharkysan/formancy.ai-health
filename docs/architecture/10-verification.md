@@ -129,12 +129,13 @@ What it does not cover:
 
 - **The open release gates, and `publish` run again.** The release report
   has run on GitHub in every run of the gates since it arrived, and the
-  SBOM step on a runner in 0.1.0's rehearsal and its tag's run
+  SBOM step on a runner in 0.1.0's and 0.2.0's rehearsals and tags' runs
   ([0011](../decisions/0011-a-release-report-is-derived-from-the-run-that-gated-it.md)).
   Its gates register, [`gates.json`](../release/gates.json), keeps open
   the gates it gives a reason, each for that reason, some of them partly
-  evidenced, and every report prints which and why. By 19 October 2026
-  the publish job had run once, for 0.1.0, and every step succeeded; run
+  evidenced, and every report prints which and why. By 21 December 2026
+  the publish job had published 0.1.0 and 0.2.0, and had failed three
+  times in npm's step before npm held any of 0.2.0; run
   again over versions npm already holds, as a failed GitHub release is
   recovered, it had not, and run before the registry answers for a version
   just published, it would ask npm to publish that version again
