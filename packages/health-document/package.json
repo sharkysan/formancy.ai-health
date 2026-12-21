@@ -1,6 +1,6 @@
 {
   "name": "@formancy/health-document",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Formancy Health's documents: a document Bundle and its Composition, and a DocumentReference and Binary carrying a PDF's bytes unchanged, for the HL7® FHIR® standard, R4 4.0.1, built from what the host supplies and never sent. No framework, no Node, no network.",
   "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",

@@ -605,10 +605,6 @@
           "area": "forms",
           "says": "Version 7's `suggest` and `offered` rules, and a rule calling `hasRole`, refuse the form, as every rule but a simple visible, skip or computed one does.",
           "heldBy": "packages/health-questionnaire/src/conditions.test.ts"
-        },
-        {
-          "area": "forms",
-          "says": "0.1.0 refuses every form of spec version 5 to 7 at its version, the forms formancy's admin writes among them; `main` reads them, and the next release carries it."
         }
       ]
     },
@@ -629,10 +625,6 @@
           "area": "forms",
           "says": "A static text with a help text (`description`) refuses the form, at it: a display item holds no item in R4.",
           "heldBy": "packages/health-questionnaire/src/items.test.ts"
-        },
-        {
-          "area": "forms",
-          "says": "0.1.0 refuses every form of spec version 5 to 7, help text and all; `main` maps help text, and the next release carries it."
         }
       ]
     },
@@ -648,10 +640,6 @@
           "area": "forms",
           "says": "An example's translations stand on the extension's value (`_valueString`): a renderer that reads translations only on an item's `text` shows the example in the form's default language.",
           "heldBy": "packages/health-questionnaire/src/items.test.ts"
-        },
-        {
-          "area": "forms",
-          "says": "0.1.0 refuses every form of spec version 5 to 7, examples and all; `main` maps an example, and the next release carries it."
         }
       ]
     },
@@ -677,10 +665,6 @@
           "area": "answers",
           "says": "A submission is what was handed in: a field it leaves unanswered has no answer in the response, whatever the field's default.",
           "heldBy": "packages/health-questionnaire/src/response.test.ts"
-        },
-        {
-          "area": "forms",
-          "says": "0.1.0 refuses every form of spec version 5 to 7, defaults and all; `main` maps a default, and the next release carries it."
         }
       ]
     },
@@ -696,10 +680,6 @@
           "area": "answers",
           "says": "A list of ticks holding an option chosen alone beside another, or two such options, refuses the response at the list, as `option` -- a second implementation of the check formancy's engine makes, held to it by tests.",
           "heldBy": "packages/health-questionnaire/src/answers.test.ts"
-        },
-        {
-          "area": "forms",
-          "says": "0.1.0 refuses every form of spec version 5 to 7, an option chosen alone and all; `main` maps it, and the next release carries it."
         }
       ]
     },
@@ -720,10 +700,6 @@
           "area": "answers",
           "says": "An answer, a default or a rule's literal of another width than its field's precision is refused as `grammar`, never padded, rounded or cut.",
           "heldBy": "packages/health-questionnaire/src/answers.test.ts"
-        },
-        {
-          "area": "forms",
-          "says": "0.1.0 refuses every form of spec version 5 to 7, a precision and all; `main` maps it, and the next release carries it."
         }
       ]
     },
@@ -749,10 +725,6 @@
           "area": "demo",
           "says": "The demo's read-out shows a list from a source by its value set's canonical, not by its options, which the resource does not hold.",
           "heldBy": "apps/demo/src/read-out.test.ts"
-        },
-        {
-          "area": "forms",
-          "says": "0.1.0 refuses a source in every spec version; `main` maps it, and the next release carries it."
         }
       ]
     }

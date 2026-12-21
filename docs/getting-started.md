@@ -5,13 +5,12 @@ what Formancy Health exports: a formancy form as an SDC
 Questionnaire, a person's answers to it as a QuestionnaireResponse, a PDF
 that Formancy Report rendered in a document Bundle, and a referral as a CH
 ORF document, each FHIR® R4 JSON written exactly. It is written for what
-`main` holds, which the install gate packs and runs: the 0.1.0 developer
-preview and what has changed since, as
-[CHANGELOG.md](../CHANGELOG.md#unreleased) says. Section 4 renders the
-letter as PDF/A-2b and declares it so, naming its producer, which 0.1.0's
-health-document does not accept -- it refuses every PDF/A and has no
-`producer` -- so on 0.1.0 attach the letter as `'PDF'` until the release
-after it. The packages are the ones [README.md](../README.md#packages)
+`main` holds, which the install gate packs and runs: the 0.2.0 developer
+preview, and whatever [CHANGELOG.md](../CHANGELOG.md) lists above its
+section. Section 4 renders the letter as PDF/A-2b and declares it so,
+naming its producer, which health-document accepts from 0.2.0; 0.1.0's
+refuses every PDF/A and has no `producer`, so on 0.1.0 attach the letter
+as `'PDF'`. The packages are the ones [README.md](../README.md#packages)
 lists, under Node. Nothing in them sends
 anything: your application gets the JSON back and sends it itself.
 Formancy Health is not an EHR, a FHIR server or a terminology service, and
@@ -462,8 +461,8 @@ Questionnaire by its versioned canonical, which your application publishes,
 and the Bundle does not carry it, against two SHALLs of CH ORF's prose,
 which decision
 [0009](./decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)
-records as a cost. Nor does it carry the PDF of section 4: in 0.1.0 a CH
-ORF document holds the answers and not the letter. What else it refuses,
+records as a cost. Nor does it carry the PDF of section 4: a CH ORF
+document holds the answers and not the letter. What else it refuses,
 and what CH ORF asks of a document that this one does not write, is
 [health-ch's README](../packages/health-ch/README.md#what-is-refused).
 

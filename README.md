@@ -43,21 +43,21 @@ Planned and not here: documents for Switzerland's electronic patient
 record, the CH EPR, which carry a PDF/A; extraction from a QuestionnaireResponse; and the profiles of
 Germany and then, only when a customer pays for them, of the United
 Kingdom, Austria and Europe, in the order [the formats](#the-formats-it-targets)
-give. [Not in 0.1.0](#not-in-010) lists those, and what 0.1.0 refuses.
+give. [Not in 0.2.0](#not-in-020) lists those, and what 0.2.0 refuses.
 
-> **Status, 19 October 2026: 0.1.0, a developer preview, is released.**
-> Its packages are on npm, with provenance, and
-> [the GitHub release](https://github.com/sharkysan/formancy.ai-health/releases/tag/v0.1.0)
+> **Status, 21 December 2026: 0.2.0, the second developer preview, is
+> ready to tag.** It reads forms through formancy 0.15.0, whose admin
+> writes spec version 7, and maps a form of 5 to 7, which 0.1.0 refuses
+> whole, refusing by name what no decision maps yet; and it attaches a
+> PDF/A-2b that Formancy Report 0.3.0 rendered, proved by veraPDF in the
+> validator gate. What it holds is in
+> [the changelog](./CHANGELOG.md#020--2026-12-21), and whom it is for
+> [below](#what-020-is); what is left is the rehearsal and the tag. 0.1.0,
+> the first, was released on 19 October 2026: its packages are on npm,
+> with provenance, and
+> [its GitHub release](https://github.com/sharkysan/formancy.ai-health/releases/tag/v0.1.0)
 > carries the signed SBOM and release report of the run that published
-> them. What 0.1.0 holds is in
-> [the changelog](./CHANGELOG.md#010--2026-10-19), and whom it is for
-> [below](#what-010-is). Since 12 December 2026, `main`, which no release
-> holds yet, also attaches a PDF/A-2b that Formancy Report 0.3.0 rendered,
-> proved by veraPDF in the validator gate; and since 20 December 2026 it
-> reads forms through formancy 0.15.0, whose admin writes spec version 7,
-> and reads a form of 5 to 7, which 0.1.0 refuses whole, refusing by name
-> what they add that no decision maps yet. Each is in
-> [the changelog's Unreleased](./CHANGELOG.md#unreleased).
+> them.
 
 **Start with [the getting-started guide](./docs/getting-started.md)**: from
 an empty npm project to a Questionnaire, its response, a document Bundle
@@ -135,7 +135,7 @@ address serves
 ([RELEASING.md](./RELEASING.md#the-demo-on-formancyai),
 [0012](./docs/decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md)).
 
-## What 0.1.0 is
+## What 0.2.0 is
 
 A developer preview, for a vendor to evaluate Formancy Health and build
 against it. It is not yet for a production export of a person's record: no
@@ -144,21 +144,23 @@ the trademark position, and the release gates that ask for that reading
 are open.
 
 It publishes `@formancy/health-core`, `@formancy/health-questionnaire`,
-`@formancy/health-document` and `@formancy/health-ch`, each at 0.1.0 and
+`@formancy/health-document` and `@formancy/health-ch`, each at 0.2.0 and
 under the Formancy Health Source-Available Licence
 ([0001](./docs/decisions/0001-a-paid-module-in-its-own-repository.md)).
 Besides one another they depend on formancy's `@formancy/spec` alone, at
 the exact version the [table](#what-it-is-built-and-judged-against) names,
 and need no peer dependency. The release gates it is held to, and why each
 open one is still open, are in
-[`docs/release/gates.json`](./docs/release/gates.json).
+[`docs/release/gates.json`](./docs/release/gates.json). It is the second
+such preview: 0.1.0, the first, read forms of spec version 1 to 4 alone
+and refused every PDF/A.
 
-### Not in 0.1.0
+### Not in 0.2.0
 
-- **PDF/A, and with it the CH EPR's MHD document.** In 0.1.0 no gate proves a producer of PDF/A, so every PDF/A declaration is refused ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)). `main` attaches a PDF/A-2b from Formancy Report 0.3.0's Node renderer, which the validator gate proves ([0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)); the MHD document is still to come.
+- **The CH EPR's MHD document, and a PDF/A other than Formancy Report 0.3.0's.** A PDF/A is attached only as PDF/A-2b and only from Report 0.3.0's Node renderer, which the validator gate proves, and every other PDF/A declaration is refused ([0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)); 0.1.0 refuses every one ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)). The MHD document is still to come.
 - **Extraction**: no resource is extracted from a QuestionnaireResponse.
 - **Germany, the United Kingdom, Austria and Europe.** CH Core and CH ORF are the only national profiles; the [formats](#the-formats-it-targets) say which come next.
-- **Forms of spec version 5, 6 or 7**, formancy 0.15.0's admin writing 7 into every form it makes: 0.1.0 maps versions 1 to 4 and refuses a later one whole at `form.specVersion`. `main` reads 5 to 7, maps a field's help text as R4's help item ([0023](./docs/decisions/0023-a-fields-help-text-is-a-help-item-in-the-item-it-explains.md)), an example answer as R4's `entryFormat` ([0024](./docs/decisions/0024-a-fields-example-answer-is-r4s-entryformat-translated-and-never-an-answer.md)), a default as the answer an item starts with ([0025](./docs/decisions/0025-a-fields-default-is-what-its-item-starts-with-written-as-the-answer-it-is.md)), an option chosen alone as R4's `questionnaire-optionExclusive` ([0026](./docs/decisions/0026-an-option-chosen-alone-is-r4s-optionexclusive-and-an-answer-holding-it-beside-another-is-refused.md)) a precision as the width a time's or an instant's values are written at ([0027](./docs/decisions/0027-a-times-or-an-instants-precision-is-the-width-its-values-are-written-at-and-a-time-with-a-fraction-is-refused.md)) and a list from a source as R4's `answerValueSet` under the host's base ([0028](./docs/decisions/0028-a-list-of-options-from-a-source-is-r4s-answervalueset-under-the-hosts-base-and-the-answers-a-source-is-told-are-refused.md)), and refuses by name a time to a fraction of a second and a source told answers, by those decisions, and the `suggest` and `offered` rules, until a decision maps them ([0020](./docs/decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md), [0022](./docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)).
+- **Of forms of spec version 5, 6 or 7, what no decision maps yet**, formancy 0.15.0's admin writing 7 into every form it makes. 0.2.0 reads 5 to 7, maps a field's help text as R4's help item ([0023](./docs/decisions/0023-a-fields-help-text-is-a-help-item-in-the-item-it-explains.md)), an example answer as R4's `entryFormat` ([0024](./docs/decisions/0024-a-fields-example-answer-is-r4s-entryformat-translated-and-never-an-answer.md)), a default as the answer an item starts with ([0025](./docs/decisions/0025-a-fields-default-is-what-its-item-starts-with-written-as-the-answer-it-is.md)), an option chosen alone as R4's `questionnaire-optionExclusive` ([0026](./docs/decisions/0026-an-option-chosen-alone-is-r4s-optionexclusive-and-an-answer-holding-it-beside-another-is-refused.md)), a precision as the width a time's or an instant's values are written at ([0027](./docs/decisions/0027-a-times-or-an-instants-precision-is-the-width-its-values-are-written-at-and-a-time-with-a-fraction-is-refused.md)) and a list from a source as R4's `answerValueSet` under the host's base ([0028](./docs/decisions/0028-a-list-of-options-from-a-source-is-r4s-answervalueset-under-the-hosts-base-and-the-answers-a-source-is-told-are-refused.md)), and refuses by name a time to a fraction of a second and a source told answers, by those decisions, and the `suggest` and `offered` rules, until a decision maps them; 0.1.0 maps versions 1 to 4 and refuses a later one whole at `form.specVersion` ([0020](./docs/decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md), [0022](./docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)).
 - **File, signature, ranking, matrix and rich-text items**, which refuse the form, naming the field ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md)).
 - **FHIRPath, FHIR's expression language, anywhere.** A visibility rule beyond a simple comparison refuses the form, and a computed field is exported read-only, never as a calculated item.
 - **Parts of CH ORF.** The Questionnaire is not put in the Bundle; the response names it by its url and version. A PDF, the Composition's receivers and contacts, and the rest [0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md) lists are refused.
@@ -237,7 +239,7 @@ terminology guide.
 | --- | --- |
 | [`@formancy/health-core`](./packages/health-core/README.md) | The FHIR version every resource is written for, R4 4.0.1; FHIR R4's primitives, each held to its type; and a writer and a reader of FHIR JSON that keep every digit ([0004](./docs/decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)). |
 | [`@formancy/health-questionnaire`](./packages/health-questionnaire/README.md) | A formancy form, read through `@formancy/spec`, as an SDC 4.0.0 Questionnaire, and a submission of it as a QuestionnaireResponse, each refused whole where it cannot be one ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md), [0007](./docs/decisions/0007-a-formancy-submission-is-a-questionnaireresponse-of-the-same-mapping-refused-whole-where-an-answer-cannot-be-one.md)). |
-| [`@formancy/health-document`](./packages/health-document/README.md) | A PDF's bytes as a DocumentReference, in its attachment or in a Binary beside it, and a document Bundle of what its Composition refers to ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)); on `main`, a PDF/A-2b from a producer the validator gate proves, when its own metadata says so ([0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)). |
+| [`@formancy/health-document`](./packages/health-document/README.md) | A PDF's bytes as a DocumentReference, in its attachment or in a Binary beside it, and a document Bundle of what its Composition refers to ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)), and a PDF/A-2b from a producer the validator gate proves, when its own metadata says so ([0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)). |
 | [`@formancy/health-ch`](./packages/health-ch/README.md) | Switzerland: a CH ORF 3.0.2 document of a referral, its patient and author in CH Core 6.0.0's profiles, with a GLN and an AHV number held to their check digits ([0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)). |
 
 None of them has a framework, a Node API or a network call; each package's
