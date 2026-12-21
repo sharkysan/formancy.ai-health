@@ -17,7 +17,7 @@ and why, is
 | If you are… | Read |
 |---|---|
 | Trying it first | The README's [Try it](../README.md#try-it): the demo at https://formancy.ai/health/, then [0012](decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md) for what it shows and what it does not |
-| Deciding whether to build on 0.1.0 | The README's [What 0.1.0 is](../README.md#what-010-is), its [Not in 0.1.0](../README.md#not-in-010) and its [Intended purpose](../README.md#intended-purpose), then the release report the release attaches |
+| Deciding whether to build on 0.2.0 | The README's [What 0.2.0 is](../README.md#what-020-is), its [Not in 0.2.0](../README.md#not-in-020) and its [Intended purpose](../README.md#intended-purpose), then the release report the release attaches |
 | New to the repository | [Introduction and goals](architecture/01-introduction-and-goals.md), then [Solution strategy](architecture/04-solution-strategy.md) — the ideas everything else follows from |
 | Looking for where something lives | [Building blocks](architecture/05-building-blocks.md) |
 | Calling a package from your application | The [getting-started guide](getting-started.md), the [README](../README.md), the package's README, and [Deployment](architecture/07-deployment-view.md) for what a host supplies |

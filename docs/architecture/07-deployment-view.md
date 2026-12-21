@@ -3,7 +3,8 @@
 ## What exists today
 
 0.1.0, a developer preview, was released on 19 October 2026
-([README](../../README.md#what-010-is)): its packages on npm with
+([README](../../README.md#what-020-is), which says what 0.2.0, the second,
+is): its packages on npm with
 provenance, and
 [the GitHub release](https://github.com/sharkysan/formancy.ai-health/releases/tag/v0.1.0)
 with the SBOM and the release report, each signed. What the workflows read
@@ -58,14 +59,14 @@ What a host needs:
   which shows a browser can run them and is not a host's install.
 - **What it supplies**: a form, as `@formancy/spec` reads it, which comes
   with health-questionnaire at the exact version it depends on, 0.6.0 in
-  0.1.0 and 0.15.0 on `main`; the mapping reads spec versions 1 to 4 in
-  0.1.0, and on `main` all seven 0.15.0 reads
+  0.1.0 and 0.15.0 from 0.2.0; the mapping reads spec versions 1 to 4 in
+  0.1.0, and from 0.2.0 all seven 0.15.0 reads
   ([0020](../decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md), [0022](../decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)) -- a host that runs Formancy Report 0.3.0 too holds Report's own
   0.12.0 beside it, which hashes only Report's definitions
   ([0015](../decisions/0015-the-demo-wears-formancy-ais-room-imported-from-formancy-0-6-0-and-the-packages-read-forms-through-the-same-release.md)); a
   submission, as formancy's engine holds it; a PDF's bytes as a
   `Uint8Array`, and for a PDF/A-2b the producer it rendered with,
-  `@formancy/report-render-pdf@0.3.0` and no other on `main`, so a host
+  `@formancy/report-render-pdf@0.3.0` and no other from 0.2.0, so a host
   that declares PDF/A-2b runs the Report release its Health release names
   ([0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)); and the context each export names, in its package's
   README. For a CH ORF document, the referral's patient, author and orders

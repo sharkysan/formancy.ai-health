@@ -8,7 +8,60 @@ Loosely [Keep a Changelog](https://keepachangelog.com), with reasons attached â€
 a line that says only *what* changed is rarely the line you need six months
 later.
 
-## Unreleased
+## 0.2.0 â€” 2026-12-21
+
+**The second developer preview.** Like 0.1.0, it is for a vendor to
+evaluate Formancy Health and build against it, and not yet for a
+production export of a person's record: no lawyer has read the licence,
+the intended purpose or the trademark position, and the release gates
+that ask for that reading are open
+([`docs/release/gates.json`](docs/release/gates.json)). What it adds to
+0.1.0: forms of spec version 5 to 7, which formancy 0.15.0's admin writes,
+read and mapped field by field, what no decision maps yet refused by name
+([0022](docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md) to
+[0028](docs/decisions/0028-a-list-of-options-from-a-source-is-r4s-answervalueset-under-the-hosts-base-and-the-answers-a-source-is-told-are-refused.md));
+and a PDF/A-2b that Formancy Report 0.3.0's Node renderer drew, attached
+and declared so, proved by veraPDF in the validator gate
+([0019](docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
+
+Published at 0.2.0: `@formancy/health-core`, `health-questionnaire`,
+`health-document` and `health-ch`. They are under the Formancy Health
+Source-Available Licence, which no lawyer has reviewed yet
+([0001](docs/decisions/0001-a-paid-module-in-its-own-repository.md)).
+Besides one another they depend on one package, at an exact version:
+formancy's `@formancy/spec`, 0.15.0 where 0.1.0 took 0.6.0, the release
+the README's table names and the release report's Tested on shows. They
+take no peer, and run under Node in every gate and nowhere else.
+`@formancy/health-corpus`, which renders its PDFs with Formancy Report
+0.3.0's released packages, stays private.
+
+Not in this release:
+- **The CH EPR's MHD document, and a PDF/A other than Report 0.3.0's
+  PDF/A-2b**: health-document refuses every other PDF/A declaration
+  ([0019](docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
+- **Extraction** from a QuestionnaireResponse.
+- **Germany, the United Kingdom, Austria and Europe.**
+- **File, signature, ranking, matrix and rich-text items**, each refused
+  with the form
+  ([0006](docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md)),
+  and **FHIRPath** anywhere.
+- **Of spec versions 5 to 7**, a time to a fraction of a second
+  ([0027](docs/decisions/0027-a-times-or-an-instants-precision-is-the-width-its-values-are-written-at-and-a-time-with-a-fraction-is-refused.md)),
+  a list from a source told other answers
+  ([0028](docs/decisions/0028-a-list-of-options-from-a-source-is-r4s-answervalueset-under-the-hosts-base-and-the-answers-a-source-is-told-are-refused.md)),
+  and the `suggest` and `offered` rules
+  ([0022](docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)),
+  each refused by name.
+- **Of CH ORF**, the Questionnaire inside the Bundle, and a PDF, the
+  Composition's receivers and contacts and the rest
+  [0009](docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)
+  refuses.
+- **A page, a server or any transport**, in the packages: the demo is a
+  page beside them, never published.
+
+The release report of the run that gates this release lists, under "Known
+limitations", what each decision record says a user will meet. What
+changed since 0.1.0 follows, newest first.
 
 **A list of options from a source is exported, as a value set the host
 publishes** ([0028](docs/decisions/0028-a-list-of-options-from-a-source-is-r4s-answervalueset-under-the-hosts-base-and-the-answers-a-source-is-told-are-refused.md)).

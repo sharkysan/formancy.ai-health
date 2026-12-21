@@ -1,6 +1,6 @@
 {
   "name": "@formancy/health-ch",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Formancy Health for Switzerland: CH Core 6.0.0 and CH ORF 3.0.2, the patient, the practitioner's role, the service request and the CH ORF document around a form's answers, naming its Questionnaire by canonical, for the HL7® FHIR® standard, R4 4.0.1, built from what the host supplies and never sent. No framework, no Node, no network.",
   "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",

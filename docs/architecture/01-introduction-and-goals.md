@@ -56,15 +56,17 @@ its patient and author in CH Core's profiles, its orders in CH ORF's and
 its GLN and AHV number held to their check digits, and the gate that runs
 the HL7 FHIR validator over what the packages write; and beside them the
 demo, which no release publishes, with its browser gate. 0.1.0, a
-developer preview of the packages, was released on 19 October 2026: the
-README's [What 0.1.0 is](../../README.md#what-010-is) says whom it is for,
-what it publishes and where the gates it is held to are.
+developer preview of the packages, was released on 19 October 2026, and
+0.2.0, the second, follows it: the README's
+[What 0.2.0 is](../../README.md#what-020-is) says whom it is for, what it
+publishes and where the gates it is held to are.
 
-**Not in 0.1.0**, as the README's [list](../../README.md#not-in-010) has
-it: PDF/A, which `main` now attaches as PDF/A-2b from Formancy Report
-0.3.0's Node renderer, proved by the validator gate
+**Not in 0.2.0**, as the README's [list](../../README.md#not-in-020) has
+it: a PDF/A other than the PDF/A-2b Formancy Report 0.3.0's Node renderer
+draws, which the validator gate proves
 ([0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)), and the CH EPR's MHD document, which
-waits for H10; extraction from a QuestionnaireResponse;
+waits for H10; of forms of spec version 5 to 7, what no decision maps
+yet; extraction from a QuestionnaireResponse;
 Germany's, the United Kingdom's, Austria's and HL7 Europe's profiles; file,
 signature, ranking, matrix and rich-text items; FHIRPath anywhere; and of
 CH ORF the Questionnaire inside the Bundle, a PDF and the Composition's
