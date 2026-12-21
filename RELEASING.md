@@ -7,7 +7,9 @@ produced a tarball, and only the workflow can make it.
 
 The first release, 0.1.0, a developer preview, was cut on 19 October 2026:
 rehearsed on the release commit, then tagged there, and published by the
-tag's run. The workflow
+tag's run. 0.2.0, the second, was cut the same way on 21 December 2026, its
+tag's run publishing on its fifth attempt, as [Secrets](#secrets) says. The
+workflow
 follows Formancy Report's, release report included (0011, as
 formancy.ai-report 0014), without a server image, because there is no
 server.
@@ -20,7 +22,7 @@ records and nothing in the repository can read:
 
 | What | Where | Without it | On 19 October 2026 |
 |---|---|---|---|
-| `NPM_TOKEN`, an Automation or Granular Access token of an npm account that may publish under `@formancy` ([Secrets](#secrets)) | a secret of the **`npm` environment**, never of the repository | a tag's run is red in `npm-token`, beside the gates, and nothing is signed or published; a rehearsal does not read it | set |
+| `NPM_TOKEN`, an Automation or Granular Access token of an npm account that may publish under `@formancy` ([Secrets](#secrets)) | a secret of the **`npm` environment**, never of the repository | a tag's run is red in `npm-token`, beside the gates, and nothing is signed or published; a rehearsal does not read it; a token npm asks for a one-time password passes `npm-token` and fails in `publish`, after the signatures ([Secrets](#secrets)) | set |
 | The `npm` environment's deployment policy, tags `v*` alone | the environment's settings | any ref's workflow that names the environment could read the token | set |
 | `CODECOV_TOKEN` | a repository secret, which `ci.yml` passes to `gates.yml` and `release.yml` never does | each package's coverage upload is skipped, visibly; nothing else changes, and a release does not read it | set |
 | A public repository | the repository's visibility | npm refuses provenance ([Provenance](#provenance)) | public |
@@ -28,7 +30,9 @@ records and nothing in the repository can read:
 The last column was read with `gh api` on 19 October 2026 -- the
 repository, its secrets, and the `npm` environment, its secrets and its
 deployment branch policy -- and goes stale the day one changes; 0.1.0's
-tag read the token the same day, in `npm-token` and `publish`. The
+tag read the token the same day, in `npm-token` and `publish`, and
+0.2.0's found npm refusing it on 21 December 2026, when it was replaced
+([Secrets](#secrets)). The
 release report has run on GitHub on every pull request and every push to
 `main` since it arrived, and the SBOM step on a runner first in 0.1.0's
 rehearsal, then in its tag's run, `check` accepting the SBOM both times
@@ -268,12 +272,17 @@ every version npm already holds with the same bytes, refuses one npm holds
 with other bytes, and the release is then created. Before the registry
 answers for a version, `publish.mjs` reads its 404 as a version npm does
 not hold and calls `npm publish` for it again, and what npm says to that
-had not been seen by 19 October 2026. 0.1.0's took minutes: npm said of
+had not been seen by 21 December 2026. 0.1.0's took minutes: npm said of
 each package, between 19:50:41 and 19:50:56 UTC that day, that it "may
 take a few minutes to become available", and the registry dates each
-0.1.0 between 19:51:32 and 19:53:29 UTC. Signatures are logged in Rekor
+0.1.0 between 19:51:32 and 19:53:29 UTC. 0.2.0's too: npm said the same
+between 12:00:52 and 12:01:02 UTC on 21 December 2026, and dates each
+0.2.0 between 12:02:13 and 12:03:01 UTC. Signatures are logged in Rekor
 before npm is reached, and those entries stay even when a release never
-happens.
+happens; a `publish` run again signs again. 0.2.0's ran four times
+before npm took a package, so Rekor holds four signatures of its SBOM and
+of each of its report's files, and the transparency log three provenance
+statements of a health-core 0.2.0 npm then refused.
 
 | Step | What cannot be taken back | Can fail on | Already done when it fails |
 |---|---|---|---|
@@ -282,8 +291,10 @@ happens.
 | `npm-publish` | each version number on npm, forever | the registry; any one of the packages | the signatures |
 | `github-release` | nothing: a release can be edited or deleted | the GitHub API | npm |
 
-By 19 October 2026 the publish job had run once, for 0.1.0 that day, and
-every step of it succeeded. So the path above, a `publish` run again over
+By 21 December 2026 the publish job had published twice, 0.1.0 on
+19 October and 0.2.0 that day, and had failed three times in
+`npm-publish`, each time at the first package, before npm held any of
+0.2.0 ([Secrets](#secrets)). So the path above, a `publish` run again over
 versions npm already holds, had not run by then: `scripts/workflows.test.mjs`
 holds the job's shape, and `scripts/release/publish.test.mjs` what it
 decides about a version the registry holds.
@@ -380,6 +391,26 @@ npm audit signatures
 an account that enforces 2FA on writes demands a one-time password at publish
 time, and the `npm-token` job checks for that beside the gates. A rehearsal
 does not read it.
+
+That check does not catch every token npm refuses at publish time. On
+21 December 2026, 0.2.0's tag found npm refusing the token set on
+19 October, `401 Unauthorized`, in `npm-token`, and nothing was signed.
+The two granular tokens set in its place passed `npm-token` -- `npm whoami`
+answered, and the check for a one-time password warned of
+nothing -- and npm asked each for one, `EOTP`, at the first package
+`publish` sent it, after the signatures: three attempts, re-running the
+failed `publish` job, the tag staying where it was. The token set at
+12:00 UTC published every package. npm asks a granular token for a
+one-time password unless it was made to bypass two-factor
+authentication, and npm targets 28 February 2027 to end direct
+publishing with such tokens and expire them
+([GitHub's changelog, 14 December 2026](https://github.blog/changelog/2026-12-14-npm-ending-bypass-2fa-direct-publishing-feb-28-2027-whats-next-ga/)).
+After that a token can only stage a release, which a person then
+approves on npm with two-factor authentication, and this workflow does
+not stage: trusted publishing, npm's exchange of the publish job's OIDC
+identity for a credential of one publish, with no token stored, is the
+way left to publish from it
+([11](docs/architecture/11-risks-and-debt.md#112-the-larger-accepted-risks)).
 
 It is a secret of the `npm` environment, not of the repository. The two jobs
 that read it, `npm-token` and `publish`, name that environment, and its

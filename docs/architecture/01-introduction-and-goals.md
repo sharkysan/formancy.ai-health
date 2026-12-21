@@ -57,7 +57,7 @@ its GLN and AHV number held to their check digits, and the gate that runs
 the HL7 FHIR validator over what the packages write; and beside them the
 demo, which no release publishes, with its browser gate. 0.1.0, a
 developer preview of the packages, was released on 19 October 2026, and
-0.2.0, the second, follows it: the README's
+0.2.0, the second, on 21 December 2026: the README's
 [What 0.2.0 is](../../README.md#what-020-is) says whom it is for, what it
 publishes and where the gates it is held to are.
 

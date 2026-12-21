@@ -124,7 +124,10 @@ Both were set by the maintainer on 19 October 2026
 ([`RELEASING.md`](../RELEASING.md#before-the-first-release)): read with
 `gh api` that day, the repository holds `CODECOV_TOKEN` and the `npm`
 environment `NPM_TOKEN`, its deployment policy admitting tags `v*` alone,
-and 0.1.0's tag read the npm token the same day.
+and 0.1.0's tag read the npm token the same day. npm refused that token at
+0.2.0's tag, on 21 December 2026, and the maintainer replaced it that day
+with the one 0.2.0 was published with
+([RELEASING.md](../RELEASING.md#secrets)).
 
 | Secret | Used by | Without it |
 |---|---|---|
