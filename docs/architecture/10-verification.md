@@ -46,7 +46,18 @@ runs on every pull request and a release before it publishes.
 Beside them, [`cla.yml`](../../.github/workflows/cla.yml) checks every pull
 request's commit authors against the CLA record, and
 [`security.yml`](../../.github/workflows/security.yml) runs CodeQL and
-dependency review. A release runs `gates.yml` again, then checks and pins
+dependency review. CodeRabbit, a hosted reviewer, comments on a pull
+request when somebody asks it to review one, and nothing requires its
+check: what it says is a reader's comments, not evidence that anything
+holds. [`.coderabbit.yaml`](../../.coderabbit.yaml) keeps it to comments
+-- no summary written into the description, no finishing touch that
+commits to the branch, no approval, none of ESLint, Biome and Oxlint --
+and leaves `codecov.yml`, the one file a generator writes whole and says
+so, out of a review; [`coderabbit.test.mjs`](../../scripts/coderabbit.test.mjs),
+in `pnpm test:repo`, holds the file to that and to settings read against
+CodeRabbit's schema in formancy.ai
+([0029](../decisions/0029-coderabbit-reviews-a-pull-request-and-decides-nothing.md)).
+A release runs `gates.yml` again, then checks and pins
 what it would publish ([§6.6](06-runtime-view.md#66-a-release)).
 [`workflows.test.mjs`](../../scripts/workflows.test.mjs) holds the
 workflows to the shape that depends on: every third-party action pinned to

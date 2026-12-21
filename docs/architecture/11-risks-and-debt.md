@@ -101,6 +101,16 @@ is review's. This section names the larger costs without restating them.
   [`.github/REPO-METADATA.md`](../../.github/REPO-METADATA.md) records
   them, [`RELEASING.md`](../../RELEASING.md#before-the-first-release) says
   what was read with `gh api` that day, and review holds them.
+- **CodeRabbit's settings are formancy.ai's, as CodeRabbit named them on
+  one day.** [`.coderabbit.yaml`](../../.coderabbit.yaml) is formancy.ai's
+  file, its keys read against CodeRabbit's schema there on 21 December 2026
+  and copied unchanged, and its guard is formancy.ai's, ported. A setting
+  CodeRabbit renames is no longer read, and nothing compares the file or
+  the guard with formancy.ai's. Whether the *Autofix* box CodeRabbit offers
+  beside *Trigger review* follows the file was not seen, and what its
+  GitHub App was granted at install is GitHub's setting, which nothing
+  here reads
+  ([0029](../decisions/0029-coderabbit-reviews-a-pull-request-and-decides-nothing.md)).
 - **Held by review alone**: that nothing calls the product open source; that
   no prose uses FHIR as a brand; that the README's intended purpose is what
   the packages do, and that no page claims a clinical purpose; that the

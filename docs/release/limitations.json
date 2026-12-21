@@ -727,6 +727,10 @@
           "heldBy": "apps/demo/src/read-out.test.ts"
         }
       ]
+    },
+    "0029": {
+      "reviewed": "sha256:39343616b487e90a8fccbed1c2c212eb9dff04d6e9f59886444bfbff086ed1f2",
+      "none": "It decides how CodeRabbit reviews a pull request here, which a contributor meets when somebody asks it to review one: comments, and no summary in the description, commit to the branch or approval; it is no gate and no package declares it, so a user, an integrator or an operator meets none of it."
     }
   }
 }
