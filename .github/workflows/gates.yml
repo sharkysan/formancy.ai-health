@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The Node every job here runs but `install`: the active LTS (0031). It
       # ships no corepack, so npm installs pnpm, at the exact version the
@@ -159,7 +159,7 @@ jobs:
       matrix:
         package: ['@formancy/health-core', '@formancy/health-questionnaire', '@formancy/health-document', '@formancy/health-ch', '@formancy/health-corpus', '@formancy/health-demo']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -253,7 +253,7 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -384,7 +384,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The lowest major a host may run, where every other job runs the active
       # LTS: what a host installs is installed, typechecked and run here, so
@@ -453,7 +453,7 @@ jobs:
     # bad day, not for the work.
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -558,7 +558,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
