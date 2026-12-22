@@ -87,7 +87,7 @@ directory, the branch, the two commands and the build variables below to
 | Root directory | `/` | The workspace's root, where its lockfile is and `pnpm build` builds every package the demo imports |
 | Build command | `pnpm build` | |
 | Deploy command | `node scripts/demo.mjs` | It stages the demo's build under `/health/`, the notices the build wrote among it, writes `_headers` from `scripts/demo-headers.mjs` for https://formancy.ai/health/ beside it, and runs the pinned Wrangler with `apps/demo/wrangler.json` |
-| Build variables | none | Node from `.node-version`, the major every workflow sets up, and no `NODE_VERSION` beside it; pnpm the version `packageManager` names, which the image's pnpm switches to |
+| Build variables | none | Node from `.node-version`, the lowest major a host may run, which the install gate builds on too (0031), and no `NODE_VERSION` beside it; pnpm the version `packageManager` names, which the image's pnpm switches to |
 | API token | the one Workers Builds generates | No Cloudflare token is held in GitHub |
 
 The Worker was connected by 18 October 2026, before `main` held the demo:

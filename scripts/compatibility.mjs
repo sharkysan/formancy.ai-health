@@ -16,8 +16,9 @@
 //   the version each pins -- the packages and their test support, never
 //   an app: the demo's formancy renderer and themes (apps/demo, 0012) are
 //   what a page is drawn with, not what the packages are built against;
-// - Node from the root's `engines` and .node-version, which CI runs
-//   (scripts/workflows.test.mjs holds the workflows to it);
+// - Node from the root's `engines`, .github/node-version, which CI runs, and
+//   .node-version, which the install gate does (scripts/workflows.test.mjs
+//   holds the workflows to both);
 // - TypeScript as the catalog declares it and as the workspace loads it;
 // - pnpm from the root's `packageManager`.
 //
@@ -106,7 +107,11 @@ export function facts(root = repo) {
     validator: readJson(root, VALIDATOR_PIN),
     verapdf: readJson(root, VERAPDF_PIN),
     upstream: upstream(root),
-    node: { engines: rootManifest.engines?.node ?? null, ci: readFileSync(join(root, '.node-version'), 'utf8').trim() },
+    node: {
+      engines: rootManifest.engines?.node ?? null,
+      ci: readFileSync(join(root, '.github', 'node-version'), 'utf8').trim(),
+      floor: readFileSync(join(root, '.node-version'), 'utf8').trim(),
+    },
     typescript: { declared: catalog.typescript ?? rootManifest.devDependencies?.typescript ?? null, loaded: mustBeInstalled(root, 'typescript').version },
     pnpm: { name: manager[1], version: manager[2] },
   }
@@ -138,9 +143,13 @@ export function render(facts) {
     ...(facts.upstream.length === 0
       ? [['`@formancy/*` upstream', 'none yet: no package depends on formancy, Formancy Report or Formancy Data', 'the workspace manifests']]
       : facts.upstream.map((entry) => [code(entry.name), entry.version, `the manifest of ${entry.by.map(code).join(', ')}`])),
-    ['Node', `${code(String(facts.node.engines))}; CI runs ${facts.node.ci}`, `the root ${code('engines')}; ${code('.node-version')}`],
+    [
+      'Node',
+      `${code(String(facts.node.engines))}; CI runs ${facts.node.ci}, and the install gate ${facts.node.floor}`,
+      `the root ${code('engines')}; ${code('.github/node-version')}, ${code('.node-version')}`,
+    ],
     ['TypeScript', `${facts.typescript.loaded}, declared ${code(String(facts.typescript.declared))}`, code('pnpm-workspace.yaml')],
-    [facts.pnpm.name, `${facts.pnpm.version}, through corepack`, `the root ${code('packageManager')}`],
+    [facts.pnpm.name, `${facts.pnpm.version}, which CI installs with npm`, `the root ${code('packageManager')}`],
   ]
   const cell = (text) => String(text).replaceAll('|', '\\|')
   return ['| | Version | From |', '| --- | --- | --- |', ...rows.map((row) => `| ${row.map(cell).join(' | ')} |`)].join('\n')

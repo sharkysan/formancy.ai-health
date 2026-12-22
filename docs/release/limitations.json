@@ -388,7 +388,7 @@
       ]
     },
     "0012": {
-      "reviewed": "sha256:e8107a93bc48d05bf3fbe21f3c60932f01ef7ddf39efc5b79a24eed4be62dc51",
+      "reviewed": "sha256:c842282a2111217512d370f254d2eb9b5ac19b03042f44b333ce07c69906d1f0",
       "limitations": [
         {
           "area": "demo",
@@ -735,6 +735,16 @@
     "0030": {
       "reviewed": "sha256:2df9939abf91af5cc9af03be12561e3ee3cf62e77d50e1191615941d634fee6a",
       "none": "How this repository learns of its dependencies' advisories and updates: a published package changes only by what is merged and released, as before."
+    },
+    "0031": {
+      "reviewed": "sha256:b469d81c5b02fbd0dbb9c2d3e497462bcfbed81c071de027dcf9cb76a75b9b7c",
+      "limitations": [
+        {
+          "area": "release",
+          "says": "The packages' suites run on Node 26 alone. On Node 22, the lowest major a host may run, their packed code is typechecked and run by the install gate, which reaches what its consumers call and not every branch a suite does.",
+          "heldBy": "scripts/workflows.test.mjs"
+        }
+      ]
     }
   }
 }

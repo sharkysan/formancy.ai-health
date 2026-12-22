@@ -199,7 +199,9 @@ export function stageDemo(build, stage, page) {
   }
   if (problems.length > 0) throw new Error(`the build cannot be staged:\n  ${problems.join('\n  ')}`)
   const headers = headersFile(headersFor(page))
-  cpSync(build, join(stage, new URL(page).pathname), { recursive: true, force: false, errorOnExist: true })
+  // Not asked to refuse what is there: the stage is this deploy's own, and
+  // since Node 26 errorOnExist refuses a directory cpSync made itself.
+  cpSync(build, join(stage, new URL(page).pathname), { recursive: true })
   writeFileSync(join(stage, '_headers'), headers)
 }
 

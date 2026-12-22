@@ -245,7 +245,7 @@ describe('the Markdown', () => {
     expect(markdown).toContain(
       'FHIR 4.0.1, as health-core writes it. The validator gate pins the HL7 FHIR validator 7.0.2 (released 2026-10-15, Java 17 or later), and ran 7.0.2 on Java 17.0.4, which loaded 2 packages; the register holds `hl7.fhir.r4.core#4.0.1` and `hl7.fhir.uv.sdc#4.0.0`, and 0 packages they bring.',
     )
-    expect(markdown).toContain('pnpm 12.4.2, through corepack (`pnpm@12.4.2`). Tools, as the workspace loads them: typescript 6.0.3 (`~6.0.3`).')
+    expect(markdown).toContain('pnpm 12.4.2, which CI installs with npm (`pnpm@12.4.2`). Tools, as the workspace loads them: typescript 6.0.3 (`~6.0.3`).')
   })
 
   // The install gate ran a project per host install-hosts.mjs plans; the
