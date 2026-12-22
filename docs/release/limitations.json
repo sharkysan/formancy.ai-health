@@ -737,7 +737,7 @@
       "none": "How this repository learns of its dependencies' advisories and updates: a published package changes only by what is merged and released, as before."
     },
     "0031": {
-      "reviewed": "sha256:522501e412aa35b7a78a17b9b76be7855a99e181f6c7f7c2ad14d51505a39342",
+      "reviewed": "sha256:b469d81c5b02fbd0dbb9c2d3e497462bcfbed81c071de027dcf9cb76a75b9b7c",
       "limitations": [
         {
           "area": "release",
