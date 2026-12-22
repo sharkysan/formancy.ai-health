@@ -30,9 +30,7 @@ import { reporters } from './vitest.results'
  * README, REPO-METADATA and RELEASING say (0012); and the README's pictures
  * of the demo are what their record says was taken, every caption quoting
  * only what its sections said, and the README's regions are rendered from
- * them (0016); and CodeRabbit's configuration keeps it to comments, holds
- * only settings read against its schema and leaves every generated file out
- * of a review (0029).
+ * them (0016).
  *
  * Run as `pnpm test:repo`, and by CI on every pull request. A guard that is not
  * a gate is a comment.

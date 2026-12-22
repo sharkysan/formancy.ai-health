@@ -729,8 +729,8 @@
       ]
     },
     "0029": {
-      "reviewed": "sha256:39343616b487e90a8fccbed1c2c212eb9dff04d6e9f59886444bfbff086ed1f2",
-      "none": "It decides how CodeRabbit reviews a pull request here, which a contributor meets when somebody asks it to review one: comments, and no summary in the description, commit to the branch or approval; it is no gate and no package declares it, so a user, an integrator or an operator meets none of it."
+      "reviewed": "sha256:e9888c37a5b4d3b6d57ed5c0fcaf1267d4f18e0b8afa641c54a4dad35bff712c",
+      "none": "Reversed: CodeRabbit is taken out of this repository, and its settings and their guard are removed. It only ever met a contributor's pull request, and no package declares it, so a user, an integrator or an operator meets none of it."
     }
   }
 }
