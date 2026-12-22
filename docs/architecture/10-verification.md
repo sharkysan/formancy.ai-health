@@ -66,6 +66,10 @@ and attaches the report beside the SBOM
 holds what the SBOM must name, and that it names nothing the install does
 not hold).
 
+What Dependabot is asked to open pull requests for, and that one of them can
+be green here, is held by `scripts/dependabot.test.mjs`
+([0030](../decisions/0030-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
+
 ## 10.3 What a conformance claim covers
 
 The claim is the guide and its version, the validator and its version, and
