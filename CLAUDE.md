@@ -41,8 +41,7 @@ Four things follow, and three of them have a guard:
   (0012, 0015). The lint and format rules are formancy.ai's
   `@formancy/code-style`, pinned exactly as a root devDependency, shared by
   the other three repositories, each calling it with its own paths as
-  `eslint.config.mjs` does here; they began as a copy written here first,
-  deleted when this repository pinned the package
+  `eslint.config.mjs` does here
   ([0017](docs/decisions/0017-every-typescript-and-javascript-file-is-linted-by-the-recommended-type-aware-rules-and-formatted-by-prettier.md)).
   A path or a reason of this repository's alone goes in that call, and a
   rule is changed in formancy.ai's package, never here.
