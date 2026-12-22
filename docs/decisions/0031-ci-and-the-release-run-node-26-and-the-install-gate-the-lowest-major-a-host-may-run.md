@@ -39,7 +39,10 @@ formancy.ai-report 0107), and tools leave the older releases of 22 behind.
 - **The floor stays `>=22.13.0`.**
 
 The release's `tag` job set up no Node and read the version with whichever
-the runner's image had; it reads the file now.
+the runner's image had; it reads the file now. And the demo's deploy copied
+its build with `cpSync` and `errorOnExist`, which on Node 26 under Linux
+refuses a directory it made itself, where Node 22 and 24 took it. It is not
+asked for any more: the directory a deploy stages in is its own.
 
 ## Consequences
 
