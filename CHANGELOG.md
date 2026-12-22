@@ -8,21 +8,6 @@ Loosely [Keep a Changelog](https://keepachangelog.com), with reasons attached â€
 a line that says only *what* changed is rarely the line you need six months
 later.
 
-## Unreleased
-
-**CodeRabbit, asked to review a pull request here, only comments**
-([0029](docs/decisions/0029-coderabbit-reviews-a-pull-request-and-decides-nothing.md)).
-It is installed here and reviews only when somebody ticks its box, and with
-no configuration that review would run on its defaults: a summary written
-into the description under the author's name, finishing touches that commit
-to the branch tests nobody watched fail and fixes nobody reasoned about, and
-linters of its own.
-`.coderabbit.yaml` holds formancy.ai's settings, which turn those off
-(formancy.ai 0276), and leaves `codecov.yml`, which a generator writes, out
-of a review; `scripts/coderabbit.test.mjs` fails `pnpm test:repo` when one
-is undone or the file holds a setting nobody read against CodeRabbit's
-schema. Nothing a package does changed.
-
 ## 0.2.0 â€” 2026-12-21
 
 **The second developer preview.** Like 0.1.0, it is for a vendor to
