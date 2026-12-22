@@ -371,8 +371,10 @@
 - **Another machine renders the letter.** Cloudflare's build runs the
   Node `.node-version` names, a major, which its documentation, read on
   18 October 2026, gives as its preinstalled 22.23.2; the letter's bytes
-  were measured under 22.23.3 and 24.21.0, and no gate runs on
-  Cloudflare's machine, so its build is the first render there. A Node
+  were measured under 22.23.3 and 24.21.0, the install gate
+  builds the demo on that major
+  ([0031](0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md)),
+  and no gate runs on Cloudflare's machine, so its build is the first render there. A Node
   that renders other bytes stops that build, by design, and the address
   serves nothing new until the register or the Node moves; RELEASING.md's
   check of a deploy reads the build's log for that refusal.

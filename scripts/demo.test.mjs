@@ -183,10 +183,11 @@ describe('the demo on formancy.ai (0012)', () => {
   // variable, and says nothing of which wins (developers.cloudflare.com,
   // workers/ci-cd/builds/build-image, read on 2026-10-18); its default is
   // another major. .node-version is the one scripts/workflows.test.mjs
-  // holds every workflow to; a second file, or a variable the record does
-  // not say is absent, could have the demo built on a Node no gate builds
-  // on, and its letter rendered by another zlib.
-  test('Cloudflare builds the demo on the Node every gate runs, named by one file and no variable', () => {
+  // holds the install gate to, which builds everything, the demo among it
+  // (0031); a second file, or a variable the record does not say is absent,
+  // could have the demo built on a Node no gate builds on, and its letter
+  // rendered by another zlib.
+  test('Cloudflare builds the demo on the Node the install gate builds on, named by one file and no variable', () => {
     expect(text('.node-version').trim()).not.toBe('')
     expect(existsSync(join(repo, '.nvmrc'))).toBe(false)
     expect(text('.github/REPO-METADATA.md')).toMatch(/^\| Build variables \| none \| Node from `\.node-version`/m)

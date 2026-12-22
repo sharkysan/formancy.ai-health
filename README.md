@@ -67,12 +67,12 @@ the packed packages, and holds what it prints to what the guide shows
 ## Try it
 
 The demo is online at https://formancy.ai/health/, and runs from a clone
-with Node 22.13 or later and corepack:
+with Node 22.13 or later:
 
 ```bash
 git clone https://github.com/sharkysan/formancy.ai-health.git
 cd formancy.ai-health
-corepack enable pnpm
+npm install --global pnpm   # it runs the version package.json pins
 pnpm install
 pnpm demo
 ```
@@ -275,10 +275,11 @@ the marks.
 
 ## Development
 
-Node 22.13 or later, and pnpm through corepack.
+Node 22.13 or later, and pnpm. CI runs Node 26, and the install gate Node 22
+([0031](docs/decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md)).
 
 ```bash
-corepack enable pnpm
+npm install --global pnpm   # it runs the version package.json pins; Node 25 and later ship no corepack
 pnpm install
 pnpm build
 pnpm test
@@ -374,9 +375,9 @@ lists what the claim does not cover.
 | `@formancy/report-runtime` | 0.3.0 | the manifest of `@formancy/health-corpus` |
 | `@formancy/report-spec` | 0.3.0 | the manifest of `@formancy/health-corpus` |
 | `@formancy/spec` | 0.15.0 | the manifest of `@formancy/health-ch`, `@formancy/health-questionnaire` |
-| Node | `>=22.13.0`; CI runs 22 | the root `engines`; `.node-version` |
+| Node | `>=22.13.0`; CI runs 26, and the install gate 22 | the root `engines`; `.github/node-version`, `.node-version` |
 | TypeScript | 6.0.3, declared `~6.0.3` | `pnpm-workspace.yaml` |
-| pnpm | 12.4.2, through corepack | the root `packageManager` |
+| pnpm | 12.4.2, which CI installs with npm | the root `packageManager` |
 
 <!-- end generated -->
 

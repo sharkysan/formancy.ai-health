@@ -129,23 +129,41 @@ describe('the scripts that run without an install', () => {
   })
 })
 
-describe('the Node the workflows run', () => {
-  // .node-version is what a contributor's version manager reads, and every
-  // workflow sets up Node for itself. Were they to name different majors, a
-  // change could pass on a laptop and fail in CI, or the other way round,
-  // with nothing saying why; and a floor in `engines` above the major would
-  // refuse the Node the gates run.
-  test('is the major .node-version names, in every workflow, and the floor engines declares', () => {
-    const major = readFileSync(join(repo, '.node-version'), 'utf8').trim()
-    const workflows = { 'gates.yml': gates, 'ci.yml': ci, 'release.yml': release, 'cla.yml': readWorkflow(undefined, '.github/workflows/cla.yml') }
-    const setups = Object.entries(workflows).flatMap(([file, workflow]) =>
-      steps(workflow)
-        .filter(({ step }) => String(step.uses).startsWith('actions/setup-node@'))
-        .map(({ job, step }) => ({ where: `${file}: ${job}`, version: String(step.with?.['node-version']) })),
+describe('the Node each job runs (0031)', () => {
+  const cla = readWorkflow(undefined, '.github/workflows/cla.yml')
+  const jobs = Object.entries({ 'gates.yml': gates, 'ci.yml': ci, 'release.yml': release, 'cla.yml': cla }).flatMap(([file, workflow]) =>
+    Object.entries(workflow.jobs).map(([id, job]) => ({ name: `${file}: ${id}`, steps: job.steps ?? [] })),
+  )
+  const file = (path) => readFileSync(join(repo, path), 'utf8').trim()
+  const runs = (job, pattern) => job.steps.some((step) => pattern.test(String(step.run ?? '')))
+  const nodes = (job) => job.steps.filter((step) => String(step.uses ?? '').startsWith('actions/setup-node@')).map((step) => step.with)
+
+  // A job left behind on a Node its tools no longer run on fails for that and
+  // says something else, and a floor nothing runs on is a promise nothing
+  // holds. A job without a setup step runs whatever the runner's image has
+  // that week, so it is the jobs with a command of Node's, npm's or pnpm's
+  // that are asked, not the steps.
+  test('is .github/node-version’s, and in the install gate the lowest a host may run', () => {
+    expect(Number(file('.github/node-version'))).toBeGreaterThan(Number(file('.node-version')))
+    expect(JSON.parse(file('package.json')).engines.node).toMatch(new RegExp(`^>=${file('.node-version')}\\.`))
+    const running = jobs.filter((job) => runs(job, /(?:^|[\s;&|(`])(?:node|npm|npx|pnpm)(?:\s|$)/m))
+    expect(running.length).toBeGreaterThan(0)
+    expect(Object.fromEntries(running.map((job) => [job.name, nodes(job).map((given) => given['node-version-file'] ?? given)]))).toEqual(
+      Object.fromEntries(running.map((job) => [job.name, [job.name === 'gates.yml: install' ? '.node-version' : '.github/node-version']])),
     )
-    expect(setups.length).toBeGreaterThan(0)
-    expect(setups.filter(({ version }) => version !== major).map(({ where, version }) => `${where}: ${version}`)).toEqual([])
-    expect(JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).engines.node).toMatch(new RegExp(`^>=${major}\\.`))
+  })
+
+  // Node 25 and later ship no corepack. A job that took the newest pnpm in
+  // its place would install with one the lockfile was not written by.
+  test('has pnpm from npm, at the version the root pins, before a command of its own', () => {
+    const install = `npm install --global --allow-scripts=pnpm "$(node -p "require('./package.json').packageManager")"`
+    const using = jobs.filter((job) => runs(job, /(?:^|[\s;&|(`])pnpm\s/m))
+    expect(using.length).toBeGreaterThan(0)
+    for (const { name, steps: all } of using) {
+      const commands = all.map((step) => String(step.run ?? ''))
+      const first = commands.findIndex((run) => /(?:^|[\s;&|(`])(?:pnpm|corepack)\s/m.test(run))
+      expect(commands.slice(0, first), name).toContain(install)
+    }
   })
 })
 

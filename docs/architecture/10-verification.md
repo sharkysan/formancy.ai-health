@@ -70,6 +70,10 @@ What Dependabot is asked to open pull requests for, and that one of them can
 be green here, is held by `scripts/dependabot.test.mjs`
 ([0030](../decisions/0030-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
 
+Which Node each job runs is held by `scripts/workflows.test.mjs`: Node 26,
+and the lowest major a host may run in the install gate
+([0031](../decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md)).
+
 ## 10.3 What a conformance claim covers
 
 The claim is the guide and its version, the validator and its version, and

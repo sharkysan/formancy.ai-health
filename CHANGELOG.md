@@ -8,6 +8,15 @@ Loosely [Keep a Changelog](https://keepachangelog.com), with reasons attached â€
 a line that says only *what* changed is rarely the line you need six months
 later.
 
+## Unreleased
+
+- **CI and the release run Node 26, and what a host needs stays Node 22.13.**
+  The install gate, which packs, installs and runs the packages as a host
+  does, runs Node 22, so that floor is still tested. A clone installs pnpm
+  with npm, since Node 25 and later ship no corepack. No package's code
+  changed.
+  ([0031](docs/decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md))
+
 ## 0.2.0 â€” 2026-12-21
 
 **The second developer preview.** Like 0.1.0, it is for a vendor to
