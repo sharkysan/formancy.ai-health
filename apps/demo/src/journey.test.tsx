@@ -161,6 +161,19 @@ describe('a visitor changing the answers', () => {
     await waitFor(() => expect(document.activeElement?.textContent).toBe(en.form.sample))
   })
 
+  // What a visitor changes shows beside where they change it (0032): with
+  // the Questionnaire between, which no answer changes, the response stood
+  // two windows below the field, and the form looked as if it did nothing.
+  test('stands what the answers make straight after the form, and what no answer changes after that', () => {
+    open()
+    const regions = [en.form, en.response, en.document, en.questionnaire, en.letter, en.refused].map(({ heading }) =>
+      screen.getByRole('region', { name: heading }),
+    )
+    expect(regions.every((region, at) => at === 0 || regions[at - 1]?.compareDocumentPosition(region) === Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    const beside = regions[0]?.parentElement
+    expect(regions.map((region) => beside?.contains(region))).toEqual([true, true, true, false, false, false])
+  })
+
   // The refusal a visitor can make by hand, said where the response stands
   // and once, politely, to a screen reader; and the document that would
   // carry the refused answers is not made.

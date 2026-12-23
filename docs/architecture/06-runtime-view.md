@@ -298,7 +298,8 @@ a visitor opens formancy.ai/health/
    │     on purpose, each by the package named beside it; the Questionnaire read
    │     out of its own bytes, in the page's language                  (read-out.ts)
    ├─ 5. an answer changed ─▶ engine.subscribe ─▶ the response and the CH ORF
-   │     document made again from engine.value(), or every refusal said
+   │     document made again from engine.value(), or every refusal said, beside
+   │     the form in the window, or first under it where there is one column
    ├─ 6. a language chosen ─▶ a new engine, from the answers the old one held,
    │     and the Questionnaire read out again in that language
    ├─ 7. an item's way pressed ─▶ the control the engine names for its key
@@ -313,6 +314,9 @@ Every resource is made by
 [`exports.ts`](../../apps/demo/src/exports.ts), which the build runs on
 the sample too, holding what it makes to the corpus's entries before the
 page is written ([§5](05-building-blocks.md#formancyhealth-demo-private-the-demo)).
+What the answers make stands beside the form, and what step 4 made once
+under both
+([0032](../decisions/0032-what-the-answers-make-stands-beside-the-form-and-what-no-answer-changes-under-both.md)).
 The read-out reads those bytes and never the form, so it says what the
 resource says
 ([0013](../decisions/0013-the-demo-reads-its-questionnaire-out-from-the-bytes-it-shows-and-renders-no-questionnaire.md)).

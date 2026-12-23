@@ -27,21 +27,35 @@ export function LetterStep({ pdf, letter, report, isCorpus, words }: LetterStepP
   const outcome = letter[placement]
   return (
     <Step id="step-letter" heading={words.letter.heading} intro={words.letter.intro(report)}>
-      <p>
-        <Download file={PDF_FILE} bytes={pdf} type="application/pdf">
-          {words.resources.download(PDF_FILE)}
-        </Download>
-      </p>
-      <fieldset className="choice">
-        <legend>{words.letter.placement}</legend>
-        {PLACEMENTS.map((each) => (
-          <label key={each}>
-            <input type="radio" name="placement" value={each} checked={placement === each} onChange={() => setPlacement(each)} />
-            {words.letter[each]}
-          </label>
-        ))}
-      </fieldset>
-      <OutcomeView outcome={outcome} maker="@formancy/health-document" file={file} name={words.letter.heading} corpus={isCorpus(file, outcome)} words={words} />
+      <div className="choosing">
+        <div>
+          <p>
+            <Download file={PDF_FILE} bytes={pdf} type="application/pdf">
+              {words.resources.download(PDF_FILE)}
+            </Download>
+          </p>
+          <fieldset className="choice">
+            <legend>{words.letter.placement}</legend>
+            {PLACEMENTS.map((each) => (
+              <label key={each}>
+                <input type="radio" name="placement" value={each} checked={placement === each} onChange={() => setPlacement(each)} />
+                {words.letter[each]}
+              </label>
+            ))}
+          </fieldset>
+        </div>
+        {/* The Bundle beside the choice that makes it another (0032). */}
+        <div>
+          <OutcomeView
+            outcome={outcome}
+            maker="@formancy/health-document"
+            file={file}
+            name={words.letter.heading}
+            corpus={isCorpus(file, outcome)}
+            words={words}
+          />
+        </div>
+      </div>
     </Step>
   )
 }

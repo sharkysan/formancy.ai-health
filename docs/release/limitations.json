@@ -745,6 +745,15 @@
           "heldBy": "scripts/workflows.test.mjs"
         }
       ]
+    },
+    "0032": {
+      "reviewed": "sha256:422322143e77c14e3e35faf812f2ef8e63f40a7c14ad2d326fdec551e0978afd",
+      "limitations": [
+        {
+          "area": "demo",
+          "says": "On a window 1024 pixels wide or narrower the demo stands its resources under the form, not beside it: what a changed answer makes is said beside the form by one line, and seen by scrolling to the response, the first resource under it."
+        }
+      ]
     }
   }
 }
