@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { fences } from './markdown.mjs'
 import { namedPackages } from './release-report/collect.mjs'
 import { collectStep, expectedKeys, gateJobs, readWorkflow, validatorTestFiles } from './workflows.mjs'
 
@@ -21,7 +22,8 @@ import { collectStep, expectedKeys, gateJobs, readWorkflow, validatorTestFiles }
  */
 const gates = readWorkflow(undefined, '.github/workflows/gates.yml')
 const ci = readWorkflow(undefined, '.github/workflows/ci.yml')
-const release = readWorkflow(undefined, '.github/workflows/release.yml')
+const RELEASE_WORKFLOW = '.github/workflows/release.yml'
+const release = readWorkflow(undefined, RELEASE_WORKFLOW)
 
 const PUBLISHING = "${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}"
 const ONLY_WHEN_PUBLISHING = "needs.tag.outputs.publishing == 'true'"
@@ -419,6 +421,23 @@ describe('release.yml', () => {
       'formancy-health-*-release-report.json.sigstore',
     ])
     expect(step.with.fail_on_unmatched_files).toBe(true)
+  })
+
+  // RELEASING.md tells a customer how to check a signature. A workflow file
+  // renamed, a repository moved or a file attached under another name would
+  // leave a command that refuses every genuine release, or finds none.
+  test('is the signer, and attaches the files, that RELEASING.md’s command for checking a signature names', () => {
+    const blocks = fences(readFileSync(join(repo, 'RELEASING.md'), 'utf8')).filter(({ code }) => code.includes('cosign verify-blob'))
+    expect(blocks).toHaveLength(1)
+    const command = blocks[0].code
+    const { repository } = JSON.parse(readFileSync(join(repo, 'packages', 'health-core', 'package.json'), 'utf8'))
+    const url = repository.url.replace(/^git\+/, '').replace(/\.git$/, '')
+    expect(command).toContain(`url="${url}"`)
+    expect(command).toContain(`--certificate-identity "\${url}/${RELEASE_WORKFLOW}@refs/tags/\${tag}"`)
+    const attached = release.jobs.publish.steps.find((entry) => entry.id === 'github-release').with.files.split('\n')
+    const named = [...command.matchAll(/(formancy-health-\$\{tag\})?(-(?:sbom|release-report)\.[a-z.]+)/g)].map((match) => `formancy-health-*${match[2]}`)
+    expect(named).toHaveLength(3)
+    for (const name of named) expect(attached).toEqual(expect.arrayContaining([name, `${name}.sigstore`]))
   })
 
   // A file named from a ref is a path a dispatch from `feat/x` gives a `/`;

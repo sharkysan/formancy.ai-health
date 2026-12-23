@@ -396,4 +396,4 @@ validator loaded, the time it took -- is in that run's
 - [`CLAUDE.md`](./CLAUDE.md) — the rules a change is held to, and the gates and guards that hold them.
 - [`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`CLA.md`](./CLA.md) — contributions are taken under a CLA, checked on every pull request; [`GOVERNANCE.md`](./GOVERNANCE.md) says who decides.
 - [`SECURITY.md`](./SECURITY.md) — how to report a vulnerability, and what this product considers highest risk.
-- [`RELEASING.md`](./RELEASING.md) — how a release is cut, with provenance, a signed SBOM and the signed release report.
+- [`RELEASING.md`](./RELEASING.md) — how a release is cut, with provenance, a signed SBOM and the signed release report, and [how to check a signature](./RELEASING.md#signatures).
