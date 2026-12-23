@@ -83,6 +83,6 @@ describe('the reader and the writer', () => {
     ['{"1":"x"}', { 1: 'x' }, 'digit-name'],
   ])('both refuse %s', (text, value, rule) => {
     expect(refusalOf(() => readJson(text)).rule).toBe(rule)
-    expect(refusalOf(() => writeJson(value as never)).rule).toBe(rule)
+    expect(refusalOf(() => writeJson(value)).rule).toBe(rule)
   })
 })
