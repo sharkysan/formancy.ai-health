@@ -44,7 +44,7 @@ async function refusal(name, env, ask) {
   url.searchParams.append('audience', `npm:${NPM}`)
   const identity = await request(ask, url, 'GET', credential)
   if (typeof identity.body?.value !== 'string') return `GitHub gave this job no identity, answering ${String(identity.status)}`
-  const exchange = await request(ask, `https://${NPM}/-/npm/v1/oidc/token/exchange/package/${name.replace('/', '%2f')}`, 'POST', identity.body.value)
+  const exchange = await request(ask, `https://${NPM}/-/npm/v1/oidc/token/exchange/package/${name.replaceAll('/', '%2f')}`, 'POST', identity.body.value)
   if (typeof exchange.body?.token === 'string' && exchange.status < 300) return undefined
   // npm's own words, and on one line: a line of its own could be a command to the runner.
   const said = String(exchange.body?.message ?? 'with no reason given').replace(/\s+/g, ' ')
@@ -55,7 +55,8 @@ async function refusal(name, env, ask) {
 export async function refusals(names, env, ask = fetch) {
   const found = []
   for (const name of names) {
-    const why = await refusal(name, env, ask).catch((error) => `no answer, ${error.message}`)
+    // The error's kind and never its message: Node quotes a header it will not send, credential and all.
+    const why = await refusal(name, env, ask).catch((error) => `no answer, ${String(error.cause?.code ?? error.name)}`)
     if (why !== undefined) found.push(`${name}: ${why}`)
   }
   return found

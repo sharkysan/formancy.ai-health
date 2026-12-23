@@ -93,6 +93,11 @@ describe('refusals', () => {
   test('says no credential, whatever comes back', async () => {
     const { ask } = services((name) => (name.endsWith('health-core') ? json(201, { token: 'short-lived' }) : json(400, { token: 'short-lived' })))
     expect((await refusals([CORE, CH], ENV, ask)).join('\n')).not.toMatch(/short-lived|identity-\d|request-credential/)
+    // Node quotes a header it will not send, the credential in it.
+    const quoting = services(() => {
+      throw new TypeError('Headers.append: "Bearer identity-1" is an invalid header value.')
+    })
+    expect(await refusals([CORE], ENV, quoting.ask)).toEqual([`${CORE}: no answer, TypeError`])
   })
 })
 
