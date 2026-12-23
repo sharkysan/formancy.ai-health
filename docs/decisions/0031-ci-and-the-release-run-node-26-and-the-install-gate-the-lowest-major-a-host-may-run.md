@@ -1,6 +1,7 @@
 # 0031 — CI and the release run Node 26, and the install gate the lowest major a host may run
 
-- **Status:** accepted
+- **Status:** accepted; what `.github/node-version` holds is narrowed by
+  [0034](0034-ci-names-the-lowest-node-26-it-may-run-and-not-the-major-alone.md)
 - **Date:** 2026-12-22
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/workflows.test.mjs`, "the Node each job runs
