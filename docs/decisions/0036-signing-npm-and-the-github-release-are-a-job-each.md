@@ -5,9 +5,10 @@
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/workflows.test.mjs`, in `pnpm test:repo`: what each
   job may do, which two name the `npm` environment, that those two run
-  nothing but GitHub's own actions and one script, the order of the three, and
-  what each downloads and refuses; and `scripts/release/pins.test.mjs`: a
-  signature changed, missing or added between the jobs is refused. The commands
+  nothing but GitHub's own actions and one script, the order of the three,
+  what each downloads, where to, and refuses; and
+  `scripts/release/pins.test.mjs`: a signature changed, missing or added
+  between the jobs is refused, and a file that came with the SBOM. The commands
   of `sign` and `github-release` were run on one machine on 23 December 2026,
   with cosign 3.1.5, a key and no network. No release had run the three jobs by
   then.
@@ -38,6 +39,14 @@ identity `sign` can ask for.
 **What passes between them is pinned**, as what `check` passes on already was.
 `sign` writes the sha256 of each signature as its output, and `github-release`
 attaches none that differs.
+
+**No artefact is fetched over the checkout.** The SBOM's was, until now. Any job
+of a run can write any artefact, and cdxgen, whose dependencies nothing locks,
+runs in the job that uploads that one: a `scripts/release/pins.mjs` beside the
+SBOM would have replaced the script that judges it, in the job that signs. Run
+on one machine that day, such an artefact had `sign` sign another SBOM, and is
+refused now. Each goes into a directory of its own name, is read whole, and is refused for a file
+nobody pinned; and what the release attaches is named in full, not by a pattern.
 
 ## Consequences
 

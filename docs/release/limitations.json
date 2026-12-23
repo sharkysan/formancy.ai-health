@@ -768,7 +768,7 @@
       "none": "How this repository's release shows npm who it is: the packages npm serves, their integrity and their provenance are as before."
     },
     "0036": {
-      "reviewed": "sha256:3b7314aabc9e0941d754051fcdbd4754a2cc80843505294098f2ad04a1616808",
+      "reviewed": "sha256:ff91b037164fa67d12074f4f82f66e59fae65d6631b72c512b4ed31187c361e8",
       "none": "Which job of this repository's release does what: the files a release carries, their signatures and whose they are, and the packages on npm are as before."
     }
   }

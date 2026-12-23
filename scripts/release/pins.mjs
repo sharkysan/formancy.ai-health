@@ -17,13 +17,15 @@
 //   node scripts/release/pins.mjs check --release <r> --version <x.y.z> --report <dir> <tarball dir>   >> "$GITHUB_OUTPUT"
 //   node scripts/release/pins.mjs sbom --report <dir> --installed <package-lock.json> <sbom file>     >> "$GITHUB_OUTPUT"
 //   node scripts/release/pins.mjs signatures <dir>                                                    >> "$GITHUB_OUTPUT"
-//   node scripts/release/pins.mjs downloads --release <r> --version <x.y.z> --report <dir> <tarball dir> <sbom file> [--signatures <dir>]
+//   node scripts/release/pins.mjs downloads --release <r> --version <x.y.z> --report <dir> <tarball dir> <sbom dir> [--signatures <dir>]
 //
 // with GITHUB_SHA and GITHUB_RUN_ID, which every step has, and, for
 // `downloads`, CHECKED and CHECKED_SBOM, what `check` pinned, and with
 // `--signatures` CHECKED_SIGNATURES, what `sign` did. `check` runs
 // before cdxgen, whose dependencies nothing locks, so what it pins is what
-// the gates uploaded. A pin is a file's path as both jobs download it.
+// the gates uploaded. A pin is a file's path as both jobs download it. Each
+// artefact is a directory of its own, read whole: fetched over the checkout,
+// one could replace this file, and be judged by what it brought (0036).
 //
 // Node's built-ins and the repository's own scripts only: the jobs that run
 // this install nothing.
@@ -119,13 +121,13 @@ export function pinProblems(checked, files, job = 'check') {
   return problems
 }
 
-/** Every regular file directly in `dir`, as `{ path, bytes }`, its path as the workflow names it: relative to where the job runs, '/'-separated. */
+/** Every file in `dir`, whatever directory of it holds it, as `{ path, bytes }`, its path as the workflow names it: relative to where the job runs, '/'-separated. */
 export function filesIn(dir) {
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name)
+  return readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => join(entry.parentPath, entry.name))
     .sort()
-    .map((name) => ({ path: relative(process.cwd(), join(dir, name)).replaceAll('\\', '/'), bytes: readFileSync(join(dir, name)) }))
+    .map((file) => ({ path: relative(process.cwd(), file).replaceAll('\\', '/'), bytes: readFileSync(file) }))
 }
 
 /** The release report in `dir`, parsed. */
@@ -210,15 +212,15 @@ if (process.argv[1]?.replaceAll('\\', '/').endsWith('scripts/release/pins.mjs'))
     settle(signatureProblems(dir, files), 'The signatures are not what sign makes')
     console.log(`checked=${JSON.stringify(pinsOf(files))}`)
   } else if (stage === 'downloads') {
-    const [tarballDir, sbom] = positional
-    if (tarballDir === undefined || sbom === undefined)
-      throw new Error('usage: pins.mjs downloads --release <r> --version <x.y.z> --report <dir> <tarball dir> <sbom file> [--signatures <dir>]')
+    const [tarballDir, sbomDir] = positional
+    if (tarballDir === undefined || sbomDir === undefined)
+      throw new Error('usage: pins.mjs downloads --release <r> --version <x.y.z> --report <dir> <tarball dir> <sbom dir> [--signatures <dir>]')
     const reportDir = need('report')
     const signed = options.signatures !== undefined
     settle(
       [
         ...pinProblems(process.env.CHECKED, [...filesIn(reportDir), ...filesIn(tarballDir)]),
-        ...pinProblems(process.env.CHECKED_SBOM, [{ path: relative(process.cwd(), sbom), bytes: readFileSync(sbom) }]),
+        ...pinProblems(process.env.CHECKED_SBOM, filesIn(sbomDir)),
         ...(signed ? pinProblems(process.env.CHECKED_SIGNATURES, filesIn(need('signatures')), 'sign') : []),
         ...reportProblems(readReport(reportDir), thisRun(need('release'), need('version'))),
       ],

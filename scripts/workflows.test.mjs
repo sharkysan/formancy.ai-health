@@ -389,7 +389,7 @@ describe('release.yml', () => {
       }
     }
     const downloads =
-      'node scripts/release/pins.mjs downloads --release "${RELEASE}" --version "${VERSION}" --report release-report release-tarballs "formancy-health-${RELEASE}-sbom.cdx.json"'
+      'node scripts/release/pins.mjs downloads --release "${RELEASE}" --version "${VERSION}" --report release-report release-tarballs release-sbom'
     expect(handling('sign')).toEqual({ downloads: ['release-report', 'release-tarballs', 'release-sbom'], then: downloads })
     expect(handling('publish')).toEqual({
       downloads: ['release-report', 'release-tarballs'],
@@ -399,6 +399,17 @@ describe('release.yml', () => {
       downloads: ['release-report', 'release-tarballs', 'release-sbom', 'release-signatures'],
       then: `${downloads} --signatures release-signatures`,
     })
+  })
+
+  // Any job of a run can write any of its artefacts, with any file in it, and
+  // cdxgen, whose dependencies nothing locks, runs in the job that uploads the
+  // SBOM. One fetched over the checkout can bring its own pins.mjs, and is
+  // then judged by it: every check above passes, in a job that may sign. So
+  // each goes into a directory of its own name, where nothing is run from.
+  test('fetches no artefact over the checkout whose scripts then judge it', () => {
+    const fetched = steps(release).filter(({ step }) => String(step.uses).startsWith('actions/download-artifact'))
+    expect(fetched.length).toBeGreaterThan(0)
+    expect(fetched.map(({ job, step }) => `${job}: ${String(step.with.path)}`)).toEqual(fetched.map(({ job, step }) => `${job}: ${String(step.with.name)}`))
   })
 
   // cdxgen reading the workspace names the workspace's test tools as
@@ -424,7 +435,7 @@ describe('release.yml', () => {
     expect(at(/^printf .*"name": "formancy-health"/)).toBeLessThan(at(/^npm install /))
     expect(at(/^npm install /)).toBeLessThan(at(/cdxgen@/))
     expect(lines).toContain('--required-only \\')
-    expect(lines).toContain('--output "${GITHUB_WORKSPACE}/formancy-health-${RELEASE}-sbom.cdx.json" \\')
+    expect(lines).toContain('--output "${GITHUB_WORKSPACE}/release-sbom/formancy-health-${RELEASE}-sbom.cdx.json" \\')
     expect(lines.at(-1)).toBe('.')
     expect(check.steps.filter((step) => /\bpnpm\b/.test(String(step.run))).map((step) => step.id ?? step.name ?? step.run)).toEqual([])
     expect(check.steps.filter(installsWorkspace)).toEqual([])
@@ -455,8 +466,9 @@ describe('release.yml', () => {
 
   // The release carries the report it was gated by, signed by the identity
   // that signs the SBOM, beside it, and the SBOM's signature. The signatures
-  // cross to another job, so they are pinned where they are made. A file
-  // missing is a release without it, so a missing match fails.
+  // cross to another job, so they are pinned where they are made. Each file is
+  // named in full: a pattern attaches whatever else matches it. A file
+  // missing is a release without it, so a missing one fails.
   test('signs the report and the SBOM, pins the signatures, and attaches all of them to the GitHub release', () => {
     const sign = release.jobs.sign.steps
     const at = (id) => sign.findIndex((entry) => entry.id === id)
@@ -475,12 +487,12 @@ describe('release.yml', () => {
     const step = release.jobs['github-release'].steps.at(-1)
     expect(step.id).toBe('github-release')
     expect(attached()).toEqual([
-      'formancy-health-*-sbom.cdx.json',
-      'formancy-health-*-release-report.md',
-      'formancy-health-*-release-report.json',
-      'release-signatures/formancy-health-*-sbom.cdx.json.sigstore',
-      'release-signatures/formancy-health-*-release-report.md.sigstore',
-      'release-signatures/formancy-health-*-release-report.json.sigstore',
+      'release-sbom/formancy-health-${{ env.RELEASE }}-sbom.cdx.json',
+      'formancy-health-${{ env.RELEASE }}-release-report.md',
+      'formancy-health-${{ env.RELEASE }}-release-report.json',
+      'release-signatures/formancy-health-${{ env.RELEASE }}-sbom.cdx.json.sigstore',
+      'release-signatures/formancy-health-${{ env.RELEASE }}-release-report.md.sigstore',
+      'release-signatures/formancy-health-${{ env.RELEASE }}-release-report.json.sigstore',
     ])
     expect(step.with.fail_on_unmatched_files).toBe(true)
   })
@@ -496,7 +508,9 @@ describe('release.yml', () => {
     const url = repository.url.replace(/^git\+/, '').replace(/\.git$/, '')
     expect(command).toContain(`url="${url}"`)
     expect(command).toContain(`--certificate-identity "\${url}/${RELEASE_WORKFLOW}@refs/tags/\${tag}"`)
-    const named = [...command.matchAll(/(formancy-health-\$\{tag\})?(-(?:sbom|release-report)\.[a-z.]+)/g)].map((match) => `formancy-health-*${match[2]}`)
+    const named = [...command.matchAll(/(formancy-health-\$\{tag\})?(-(?:sbom|release-report)\.[a-z.]+)/g)].map(
+      (match) => `formancy-health-\${{ env.RELEASE }}${match[2]}`,
+    )
     expect(named).toHaveLength(3)
     const names = attached().map((path) => path.split('/').at(-1))
     for (const name of named) expect(names).toEqual(expect.arrayContaining([name, `${name}.sigstore`]))

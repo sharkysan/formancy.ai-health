@@ -191,14 +191,14 @@ jobs:
           RELEASE: ${{ needs.tag.outputs.release }}
           VERSION: ${{ needs.tag.outputs.version }}
         run: |
-          mkdir "${RUNNER_TEMP}/formancy-health-sbom"
+          mkdir "${GITHUB_WORKSPACE}/release-sbom" "${RUNNER_TEMP}/formancy-health-sbom"
           cd "${RUNNER_TEMP}/formancy-health-sbom"
           printf '{ "name": "formancy-health", "version": "%s", "private": true }\n' "${VERSION}" > package.json
           npm install --ignore-scripts --legacy-peer-deps --no-audit --no-fund "${GITHUB_WORKSPACE}"/release-tarballs/*.tgz
           npx --yes @cyclonedx/cdxgen@12.8.4 \
             --type javascript \
             --required-only \
-            --output "${GITHUB_WORKSPACE}/formancy-health-${RELEASE}-sbom.cdx.json" \
+            --output "${GITHUB_WORKSPACE}/release-sbom/formancy-health-${RELEASE}-sbom.cdx.json" \
             --project-name formancy-health \
             --project-version "${VERSION}" \
             .
@@ -214,12 +214,12 @@ jobs:
         id: sbom-checked
         env:
           RELEASE: ${{ needs.tag.outputs.release }}
-        run: node scripts/release/pins.mjs sbom --report release-report --installed "${RUNNER_TEMP}/formancy-health-sbom/package-lock.json" "formancy-health-${RELEASE}-sbom.cdx.json" >> "$GITHUB_OUTPUT"
+        run: node scripts/release/pins.mjs sbom --report release-report --installed "${RUNNER_TEMP}/formancy-health-sbom/package-lock.json" "release-sbom/formancy-health-${RELEASE}-sbom.cdx.json" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
           name: release-sbom
-          path: formancy-health-${{ needs.tag.outputs.release }}-sbom.cdx.json
+          path: release-sbom/formancy-health-${{ needs.tag.outputs.release }}-sbom.cdx.json
           if-no-files-found: error
           overwrite: true
 
@@ -232,7 +232,9 @@ jobs:
   # anybody remembering to guard it. Nothing is installed or built: each job
   # takes what `check` passed, and first refuses anything it downloaded that is
   # not what `check` pinned, and a report that is not this run's, green and
-  # whole. A failed job is run again by itself, and nothing before it is.
+  # whole. What it downloads goes into directories of its own: over the
+  # checkout, an artefact could replace the script that judges it. A failed
+  # job is run again by itself, and nothing before it is.
   #
   # `sign` names no environment, and npm trusts this workflow in the `npm`
   # environment alone: npm refuses the identity cosign signs with.
@@ -269,13 +271,13 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: release-sbom
-          path: .
+          path: release-sbom
 
       # Every file just downloaded is, byte for byte, one `check` pinned, and
       # the report is this run's, green and whole; or nothing is signed.
       - name: What was downloaded is what check checked
         id: downloads-checked
-        run: node scripts/release/pins.mjs downloads --release "${RELEASE}" --version "${VERSION}" --report release-report release-tarballs "formancy-health-${RELEASE}-sbom.cdx.json"
+        run: node scripts/release/pins.mjs downloads --release "${RELEASE}" --version "${VERSION}" --report release-report release-tarballs release-sbom
 
       - id: cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -288,7 +290,7 @@ jobs:
           mkdir release-signatures
           cosign sign-blob --yes \
             --bundle "release-signatures/formancy-health-${RELEASE}-sbom.cdx.json.sigstore" \
-            "formancy-health-${RELEASE}-sbom.cdx.json"
+            "release-sbom/formancy-health-${RELEASE}-sbom.cdx.json"
 
       # The report of the run that gated this release, signed by the same
       # identity, so a customer can check it is the one this workflow made. A
@@ -393,7 +395,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: release-sbom
-          path: .
+          path: release-sbom
       - uses: actions/download-artifact@v8
         with:
           name: release-signatures
@@ -402,7 +404,7 @@ jobs:
       # What is attached is what was checked, and signed by `sign`.
       - name: What was downloaded is what check checked and sign signed
         id: downloads-checked
-        run: node scripts/release/pins.mjs downloads --release "${RELEASE}" --version "${VERSION}" --report release-report release-tarballs "formancy-health-${RELEASE}-sbom.cdx.json" --signatures release-signatures
+        run: node scripts/release/pins.mjs downloads --release "${RELEASE}" --version "${VERSION}" --report release-report release-tarballs release-sbom --signatures release-signatures
 
       - name: The report under the release's name
         id: named
@@ -419,10 +421,10 @@ jobs:
         with:
           body_path: release-report/RELEASE_NOTES.md
           files: |
-            formancy-health-*-sbom.cdx.json
-            formancy-health-*-release-report.md
-            formancy-health-*-release-report.json
-            release-signatures/formancy-health-*-sbom.cdx.json.sigstore
-            release-signatures/formancy-health-*-release-report.md.sigstore
-            release-signatures/formancy-health-*-release-report.json.sigstore
+            release-sbom/formancy-health-${{ env.RELEASE }}-sbom.cdx.json
+            formancy-health-${{ env.RELEASE }}-release-report.md
+            formancy-health-${{ env.RELEASE }}-release-report.json
+            release-signatures/formancy-health-${{ env.RELEASE }}-sbom.cdx.json.sigstore
+            release-signatures/formancy-health-${{ env.RELEASE }}-release-report.md.sigstore
+            release-signatures/formancy-health-${{ env.RELEASE }}-release-report.json.sigstore
           fail_on_unmatched_files: true
