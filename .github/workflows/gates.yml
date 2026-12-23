@@ -76,7 +76,7 @@ jobs:
         run: |
           store=$(pnpm store path --silent)
           echo "path=${store}" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -171,7 +171,7 @@ jobs:
         run: |
           store=$(pnpm store path --silent)
           echo "path=${store}" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -265,7 +265,7 @@ jobs:
         run: |
           store=$(pnpm store path --silent)
           echo "path=${store}" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -279,7 +279,7 @@ jobs:
       # browser: with one key for every leg, the first leg to finish would
       # save a cache the others restore without their browser.
       - name: Cache the ${{ matrix.browser }} download
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         if: inputs.release == ''
         with:
           path: ~/.cache/ms-playwright
@@ -400,7 +400,7 @@ jobs:
         run: |
           store=$(pnpm store path --silent)
           echo "path=${store}" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -465,7 +465,7 @@ jobs:
         run: |
           store=$(pnpm store path --silent)
           echo "path=${store}" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -487,7 +487,7 @@ jobs:
       # CI only, like the pnpm store, and keyed on the registers: a cached
       # download is used only once its SHA-256 is the registered one, and a
       # release fetches everything from where the registers say.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: inputs.release == ''
         with:
           path: |
@@ -572,7 +572,7 @@ jobs:
         run: |
           store=$(pnpm store path --silent)
           echo "path=${store}" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: inputs.release == ''
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
