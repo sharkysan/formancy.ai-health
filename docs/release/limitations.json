@@ -737,7 +737,7 @@
       "none": "How this repository learns of its dependencies' advisories and updates: a published package changes only by what is merged and released, as before."
     },
     "0031": {
-      "reviewed": "sha256:b469d81c5b02fbd0dbb9c2d3e497462bcfbed81c071de027dcf9cb76a75b9b7c",
+      "reviewed": "sha256:657a739b3c5e2b44ac16524bfd7f2f86dc217b3870f8e27f487a0a32d4a756aa",
       "limitations": [
         {
           "area": "release",
@@ -758,6 +758,10 @@
     "0033": {
       "reviewed": "sha256:5493e4746db9b24a7c8c48c59fafa5db90167f063c68971deabe0117c39fa73e",
       "none": "How many of the bot's pull requests stand open at once in this repository: nothing a published package holds."
+    },
+    "0034": {
+      "reviewed": "sha256:bd6da331ec5e7e16ce4e38c1b860bed22569569dcd61301a00ffd9f58fd3b639",
+      "none": "Which Node this repository's own jobs run: a host's floor, and what a published package holds, are as before."
     }
   }
 }

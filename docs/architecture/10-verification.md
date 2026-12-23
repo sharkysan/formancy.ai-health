@@ -73,6 +73,8 @@ with at most three asked for at a time for each ecosystem
 ([0033](../decisions/0033-dependabot-is-asked-for-at-most-three-open-pull-requests-an-ecosystem.md)).
 
 Which Node each job runs is held by `scripts/workflows.test.mjs`: Node 26,
+of no release with a known critical flaw
+([0034](../decisions/0034-ci-names-the-lowest-node-26-it-may-run-and-not-the-major-alone.md)),
 and the lowest major a host may run in the install gate
 ([0031](../decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md)).
 

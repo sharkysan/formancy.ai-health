@@ -145,7 +145,7 @@ export function render(facts) {
       : facts.upstream.map((entry) => [code(entry.name), entry.version, `the manifest of ${entry.by.map(code).join(', ')}`])),
     [
       'Node',
-      `${code(String(facts.node.engines))}; CI runs ${facts.node.ci}, and the install gate ${facts.node.floor}`,
+      `${code(String(facts.node.engines))}; CI runs ${code(facts.node.ci)}, and the install gate ${facts.node.floor}`,
       `the root ${code('engines')}; ${code('.github/node-version')}, ${code('.node-version')}`,
     ],
     ['TypeScript', `${facts.typescript.loaded}, declared ${code(String(facts.typescript.declared))}`, code('pnpm-workspace.yaml')],
