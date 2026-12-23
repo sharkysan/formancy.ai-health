@@ -233,7 +233,7 @@ jobs:
           RELEASE: ${{ needs.tag.outputs.release }}
         run: node scripts/release/pins.mjs sbom --report release-report --installed "${RUNNER_TEMP}/formancy-health-sbom/package-lock.json" "formancy-health-${RELEASE}-sbom.cdx.json" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-sbom
           path: formancy-health-${{ needs.tag.outputs.release }}-sbom.cdx.json
@@ -341,7 +341,7 @@ jobs:
       # built and measured by the report job before anything was published.
       - name: Create the GitHub release
         id: github-release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           body_path: release-report/RELEASE_NOTES.md
           files: |

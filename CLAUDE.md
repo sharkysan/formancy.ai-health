@@ -285,7 +285,10 @@ and the document says what. Three shapes, in order of preference:
    style, `pnpm lint` stops being `eslint .`, or the format check stops
    naming a misformatted file of an extension git holds (0017). The
    architecture's guard, the guide's and the README's read Markdown
-   through one module, `scripts/markdown.mjs`.
+   through one module, `scripts/markdown.mjs`. The terminology's and
+   the synthetic identifiers' load the built packages through one too,
+   `scripts/built-packages.mjs`, one after another and never at once,
+   which its own test holds.
    All of them run as `pnpm test:repo`, and CI runs that — **a guard that
    is not a gate is a comment.**
 3. **Measure it.** Below.
