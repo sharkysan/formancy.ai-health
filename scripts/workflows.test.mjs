@@ -38,14 +38,19 @@ const handed = (step) => [step.run, ...Object.values(step.with ?? {}), ...Object
 const PACKAGE_MANAGER = /(?:^|[\s;&|(`])(?:npm|npx|pnpm|yarn)(?:\s|$)/m
 
 /**
- * The steps of the publish job that could reach npm, by id: those handed a
- * secret, and those that run a package manager themselves; and the job's
- * own env, when it hands one to every step.
+ * The steps of the publish job that reach npm, by id: the one that runs
+ * publish.mjs, those that run a package manager themselves, and those handed
+ * a secret; and the job's own env, when it hands one to every step.
  */
 function npmReach(workflow) {
   const publish = workflow.jobs.publish
   const jobEnv = Object.values(publish.env ?? {}).some((value) => String(value).includes('secrets.')) ? ['(the job’s env)'] : []
-  const reaching = publish.steps.filter((step) => handed(step).some((value) => value.includes('secrets.')) || PACKAGE_MANAGER.test(String(step.run ?? '')))
+  const reaching = publish.steps.filter(
+    (step) =>
+      handed(step).some((value) => value.includes('secrets.')) ||
+      PACKAGE_MANAGER.test(String(step.run ?? '')) ||
+      String(step.run ?? '').includes('scripts/release/publish.mjs'),
+  )
   return [...jobEnv, ...reaching.map((step) => step.id ?? step.name)]
 }
 
@@ -109,6 +114,7 @@ describe('the scripts that run without an install', () => {
       for (const step of job.steps) for (const [, script] of String(step.run ?? '').matchAll(/\bnode (scripts\/\S+\.mjs)/g)) scripts.push({ id, script })
     }
     expect(scripts.map(({ id, script }) => `${id}: ${script}`)).toEqual([
+      'npm-identity: scripts/release/trust.mjs',
       'check: scripts/release/pins.mjs',
       'check: scripts/release/pins.mjs',
       'publish: scripts/release/pins.mjs',
@@ -196,7 +202,7 @@ describe('release.yml', () => {
   // A job added beside these would run with whatever it is given, outside
   // the order this file is about.
   test('has exactly its five jobs, on a version tag and on a dispatch', () => {
-    expect(Object.keys(release.jobs)).toEqual(['tag', 'npm-token', 'gates', 'check', 'publish'])
+    expect(Object.keys(release.jobs)).toEqual(['tag', 'npm-identity', 'gates', 'check', 'publish'])
     expect(release.on.push.tags).toEqual(['v*'])
     expect(Object.keys(release.on)).toEqual(['push', 'workflow_dispatch'])
     expect(release.permissions).toEqual({ contents: 'read' })
@@ -223,37 +229,45 @@ describe('release.yml', () => {
     expect(JSON.parse(readFileSync(join(repo, 'packages', 'health-core', 'package.json'), 'utf8')).private).not.toBe(true)
   })
 
-  // The token is checked beside the gates, and read by no job but the two
-  // that run only on a tag's push.
-  test('reads NPM_TOKEN only in the npm-token and publish jobs, each behind the one condition', () => {
-    expect(release.jobs['npm-token'].if).toBe(ONLY_WHEN_PUBLISHING)
-    expect(release.jobs.publish.if).toBe(ONLY_WHEN_PUBLISHING)
-    const reading = Object.entries(release.jobs)
-      .filter(([, job]) => JSON.stringify(job).includes('secrets.NPM_TOKEN'))
-      .map(([id]) => id)
-    expect(reading).toEqual(['npm-token', 'publish'])
+  // npm falls back to a stored token without a word where it refuses the
+  // workflow's identity: formancy.ai's 0.13.0 published every package that
+  // way, days after its trust was set up. With none to fall back to, a
+  // refusal is an error (0035). setup-node's `registry-url` writes an .npmrc
+  // that reads one, and stands a placeholder in its place where none is set.
+  test('holds no secret and no npm token, so npm takes the workflow’s identity or nothing', () => {
+    expect(JSON.stringify(release)).not.toMatch(/secrets\.|NODE_AUTH_TOKEN|NPM_TOKEN|registry-url/)
+    expect(release.jobs.gates).not.toHaveProperty('secrets')
   })
 
-  // A repository secret is readable by a workflow on any branch a
-  // collaborator pushes; one in an environment whose deployment policy
-  // admits only `v*` tags is not. The policy is a repository setting no test
-  // here can see (REPO-METADATA.md); that the two jobs ask for it is held here.
-  test('reads the npm token from the npm environment, in the two jobs that need it and no other', () => {
+  // npm trusts a run of this file in the `npm` environment, whose policy
+  // admits only `v*` tags: a repository setting no test here can see
+  // (REPO-METADATA.md). A job that does not name it is a stranger to npm,
+  // and one asked beside the gates without it would be red at every release.
+  test('asks npm and publishes in the npm environment, in the two jobs behind the one condition', () => {
+    expect(release.jobs['npm-identity'].if).toBe(ONLY_WHEN_PUBLISHING)
+    expect(release.jobs.publish.if).toBe(ONLY_WHEN_PUBLISHING)
     expect(
       Object.entries(release.jobs)
         .filter(([, job]) => job.environment !== undefined)
         .map(([id, job]) => `${id}: ${String(job.environment)}`),
-    ).toEqual(['npm-token: npm', 'publish: npm'])
+    ).toEqual(['npm-identity: npm', 'publish: npm'])
   })
 
-  // The job that installs and builds holds nothing it could misuse; only the
-  // job behind the condition may write or sign. No image, so no
-  // `packages: write`.
-  test('gives publish, and only publish, more than reading the repository', () => {
+  // An identity is what signs and what publishes, so a job that installs or
+  // builds has none, and neither has one a dispatch reaches. The job that
+  // asks npm installs nothing and runs no action but GitHub's own. No image,
+  // so no `packages: write`.
+  test('gives an identity to npm-identity and publish alone, and publish alone may write', () => {
     for (const [id, job] of Object.entries(release.jobs)) {
-      if (id === 'publish' || id === 'gates') continue
+      if (id === 'publish' || id === 'npm-identity' || id === 'gates') continue
       expect(job.permissions ?? { contents: 'read' }, id).toEqual({ contents: 'read' })
     }
+    expect(release.jobs['npm-identity'].permissions).toEqual({ contents: 'read', 'id-token': 'write' })
+    expect(release.jobs['npm-identity'].steps.map((step) => String(step.uses ?? step.run).replace(/@.*/, ''))).toEqual([
+      'actions/checkout',
+      'actions/setup-node',
+      'node scripts/release/trust.mjs',
+    ])
     expect(release.jobs.publish.permissions).toEqual({ contents: 'write', 'id-token': 'write' })
   })
 
@@ -271,19 +285,20 @@ describe('release.yml', () => {
   // the GitHub release, which can be edited.
   test('publishes after every check, in one job, with npm second to last', () => {
     const publish = release.jobs.publish
-    expect(publish.needs).toEqual(expect.arrayContaining(['tag', 'npm-token', 'gates', 'check']))
+    expect(publish.needs).toEqual(expect.arrayContaining(['tag', 'npm-identity', 'gates', 'check']))
     expect(publish.steps.filter((step) => step.if !== undefined).map((step) => step.id ?? step.name)).toEqual([])
     const ids = publish.steps.map((step) => step.id)
     const order = ['downloads-checked', 'sign-sbom', 'sign-report', 'npm-publish', 'github-release']
     expect(ids.filter((id) => order.includes(id))).toEqual(order)
   })
 
-  // npm's versions cannot be taken back, so the token reaches one step: the
-  // one after every check and both signatures. Another step of the publish
-  // job holding a secret, or running npm itself, could publish before the
-  // signatures, or publish what no check passed; the order of the steps by
-  // id alone does not see it.
-  test('hands the npm token to the npm step alone, and runs no package manager in publish', () => {
+  // npm's versions cannot be taken back, so one step reaches npm: the one
+  // after every check and both signatures. Another step of the publish job
+  // that ran npm itself could publish before the signatures, or publish what
+  // no check passed; the order of the steps by id alone does not see it. The
+  // job's identity is every step's, so what an action does with it is held by
+  // the commit it is pinned to, and by review (0035).
+  test('reaches npm from the npm step alone, and hands no step of publish a secret', () => {
     expect(npmReach(release)).toEqual(['npm-publish'])
     const early = structuredClone(release)
     const cosign = early.jobs.publish.steps.findIndex((step) => step.id === 'cosign')

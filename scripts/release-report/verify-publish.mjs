@@ -4,7 +4,7 @@
 // `publish` job, before anything is signed or sent. scripts/release/pins.mjs
 // runs these beside its own checks of the tarballs, and pins what passed;
 // scripts/release/publish.mjs runs reportProblems again in the step that
-// holds the npm token.
+// publishes to npm.
 //
 // Refused, a sentence each: a report with problems, a partial or local one,
 // or one of another commit, run, release or version; a report directory

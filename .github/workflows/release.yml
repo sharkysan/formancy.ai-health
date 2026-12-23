@@ -20,11 +20,11 @@ on:
 
 # Third-party actions are pinned to commit hashes, with the tag in a comment.
 #
-# This workflow holds an npm token and an OIDC identity that can sign on the
-# project's behalf. A tag is a mutable pointer: whoever controls an action's
-# repository can move `v3` to different code, and that code would run here with
-# both. Updating one means reading what changed and writing a new hash. That is
-# the cost, and it is also the point.
+# This workflow has an OIDC identity that can sign on the project's behalf and,
+# in the `npm` environment, publish to npm (0035). A tag is a mutable pointer:
+# whoever controls an action's repository can move `v3` to different code, and
+# that code would run here with it. Updating one means reading what changed and
+# writing a new hash. That is the cost, and it is also the point.
 permissions:
   contents: read
 
@@ -87,50 +87,31 @@ jobs:
           fi
           echo "Releasing $VERSION"
 
-  # Beside the gates, so a missing or refused token is red while they run
-  # rather than after them. A rehearsal skips it and needs no secret.
-  #
-  # The token is a secret of the `npm` environment, whose deployment policy
-  # admits only `v*` tags (REPO-METADATA.md): a repository secret would be
-  # readable by a workflow on any branch a collaborator pushes. That policy
-  # is a repository setting, which nothing in this repository can see.
-  npm-token:
+  # Beside the gates, so a package npm does not trust this workflow with is
+  # red while they run, and not after the signatures and the packages before
+  # it. No token is stored: npm exchanges this run's identity for a credential
+  # of one package, where that package is set to trust this file, in this
+  # repository, in the `npm` environment (RELEASING.md, "npm's trust"; 0035).
+  # A rehearsal skips it: the environment's deployment policy admits only `v*`
+  # tags (REPO-METADATA.md), a repository setting nothing in here can see.
+  npm-identity:
     needs: tag
     if: needs.tag.outputs.publishing == 'true'
     environment: npm
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write # the identity npm is asked to take
     steps:
-      # For the file that names the Node, and nothing else.
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
           node-version-file: .github/node-version
-          registry-url: https://registry.npmjs.org
 
-      - name: The npm token must work, and must not want an OTP
-        run: |
-          if [ -z "${NODE_AUTH_TOKEN}" ]; then
-            echo "::error::NPM_TOKEN is not set in the npm environment"
-            exit 1
-          fi
-          # Errors alone: npm 11 warns of keys in the .npmrc setup-node writes,
-          # and the annotation of a refused token would begin with those.
-          WHO=$(npm whoami --loglevel=error 2>&1) || {
-            echo "::error::npm rejected the token: ${WHO}"
-            exit 1
-          }
-          echo "Authenticated as ${WHO}"
-          # A classic "Publish" token on an account set to auth-and-writes
-          # demands a one-time password for every publish, and CI has no
-          # terminal to type one into -- it fails AFTER the whole gate has run.
-          if npm profile get 2>/dev/null | grep -q "auth-and-writes"; then
-            echo "::warning::Account enforces 2FA on writes. The token must be an \
-          Automation or Granular Access token, or publish will fail. See RELEASING.md."
-          fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: npm must take this run's identity for every package
+        run: node scripts/release/trust.mjs
 
   # Exactly the gates CI runs, with the release named, ending in the report
   # job, which builds the release report and the release body from what
@@ -247,21 +228,21 @@ jobs:
   # here; it publishes the tarballs `check` passed, and first refuses
   # anything it downloaded that is not what `check` pinned, and a report that
   # is not this run's, green and whole -- before anything is signed, and
-  # again in the step that holds the npm token.
+  # again in the step that publishes to npm.
   #
   # Ordered so that npm, whose version numbers nothing can delete, comes as
   # late as possible: signatures, then npm, then the GitHub release, which can
   # be edited or deleted. A re-run of this job resumes: publish.mjs skips a
   # version npm already holds with the same bytes.
   publish:
-    needs: [tag, npm-token, gates, check]
+    needs: [tag, npm-identity, gates, check]
     if: needs.tag.outputs.publishing == 'true'
     environment: npm
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: write # create the GitHub release
-      id-token: write # OIDC, for npm provenance and keyless signing
+      id-token: write # OIDC, for npm, its provenance and keyless signing
     env:
       RELEASE: ${{ needs.tag.outputs.release }}
       VERSION: ${{ needs.tag.outputs.version }}
@@ -275,7 +256,6 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .github/node-version
-          registry-url: https://registry.npmjs.org
 
       - id: report
         uses: actions/download-artifact@v8
@@ -329,11 +309,12 @@ jobs:
       # The tarballs the install gate packed, installed and ran, and `check`
       # held to the report and pinned: npm receives exactly those bytes, with
       # provenance. publish.mjs holds them, and the report, to the pin again
-      # itself.
+      # itself. npm is handed no token: it exchanges this job's identity for a
+      # credential of each package as it publishes it, and has none to fall
+      # back to.
       - name: Publish to npm with provenance
         id: npm-publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'
         run: node scripts/release/publish.mjs --tarballs release-tarballs --report release-report
 

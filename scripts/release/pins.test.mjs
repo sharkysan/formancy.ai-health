@@ -14,7 +14,7 @@ import { packageTarball } from './test-archive.mjs'
  * SBOM, and what its `publish` job refuses: anything downloaded that is not,
  * byte for byte, what `check` pinned, and a report that is not this run's,
  * green and whole (0011; formancy.ai-report 0014). Every job of a run can
- * write to its artefacts, so the job that holds the npm token takes
+ * write to its artefacts, so the job that publishes takes
  * nobody's word for what it was handed. The functions pure; the command
  * line run as the release runs it, on files this file writes. 0.1.0's
  * rehearsal and its release have run them, and they refused nothing.

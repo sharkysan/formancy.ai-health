@@ -124,7 +124,7 @@ export function appsWith(root, script) {
 export const appsWithPictures = (root) => picturedApps(root).map((app) => `apps/${app}`)
 
 /** Every published package -- under packages/, not private -- with its directory and manifest. */
-function publishedPackages(root) {
+export function publishedPackages(root) {
   const folder = join(root, 'packages')
   if (!existsSync(folder)) return []
   return readdirSync(folder)

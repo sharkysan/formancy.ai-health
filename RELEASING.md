@@ -8,8 +8,9 @@ produced a tarball, and only the workflow can make it.
 The first release, 0.1.0, a developer preview, was cut on 19 October 2026:
 rehearsed on the release commit, then tagged there, and published by the
 tag's run. 0.2.0, the second, was cut the same way on 21 December 2026, its
-tag's run publishing on its fifth attempt, as [Secrets](#secrets) says. The
-workflow
+tag's run publishing on its fifth attempt, as [Secrets](#secrets) says. Both
+were published with a stored npm token; the next is published by the
+workflow's own identity ([npm's trust](#npms-trust)). The workflow
 follows Formancy Report's, release report included (0011, as
 formancy.ai-report 0014), without a server image, because there is no
 server.
@@ -22,17 +23,14 @@ records and nothing in the repository can read:
 
 | What | Where | Without it | On 19 October 2026 |
 |---|---|---|---|
-| `NPM_TOKEN`, an Automation or Granular Access token of an npm account that may publish under `@formancy` ([Secrets](#secrets)) | a secret of the **`npm` environment**, never of the repository | a tag's run is red in `npm-token`, beside the gates, and nothing is signed or published; a rehearsal does not read it; a token npm asks for a one-time password passes `npm-token` and fails in `publish`, after the signatures ([Secrets](#secrets)) | set |
-| The `npm` environment's deployment policy, tags `v*` alone | the environment's settings | any ref's workflow that names the environment could read the token | set |
+| npm's trust in `release.yml`, for every published package ([npm's trust](#npms-trust)) | each package's settings on npm, set within two days before the first release that uses it | a tag's run is red in `npm-identity`, beside the gates, and nothing is signed or published; a rehearsal does not ask | not used: 0.1.0 and 0.2.0 were published with a stored token ([Secrets](#secrets)) |
+| The `npm` environment's deployment policy, tags `v*` alone | the environment's settings | any ref's `release.yml` that names the environment could publish | set |
 | `CODECOV_TOKEN` | a repository secret, which `ci.yml` passes to `gates.yml` and `release.yml` never does | each package's coverage upload is skipped, visibly; nothing else changes, and a release does not read it | set |
 | A public repository | the repository's visibility | npm refuses provenance ([Provenance](#provenance)) | public |
 
 The last column was read with `gh api` on 19 October 2026 -- the
 repository, its secrets, and the `npm` environment, its secrets and its
-deployment branch policy -- and goes stale the day one changes; 0.1.0's
-tag read the token the same day, in `npm-token` and `publish`, and
-0.2.0's found npm refusing it on 21 December 2026, when it was replaced
-([Secrets](#secrets)). The
+deployment branch policy -- and goes stale the day one changes. The
 release report has run on GitHub on every pull request and every push to
 `main` since it arrived, and the SBOM step on a runner first in 0.1.0's
 rehearsal, then in its tag's run, `check` accepting the SBOM both times
@@ -70,11 +68,15 @@ pnpm --filter @formancy/health-demo test:browser   # every browser this machine 
 # 5. Rehearse on it, then read the run, its release report and the body it built.
 gh workflow run release.yml --ref main
 
-# 6. Tag that commit and push the tag, and nothing else.
+# 6. Have npm trust the workflow with every package it does not yet, on the
+#    day of the tag: "npm's trust" below. npm drops a trust no release has
+#    used within two days.
+
+# 7. Tag that commit and push the tag, and nothing else.
 git tag -a v0.1.0 -m "Formancy Health 0.1.0"
 git push origin v0.1.0
 
-# 7. Once the release is on npm and GitHub, say so, through a pull request,
+# 8. Once the release is on npm and GitHub, say so, through a pull request,
 #    everywhere a sentence says, as of 17 October 2026, that nothing is
 #    released or that a run has not happened: the README's Status; this
 #    file's first paragraph, "Before the first release" and the line on
@@ -82,12 +84,13 @@ git push origin v0.1.0
 #    introduction (01), runtime view (06) and deployment view (07), and
 #    the rows of verification (10) and risks and debt (11) that say the
 #    report, the SBOM step or the publish job has not run on GitHub;
-#    .github/REPO-METADATA.md's secrets; and 0011's register line on the
+#    "npm's trust" below and .github/REPO-METADATA.md, that no release
+#    had published through it; and 0011's register line on the
 #    publish job (docs/release/limitations.json), restamped if 0011 changes.
 ```
 
 Pushing the tag is what starts the release. Everything after that is the
-workflow's job, until step 7, which is a change like any other.
+workflow's job, until step 8, which is a change like any other.
 
 ## What the workflow does
 
@@ -98,10 +101,13 @@ anything that cannot be taken back:
    `v*` tag — and refuses a tag that disagrees with the manifests. A tag
    saying `v0.2.0` on a tree saying `0.1.0` would publish the wrong version
    under the right name, which cannot be fixed afterwards.
-2. **`npm-token`: the token must work, beside the gates.** Set, accepted by
-   `npm whoami`, and a warning when the account wants a one-time password on
-   writes. A missing or refused token is red while the gates are still
-   running, not after them.
+2. **`npm-identity`: npm must take the release's identity, beside the
+   gates.** For every published package it makes the exchange `npm publish`
+   will make, drops what npm gives it, and names each package npm refuses,
+   with npm's answer. One npm does not trust this workflow with is red while
+   the gates are still running, and not after the signatures and the
+   packages before it
+   ([0035](docs/decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
 3. **`gates`: the gates CI runs, from
    [`gates.yml`](.github/workflows/gates.yml)** — build, types, packaging,
    licences and the repository guards; each package's suite on a runner of
@@ -144,18 +150,19 @@ anything that cannot be taken back:
    to the run's artefacts, this one uploads the SBOM, and neither cdxgen's
    own dependencies nor the closure npm resolves for the SBOM are locked.
    The pins are what tie what is published to what was checked.
-5. **`publish`, only on a tag, the one job with write permissions and an OIDC
-   identity.** In order:
+5. **`publish`, only on a tag, the one job with write permissions, and with
+   `npm-identity` the only one with an OIDC identity.** In order:
    1. It refuses any file it downloaded that `check` did not pin, or pinned
       otherwise, and a report that is not this run's, green and whole. It
-      does this before signing anything, and again in the step that holds
-      the npm token, which also holds each tarball to the install gate's
+      does this before signing anything, and again in the step that
+      publishes, which also holds each tarball to the install gate's
       record in the report.
    2. It signs the SBOM, then the report's Markdown and JSON, with cosign,
       keylessly.
    3. It publishes the tarballs `check` passed to npm, with provenance and in
-      dependency order. That step is the only one that holds the npm token
-      or runs a package manager.
+      dependency order. That step is the only one that runs a package
+      manager, and it is handed no token: npm exchanges the job's identity
+      for a credential of each package.
    4. It creates the GitHub release with the report's body, and the SBOM,
       the report and their signatures attached.
 
@@ -237,8 +244,9 @@ remove it. A release refuses a local report.
 `gh workflow run release.yml --ref <branch>`, or **Run workflow** on the
 Actions page, runs `tag`, `gates` and `check` on that branch: every gate,
 the release report and body, the SBOM and every check on the report and the
-tarballs, exactly as a tag would. It skips `npm-token` and `publish`, so it needs no secret and cannot
-publish or sign; its jobs hold `contents: read` and nothing else. It names
+tarballs, exactly as a tag would. It skips `npm-identity` and `publish`, so
+it has no identity and cannot publish or sign, and says nothing of whether
+npm trusts the workflow; its jobs hold `contents: read` and nothing else. It names
 the release `dry-run`. Its body uses the version's changelog section when
 there is one and `Unreleased` otherwise, so a rehearsal on the release
 commit renders the body that will be released.
@@ -258,6 +266,10 @@ git push origin :refs/tags/v0.1.0
 git tag -a v0.1.0 origin/main -m "Formancy Health 0.1.0"
 git push origin v0.1.0
 ```
+
+Where `npm-identity` alone is red, the cause is on npm and not in the
+commit: set [npm's trust](#npms-trust) and run the failed job again, the tag
+staying where it is.
 
 Formancy Report's first tag stopped in `check` and was moved that way. Once
 `publish` has started, a tag is never moved: npm and Rekor may already hold
@@ -416,41 +428,78 @@ three files of 0.1.0 and of 0.2.0. `scripts/workflows.test.mjs` holds the
 command to the workflow's file, the repository and the names it attaches;
 nothing here runs cosign on a published release again.
 
+## npm's trust
+
+The release stores no npm token. `npm publish` exchanges the `publish` job's
+GitHub identity for a short-lived credential of one package, where npm has
+been told that the package trusts a run of `release.yml`, in this repository,
+in the `npm` environment
+([npm's documentation](https://docs.npmjs.com/trusted-publishers),
+[0035](docs/decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
+Renaming any of the three makes the release a stranger to npm.
+
+**Set it on the day of the tag.** npm drops a trust whose first publish has
+not succeeded within two days; one a release has used stays. It takes an
+owner's npm login with two-factor authentication, npm 11.15 or later, and a
+terminal: npm prints a link for the second factor and waits.
+
+```bash
+npm login
+for name in health-ch health-core health-document health-questionnaire; do
+  npm trust github "@formancy/${name}" --file release.yml --repo sharkysan/formancy.ai-health --env npm --allow-publish
+  npm trust list "@formancy/${name}"
+done
+```
+
+npm checks none of it when it is set. The first to ask is `npm-identity`, on
+the tag, and it cannot see whether npm lets the workflow publish or only stage
+a release for a person to approve: `--allow-publish` is what allows it. A
+trust that expired, or names the wrong thing, is not changed but replaced:
+`npm trust revoke "@formancy/<name>" --id <the id npm trust list gives>`, then
+the command above.
+
+**After the first release published this way**, and not before:
+
+1. Read who npm says published it, with
+   `npm view @formancy/health-core@<version> _npmUser`. For 0.2.0 that is a
+   person's account; for a release by a workflow's identity it is
+   `GitHub Actions`.
+2. Delete `NPM_TOKEN` from the `npm` environment and revoke it on npm.
+3. In each package's settings on npm, under *Publishing access*, choose
+   "Require two-factor authentication and disallow tokens".
+
+By 23 December 2026 no release of this repository had published this way.
+formancy.ai's 0.13.0 had tried to, four days after its trust was set: npm
+answered 404 for every package, and the release went out by the token it still
+held. Whether the two days were the cause is not known.
+
+**A new package** is not on npm, and npm trusts a workflow only with a package
+it holds. `npm-identity` is red until a person has published a first version by
+hand, with two-factor authentication, and set the trust. That version has no
+provenance, so it is a placeholder and not a release.
+
 ## Secrets
 
-`NPM_TOKEN` must be an Automation or Granular Access token. A classic token on
-an account that enforces 2FA on writes demands a one-time password at publish
-time, and the `npm-token` job checks for that beside the gates. A rehearsal
-does not read it.
+A release reads none. `CODECOV_TOKEN` is CI's alone.
 
-That check does not catch every token npm refuses at publish time. On
-21 December 2026, 0.2.0's tag found npm refusing the token set on
-19 October, `401 Unauthorized`, in `npm-token`, and nothing was signed.
-The two granular tokens set in its place passed `npm-token` -- `npm whoami`
-answered, and the check for a one-time password warned of
-nothing -- and npm asked each for one, `EOTP`, at the first package
-`publish` sent it, after the signatures: three attempts, re-running the
-failed `publish` job, the tag staying where it was. The token set at
-12:00 UTC published every package. npm asks a granular token for a
-one-time password unless it was made to bypass two-factor
-authentication, and npm targets 28 February 2027 to end direct
-publishing with such tokens and expire them
+`NPM_TOKEN`, a secret of the `npm` environment, published 0.1.0 and 0.2.0, and
+nothing has read it since 23 December 2026. It was the least certain part of
+both. On 21 December 2026, 0.2.0's tag found npm refusing the token set on
+19 October, `401 Unauthorized`, in the `npm-token` job that checked it then,
+and nothing was signed. The two granular tokens set in its place passed that
+job -- `npm whoami` answered, and the check for a one-time password warned of
+nothing -- and npm asked each for one, `EOTP`, at the first package `publish`
+sent it, after the signatures: three attempts, re-running the failed `publish`
+job, the tag staying where it was. The token set at 12:00 UTC published every
+package. npm asks a granular token for a one-time password unless it was made
+to bypass two-factor authentication, and targets 28 February 2027 to end
+direct publishing with such tokens and expire them
 ([GitHub's changelog, 14 December 2026](https://github.blog/changelog/2026-12-14-npm-ending-bypass-2fa-direct-publishing-feb-28-2027-whats-next-ga/)).
-After that a token can only stage a release, which a person then
-approves on npm with two-factor authentication, and this workflow does
-not stage: trusted publishing, npm's exchange of the publish job's OIDC
-identity for a credential of one publish, with no token stored, is the
-way left to publish from it
-([11](docs/architecture/11-risks-and-debt.md#112-the-larger-accepted-risks)).
 
-It is a secret of the `npm` environment, not of the repository. The two jobs
-that read it, `npm-token` and `publish`, name that environment, and its
-deployment policy admits only `v*` tags. So a workflow pushed to any other
-branch or tag cannot read it, where a repository secret could be read by a
-workflow on any branch a collaborator pushes. The environment and its policy
-are repository settings ([REPO-METADATA.md](.github/REPO-METADATA.md)).
-`scripts/workflows.test.mjs` holds that the jobs name the environment.
-Nothing here can check that the policy is set, or the token; on 19 October
-2026, read with `gh api`, the policy admits tags `v*` alone and the
-environment holds `NPM_TOKEN`, which 0.1.0's tag read that day
-([Before the first release](#before-the-first-release)).
+The `npm` environment stays when the token goes. npm's trust names it, and its
+deployment policy admits only `v*` tags, so a workflow pushed to any other
+branch or tag is refused the environment, and by npm with it. The environment
+and its policy are repository settings
+([REPO-METADATA.md](.github/REPO-METADATA.md)), read with `gh api` on
+19 October 2026. `scripts/workflows.test.mjs` holds that the two jobs name the
+environment; nothing here can check that the policy is set.

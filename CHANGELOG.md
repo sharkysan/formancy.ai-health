@@ -35,6 +35,12 @@ later.
   the release report have been signed since 0.1.0, and nothing said with
   what command, or as whose signature, to check them. It verifies the files
   of both releases ([RELEASING.md](RELEASING.md#signatures)).
+- **The next release is published by the workflow's own identity, and no npm
+  token is stored.** npm targets 28 February 2027 to refuse the kind of token
+  0.1.0 and 0.2.0 were published with. npm then names the workflow, and no
+  person, as a version's publisher; its provenance is as before. Each package
+  is set to trust the workflow on npm first, by hand
+  ([0035](docs/decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
 
 ## 0.2.0 — 2026-12-21
 

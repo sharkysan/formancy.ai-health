@@ -347,7 +347,7 @@
       "none": "It documents the architecture and holds the documents to the repository; it costs a contributor an edit per change, and nothing a release ships costs a user, an integrator or an operator anything because of it."
     },
     "0011": {
-      "reviewed": "sha256:f5a6a560939dbf2e2375b09dcb7826899241d81815b04973bc0ea494e10fbf27",
+      "reviewed": "sha256:a7e2d0a1d9c15df732cfa868860775461aefc382ca2f56fb88d748f601073756",
       "limitations": [
         {
           "area": "release",
@@ -762,6 +762,10 @@
     "0034": {
       "reviewed": "sha256:bd6da331ec5e7e16ce4e38c1b860bed22569569dcd61301a00ffd9f58fd3b639",
       "none": "Which Node this repository's own jobs run: a host's floor, and what a published package holds, are as before."
+    },
+    "0035": {
+      "reviewed": "sha256:cbe4059f05fcbccef336a80a8481cff517d72bb17da11bd5d1e9632ad0028839",
+      "none": "How this repository's release shows npm who it is: the packages npm serves, their integrity and their provenance are as before."
     }
   }
 }

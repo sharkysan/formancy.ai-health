@@ -218,6 +218,8 @@ say why each step is there.
 push of a v* tag
    │
    ├─ tag      the tag and the manifests' one version agree
+   ├─ npm-identity   beside the gates: npm takes this run's identity for every
+   │           published package, or the run is red with each it refuses
    ├─ gates    exactly the jobs CI runs (gates.yml), with no secret; each collects
    │           what it found, and the report job builds the release report and
    │           the release body from all of it, failing the run on its problems
@@ -241,7 +243,9 @@ publish    what was downloaded is, byte for byte, what check pinned, and the
 is [0011](../decisions/0011-a-release-report-is-derived-from-the-run-that-gated-it.md)'s:
 every run of the gates ends in one, a pull request's included; so is the
 SBOM's making, from what a consumer installs rather than from the
-workspace. A dispatch rehearses everything but `npm-token` and `publish`.
+workspace. A dispatch rehearses everything but `npm-identity` and `publish`, the two
+jobs with an identity npm may trust
+([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
 0.1.0 went this way on 19 October 2026, on one commit: a rehearsal, green
 in every job it runs, then the tag's run, green in every job, `publish`
 among them; and 0.2.0 on 21 December 2026, on one commit too, its tag's

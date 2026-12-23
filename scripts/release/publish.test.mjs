@@ -100,7 +100,7 @@ describe('toPublish', () => {
     expect(toPublish(release()).map((entry) => `${entry.name}@${entry.version}`)).toEqual(['@formancy/health-core@0.1.0', '@formancy/health-document@0.1.0'])
   })
 
-  // The npm step reads NPM_TOKEN; it refuses on its own account, before the
+  // The npm step publishes for good; it refuses on its own account, before the
   // first `npm publish`, a tarball check did not pin and a report that is not
   // this run's, green and whole, so a step added before it cannot hand it
   // something else.
