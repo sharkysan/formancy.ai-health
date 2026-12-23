@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { importBuilt } from './built-packages.mjs'
 import { corpus } from './validator/corpus.mjs'
 
 /**
@@ -33,10 +34,7 @@ import { corpus } from './validator/corpus.mjs'
  * `packages/*\/dist`, so it needs `pnpm build`, as the corpus guard does.
  */
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
-const built = (name) => join(repo, 'packages', name, 'dist', 'index.mjs')
-const NAMES = ['health-core', 'health-questionnaire', 'health-corpus', 'health-ch']
-if (!NAMES.every((name) => existsSync(built(name)))) throw new Error('scripts/synthetic-identifiers.test.mjs reads the packages as built: run pnpm build first')
-const [core, questionnaire, documents, ch] = await Promise.all(NAMES.map((name) => import(pathToFileURL(built(name)).href)))
+const [core, questionnaire, documents, ch] = await importBuilt(['health-core', 'health-questionnaire', 'health-corpus', 'health-ch'])
 const letters = { PDF: await documents.renderReferral(), 'PDF/A-2b': await documents.renderReferral('PDF/A-2b') }
 
 /**
