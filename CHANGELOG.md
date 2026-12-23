@@ -16,6 +16,13 @@ later.
   with npm, since Node 25 and later ship no corepack. No package's code
   changed.
   ([0031](docs/decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md))
+- **The demo shows what an answer changes beside the form.** The
+  QuestionnaireResponse and the CH ORF document stand next to it and stay
+  in the window while it is filled; the Questionnaire read out, which no
+  answer changes, stood between them and the form, and a refusal was made
+  where nobody filling the form could see it. It is now under both, with
+  the letter, the page wide. No word of the page changed.
+  ([0032](docs/decisions/0032-what-the-answers-make-stands-beside-the-form-and-what-no-answer-changes-under-both.md))
 
 ## 0.2.0 — 2026-12-21
 

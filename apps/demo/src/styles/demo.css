@@ -13,9 +13,12 @@
  * not in the room. src/styles.test.ts holds it, and the browser gate the
  * room as the browser computes it.
  *
- * One column, and two above 64rem: the form on the left, the resources it
- * makes on the right, so a change shows its effect beside it. Breakpoints
- * in rem, which the browser gate reads. No animation.
+ * One column, and two above 64rem: the form on the left, and on the right
+ * the resources its answers make, which stay in the window while the form
+ * goes by, so a change shows its effect beside it. What no answer changes
+ * stands under both, the page wide (0032). Prose keeps to 40rem, some 80
+ * letters of the page's face, however wide its panel. Breakpoints in rem,
+ * which the browser gate reads. No animation.
  */
 
 body {
@@ -102,13 +105,23 @@ h1 {
   line-height: 1.2;
 }
 
-.lead,
-.banner,
+/* What the page is, and what does not belong in it: over the columns, on their tracks. */
+.opening {
+  display: grid;
+  grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
+  gap: 1rem 1.5rem;
+  align-items: start;
+  margin-block-end: 1.5rem;
+}
+
+.opening p,
 .note {
-  max-width: 48rem;
+  max-width: 40rem;
+  margin: 0;
 }
 
 .banner {
+  box-sizing: border-box;
   padding: 0.75rem 1rem;
   background: var(--glass);
   border: 1px solid var(--edge-strong);
@@ -123,9 +136,21 @@ h1 {
   grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
+  margin-block-end: 1.5rem;
 }
 
+/*
+ * The form is taller than most windows, and what its answers make is not,
+ * until its JSON is opened: held at the top of the window, it is seen from
+ * the form's last field as from its first. Opened, it is taller than the
+ * form, the row grows with it, and it goes by with the page.
+ */
 .resources {
+  position: sticky;
+  inset-block-start: 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
   min-width: 0;
 }
 
@@ -137,6 +162,30 @@ h1 {
   background: var(--glass);
   border: 1px solid var(--edge-strong);
   border-radius: 16px;
+}
+
+/* The space between two panels is the grid's where they stand in one. */
+.columns .step {
+  margin-block-end: 0;
+}
+
+.step > p,
+.choosing p {
+  max-width: 40rem;
+  margin: 0 0 1rem;
+}
+
+/* What a package made, the JSON of it and the file of it are one thing. */
+.step > details,
+.choosing details {
+  margin-block-end: 0.5rem;
+}
+
+/* A panel's padding is its edge on every side: the last thing in it adds none. */
+.step > :last-child,
+.choosing > div > :last-child,
+.case > :last-child {
+  margin-block-end: 0;
 }
 
 .step h2 {
@@ -171,8 +220,14 @@ h1 {
   background: var(--fm-paper);
 }
 
-.status {
+/* After the last line drawn comes one said to a screen reader alone, so the line's own margin is above it. */
+.step > .status {
+  margin: 1rem 0 0;
   font-weight: 500;
+}
+
+.step > .action {
+  margin-block-start: 1rem;
 }
 
 .status:focus {
@@ -265,9 +320,21 @@ pre {
   accent-color: var(--client);
 }
 
+/* A choice of the page's own, and what it makes beside it, on the columns' tracks. */
+.choosing {
+  display: grid;
+  grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
+  gap: 1rem 1.5rem;
+  align-items: start;
+}
+
 /* The Questionnaire read out: a term beside what it says, nested items indented under their group. */
 .read-out {
   margin-block: 0.75rem 1rem;
+}
+
+.read-out > p {
+  max-width: 40rem;
 }
 
 .read-out ol {
@@ -277,6 +344,19 @@ pre {
 
 .read-out ol > li {
   margin-block-end: 0.75rem;
+}
+
+/* The form's items side by side as the panel's width allows, read along the rows as their numbers go; what is nested in one stays under it. */
+.read-out > ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1.25rem 2.5rem;
+  margin-block-start: 1rem;
+}
+
+.read-out > ol > li {
+  min-width: 0;
+  margin-block-end: 0;
 }
 
 .read-out h4,
@@ -347,13 +427,19 @@ pre {
   border-radius: 10px;
 }
 
-.about p,
-.about blockquote {
-  max-width: 48rem;
+/* The one panel of prose alone: two columns of it rather than one long one beside nothing. */
+.about {
+  columns: 2;
+  column-gap: 1.5rem;
+}
+
+.about h2 {
+  column-span: all;
 }
 
 .about blockquote {
-  margin-inline: 0;
+  max-width: 40rem;
+  margin: 0 0 1rem;
   padding-inline-start: 1rem;
   border-inline-start: 4px solid var(--edge-strong);
 }
@@ -403,8 +489,18 @@ pre {
 /* ---------------------------------------------------------- narrower */
 
 @media (max-width: 64rem) {
-  .columns {
+  .opening,
+  .columns,
+  .choosing {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about {
+    columns: 1;
+  }
+
+  .resources {
+    position: static;
   }
 }
 

@@ -55,8 +55,10 @@ export function Demo({ sample, pdf, plain, facts, language: opening }: DemoProps
       </header>
       <main id="demo" tabIndex={-1}>
         <h1>{words.title}</h1>
-        <p className="lead">{words.lead}</p>
-        <p className="banner">{words.banner}</p>
+        <div className="opening">
+          <p className="lead">{words.lead}</p>
+          <p className="banner">{words.banner}</p>
+        </div>
         <ErrorBoundary
           fallback={
             <p className="failed" role="alert">
@@ -143,20 +145,9 @@ function Steps({ sample, pdf, plain, facts, language, words }: StepsProps) {
           }}
           onComplete={() => response.current?.focus()}
         />
+        {/* What the answers make, and nothing else, so that a change shows its effect where it is made (0032). */}
         <div className="resources">
           <p className="note">{words.resources.intro}</p>
-          <Step id="step-questionnaire" heading={words.questionnaire.heading} intro={words.questionnaire.intro}>
-            <OutcomeView
-              outcome={first.questionnaire}
-              maker="@formancy/health-questionnaire"
-              file={FILES.questionnaire}
-              name={words.questionnaire.heading}
-              corpus={isCorpus(FILES.questionnaire, first.questionnaire)}
-              words={words}
-              // Read out of the bytes the JSON below shows, never of the form; each item leads to the field the form drew for it.
-              reading={(json) => <ReadOutView json={json} language={language} words={words} targetOf={(linkId) => targetOf(form.engine, linkId)} />}
-            />
-          </Step>
           <Step id="step-response" heading={words.response.heading} intro={words.response.intro} headingRef={response}>
             <OutcomeView
               outcome={answered.response}
@@ -181,9 +172,22 @@ function Steps({ sample, pdf, plain, facts, language, words }: StepsProps) {
               />
             )}
           </Step>
-          <LetterStep pdf={pdf} letter={first.letter} report={facts.report} isCorpus={isCorpus} words={words} />
         </div>
       </div>
+      {/* What no answer changes: the form's Questionnaire, and the corpus's letter. */}
+      <Step id="step-questionnaire" heading={words.questionnaire.heading} intro={words.questionnaire.intro}>
+        <OutcomeView
+          outcome={first.questionnaire}
+          maker="@formancy/health-questionnaire"
+          file={FILES.questionnaire}
+          name={words.questionnaire.heading}
+          corpus={isCorpus(FILES.questionnaire, first.questionnaire)}
+          words={words}
+          // Read out of the bytes the JSON below shows, never of the form; each item leads to the field the form drew for it.
+          reading={(json) => <ReadOutView json={json} language={language} words={words} targetOf={(linkId) => targetOf(form.engine, linkId)} />}
+        />
+      </Step>
+      <LetterStep pdf={pdf} letter={first.letter} report={facts.report} isCorpus={isCorpus} words={words} />
       <RefusedStep refused={refused} words={words} />
     </>
   )

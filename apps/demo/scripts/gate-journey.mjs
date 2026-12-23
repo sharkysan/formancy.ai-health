@@ -312,6 +312,43 @@ async function anotherLanguage({ check }, at, changed) {
   )
 }
 
+/**
+ * Null where what the answers make is seen where they are changed (0032),
+ * or what is not so. Beside the form, the response's refusal stands whole
+ * in the window with the keyboard on the form's first field and on its
+ * last control, a form taller than the window between them; under it, on a
+ * page of one column, the response is the first resource after the form.
+ */
+async function seenFromTheForm(at) {
+  const { w } = at
+  const box = (locator) =>
+    locator.evaluate((element) => {
+      const { top, bottom, left, right } = element.getBoundingClientRect()
+      return { top, bottom, left, right, height: document.documentElement.clientHeight }
+    })
+  const response = at.region(w.response.heading)
+  const refusal = response.getByRole('listitem')
+  for (const [name, control] of [
+    ['first field', at.question()],
+    ['last control', at.submit],
+  ]) {
+    await control.focus()
+    const [form, made, said, questionnaire] = [
+      await box(at.region(w.form.heading)),
+      await box(response),
+      await box(refusal),
+      await box(at.region(w.questionnaire.heading)),
+    ]
+    if (made.left < form.right) {
+      if (made.top < form.bottom || made.bottom > questionnaire.top) return 'under the form, the response is not the first resource'
+    } else if (said.top < 0 || said.bottom > said.height) {
+      return `with the keyboard on the form's ${name}, the refusal is at ${Math.round(said.top)} to ${Math.round(said.bottom)} of ${said.height}`
+    }
+  }
+  await at.question().focus()
+  return null
+}
+
 /** A required answer cleared: refused for it, said to a screen reader, and the form's submit leaving the keyboard on it. */
 async function clear(gate, at, measured) {
   const { check } = gate
@@ -334,6 +371,7 @@ async function clear(gate, at, measured) {
     'and the page says so once, politely, to a screen reader',
     speaking.length === 1 && speaking[0] === w.form.refused(new Intl.NumberFormat(language).format(1)) ? null : `the statuses say ${JSON.stringify(speaking)}`,
   )
+  check('and seen from the form: beside it in the window, first field to last control, or first under it', await seenFromTheForm(at))
   await measured('refused')
   await enter(at.submit)
   check('submitted with that answer missing, the keyboard is on it', await focused(page, at.question()))
