@@ -68,7 +68,9 @@ not hold).
 
 What Dependabot is asked to open pull requests for, and that one of them can
 be green here, is held by `scripts/dependabot.test.mjs`
-([0030](../decisions/0030-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)).
+([0030](../decisions/0030-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)),
+with at most three asked for at a time for each ecosystem
+([0033](../decisions/0033-dependabot-is-asked-for-at-most-three-open-pull-requests-an-ecosystem.md)).
 
 Which Node each job runs is held by `scripts/workflows.test.mjs`: Node 26,
 and the lowest major a host may run in the install gate
