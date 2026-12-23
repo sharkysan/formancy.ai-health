@@ -123,7 +123,12 @@ anything that cannot be taken back:
    accepts. Unlike CI, a release restores no Actions cache: a tag's run may
    restore one a main-branch run saved, and every job installs from the
    registry against the lockfile instead.
-4. **`check`, in a job that holds `contents: read` and no secret:**
+4. **What would be published is checked in three jobs one after the other**,
+   each with `contents: read` and no secret, because the tool that makes the
+   SBOM has dependencies nothing locks
+   ([0037](docs/decisions/0037-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md)).
+
+   **`check`** holds the report and the tarballs to this run:
    - It refuses a report that is not this run's, green and whole: of
      another commit, run, release or version, partial, local, or with
      problems; and a report directory holding anything but the report and
@@ -133,29 +138,35 @@ anything that cannot be taken back:
      not, byte for byte, the ones the report says the install gate
      installed and ran; and a body that is missing or too long.
    - It pins the sha256 of the report, the body and every tarball as its
-     outputs. Only then does it make a CycloneDX SBOM of what a consumer
-     installs: the tarballs it pinned, installed by npm into a project of
-     their own under `RUNNER_TEMP`, with no lifecycle script run and no
-     peer, read by cdxgen with `--required-only`. It refuses the SBOM
-     unless it names every published package at the release's version and
-     every upstream package a consumer's install brings, each at the
-     version the suites loaded, and exactly the packages npm's lockfile of
-     that install holds, and pins it too
-     ([0011](docs/decisions/0011-a-release-report-is-derived-from-the-run-that-gated-it.md),
-     as formancy.ai-report 0017).
-   - It installs no workspace: the checks import Node's built-ins alone, so
-     nothing can read the workspace in place of what ships.
+     output.
 
-   This job is not one that can write nothing. Every job of a run can write
-   to the run's artefacts, this one uploads the SBOM, and neither cdxgen's
-   own dependencies nor the closure npm resolves for the SBOM are locked.
-   The pins are what tie what is published to what was checked.
+   **`sbom`** makes a CycloneDX SBOM of what a consumer installs: the
+   tarballs, installed by npm into a project of their own under
+   `RUNNER_TEMP`, with no lifecycle script run and no peer, read by cdxgen
+   with `--required-only`
+   ([0011](docs/decisions/0011-a-release-report-is-derived-from-the-run-that-gated-it.md),
+   as formancy.ai-report 0017). Nothing takes its word: it hands on that one
+   file.
+
+   **`check-sbom`** judges it, on a runner cdxgen never had:
+   - It refuses a report or a tarball that is not the one `check` pinned.
+   - It asks npm which packages an install of those tarballs holds.
+   - It refuses the SBOM unless it names every published package at the
+     release's version and every upstream package a consumer's install
+     brings, each at the version the suites loaded, and exactly the packages
+     npm answered; and pins it.
+
+   None of the three installs the workspace: the checks import Node's
+   built-ins alone, so nothing can read the workspace in place of what ships.
+   Every job of a run can write to the run's artefacts, and neither cdxgen's
+   own dependencies nor the closure npm resolves for the SBOM are locked. The
+   pins are what tie what is published to what was checked.
 5. **What cannot be taken back, only on a tag, in three jobs one after the
    other**, each with the one permission it needs
    ([0036](docs/decisions/0036-signing-npm-and-the-github-release-are-a-job-each.md)).
-   Each refuses any file it downloaded that `check` did not pin, or pinned
-   otherwise, and a report that is not this run's, green and whole, before it
-   does anything else.
+   Each refuses any file it downloaded that `check` or `check-sbom` did not
+   pin, or pinned otherwise, and a report that is not this run's, green and
+   whole, before it does anything else.
    1. **`sign`**, with an OIDC identity npm does not take, signs the SBOM,
       then the report's Markdown and JSON, with cosign, keylessly, and pins
       the signatures.
@@ -244,9 +255,9 @@ remove it. A release refuses a local report.
 ## Rehearsing
 
 `gh workflow run release.yml --ref <branch>`, or **Run workflow** on the
-Actions page, runs `tag`, `gates` and `check` on that branch: every gate,
-the release report and body, the SBOM and every check on the report and the
-tarballs, exactly as a tag would. It skips `npm-identity`, `sign`,
+Actions page, runs `tag`, `gates`, `check`, `sbom` and `check-sbom` on that
+branch: every gate, the release report and body, the SBOM and every check on
+it, on the report and on the tarballs, exactly as a tag would. It skips `npm-identity`, `sign`,
 `publish` and `github-release`, so it has no identity and cannot publish or sign, and says nothing of whether
 npm trusts the workflow; its jobs hold `contents: read` and nothing else. It names
 the release `dry-run`. Its body uses the version's changelog section when
@@ -272,6 +283,12 @@ git push origin v0.1.0
 Where `npm-identity` alone is red, the cause is on npm and not in the
 commit: set [npm's trust](#npms-trust) and run the failed job again, the tag
 staying where it is.
+
+Where `check-sbom` alone is red, and says the SBOM and the install differ in
+the version of a package neither this repository nor formancy publishes, a
+release of that package came between the two times npm was asked. Run the
+`sbom` job again, which runs `check-sbom` after it; `check-sbom` by itself
+would judge the same SBOM again.
 
 Formancy Report's first tag stopped in `check` and was moved that way. Once
 `sign` has started, a tag is never moved: Rekor and npm may already hold

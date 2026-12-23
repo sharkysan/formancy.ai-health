@@ -238,8 +238,8 @@ describe('the SBOM', () => {
   // cdxgen reading the wrong directory, or a closure that brought a tool,
   // would pass it with the workbench in the inventory -- the defect behind
   // formancy.ai-report 0017. So every component is held to the install the
-  // SBOM describes, npm's lockfile of the project `check` installed the
-  // tarballs into: none it does not hold, and none it holds left out.
+  // SBOM describes, npm's lockfile of the tarballs in a project of their
+  // own: none it does not hold, and none it holds left out.
   test('is refused for a component the install it describes does not hold, and for one it holds and leaves out', () => {
     const { sbom } = green()
     const lockfile = {
