@@ -56,7 +56,7 @@ As formancy.ai-report's, set on 2026-10-16:
 | Dependabot security updates | on | A vulnerable dependency becomes a pull request at once; `.github/dependabot.yml` says what else it opens ([0030](../docs/decisions/0030-dependabot-opens-the-pull-request-for-a-dependencys-advisory-and-merges-nothing.md)) |
 | Private vulnerability reporting | on | `SECURITY.md` sends reporters to "Report a vulnerability", which exists only when this is on |
 | Label `accessibility` | present | As in formancy.ai, formancy.ai-data and formancy.ai-report |
-| Environment `npm` | deployment policy: tags `v*` only | The only place `NPM_TOKEN` lives (below) |
+| Environment `npm` | deployment policy: tags `v*` only | npm trusts a run of `release.yml` that names it, and no other (below; [0035](../docs/decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)) |
 
 ## Website
 
@@ -121,20 +121,21 @@ check it:
 
 ## Secrets the workflows expect
 
-Both were set by the maintainer on 19 October 2026
-([`RELEASING.md`](../RELEASING.md#before-the-first-release)): read with
-`gh api` that day, the repository holds `CODECOV_TOKEN` and the `npm`
-environment `NPM_TOKEN`, its deployment policy admitting tags `v*` alone,
-and 0.1.0's tag read the npm token the same day. npm refused that token at
-0.2.0's tag, on 21 December 2026, and the maintainer replaced it that day
-with the one 0.2.0 was published with
-([RELEASING.md](../RELEASING.md#secrets)).
+One, set by the maintainer on 19 October 2026
+([`RELEASING.md`](../RELEASING.md#before-the-first-release)) and read with
+`gh api` that day, as was the `npm` environment's deployment policy,
+admitting tags `v*` alone.
 
 | Secret | Used by | Without it |
 |---|---|---|
 | `CODECOV_TOKEN` | `gates.yml`'s coverage upload, passed by `ci.yml` and never by `release.yml`. A repository secret | The upload step is skipped, visibly; with the token set, a failed upload fails that package's `test` job |
-| `NPM_TOKEN` | `release.yml`'s `npm-token` and `publish` jobs, on a tag only. A secret of the **`npm` environment**, not of the repository, so a workflow pushed to any other branch or tag cannot read it | A tag push is red in `npm-token`, which runs beside the gates rather than after them, and nothing is published; a rehearsal does not need it |
 
-Both jobs that read `NPM_TOKEN` name the `npm` environment, which
-`scripts/workflows.test.mjs` holds. The environment's deployment policy is a
-setting of the repository, which no test here can read.
+A release reads no secret. The `npm` environment's `NPM_TOKEN` published 0.1.0
+and 0.2.0, and nothing has read it since 23 December 2026: npm takes the
+workflow's identity instead, where each package on npm is set to trust it
+([RELEASING.md](../RELEASING.md#npms-trust)). The secret is deleted once a
+release has published that way, and the environment stays, since npm's trust
+names it. The two jobs that ask npm for anything name it too, which
+`scripts/workflows.test.mjs` holds. Its deployment policy is a setting of the
+repository, and npm's trust one of each package, and no test here can read
+either.

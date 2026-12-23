@@ -8,7 +8,7 @@
 // install brings (formancy.ai-report 0017), and to npm's lockfile of the
 // install it was read from, so it names nothing that install does not hold
 // -- and writes their sha256 as its outputs; and `publish`, which holds the
-// npm token and an identity that signs, refuses before it signs anything
+// identity that signs and that npm takes, refuses before it signs anything
 // any downloaded file that is not, byte for byte, one `check` pinned, and a
 // report that is not this run's, green and whole:
 //

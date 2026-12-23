@@ -31,6 +31,12 @@ later.
   members in it. `cosign verify-blob --bundle` reads both, in either
   version: tried on 23 December 2026 on 0.2.0's SBOM, and on a file signed
   with a key by 3.1.5. No package's code changed.
+- **The next release is published by the workflow's own identity, and no npm
+  token is stored.** npm targets 28 February 2027 to refuse the kind of token
+  0.1.0 and 0.2.0 were published with. npm then names the workflow, and no
+  person, as a version's publisher; its provenance is as before. Each package
+  is set to trust the workflow on npm first, by hand
+  ([0035](docs/decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
 
 ## 0.2.0 — 2026-12-21
 

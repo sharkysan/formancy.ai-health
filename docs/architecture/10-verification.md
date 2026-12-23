@@ -64,7 +64,9 @@ holds it to the report and to npm's lockfile of that install, and signs
 and attaches the report beside the SBOM
 ([`verify-publish.test.mjs`](../../scripts/release-report/verify-publish.test.mjs)
 holds what the SBOM must name, and that it names nothing the install does
-not hold).
+not hold); and a release that holds no secret, with an identity in the two
+jobs that ask npm for anything alone, and one step that reaches npm
+([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
 
 What Dependabot is asked to open pull requests for, and that one of them can
 be green here, is held by `scripts/dependabot.test.mjs`
@@ -172,8 +174,14 @@ What it does not cover:
   that a customer's product computing a clinical result carries the duty
   that brings is said by the README and not by `LICENSE.md`
   ([0011](../decisions/0011-a-release-report-is-derived-from-the-run-that-gated-it.md)).
-- **The settings the workflows read.** The `npm` environment's policy, its
-  token, Codecov's and the repository's visibility were read with `gh api`
+- **That npm trusts the release.** What is asked of npm, and what is said of
+  its answers, is held on answers made up in
+  [`trust.test.mjs`](../../scripts/release/trust.test.mjs). npm's trust is
+  set by a person, and first asked for by a tag's run; by 23 December 2026
+  no release had published by it
+  ([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
+- **The settings the workflows read.** The `npm` environment's policy,
+  Codecov's token and the repository's visibility were read with `gh api`
   on 19 October 2026 for
   [`RELEASING.md`](../../RELEASING.md#before-the-first-release), each set,
   and nothing reads them again.

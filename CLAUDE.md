@@ -613,8 +613,11 @@ and `security.yml` runs CodeQL and dependency review.
   pinned, installed by npm outside the checkout with no lifecycle script,
   and holds it to the report before pinning it (formancy.ai-report 0017);
   the scripts it and `publish` run import only Node's built-ins;
-- in `publish`, only the npm step holds the token or runs npm, and it comes
-  after both signatures;
+- a release holds no secret and no npm token: npm takes the identity of
+  `npm-identity`, which asks for every package beside the gates, and of
+  `publish`, the two jobs that may have one, both in the `npm` environment
+  (0035); in `publish`, only the npm step runs npm, and it comes after both
+  signatures;
 - nothing in a workflow a release runs sets `continue-on-error`, or runs a
   command inside an `echo`, where bash would lose its failure;
 - the `validator` job runs the gate after the build, on the Java its pin

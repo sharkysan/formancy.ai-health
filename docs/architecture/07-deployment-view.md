@@ -9,13 +9,13 @@ provenance, and a GitHub release of each,
 [0.2.0's](https://github.com/sharkysan/formancy.ai-health/releases/tag/v0.2.0)
 and [0.1.0's](https://github.com/sharkysan/formancy.ai-health/releases/tag/v0.1.0),
 with the SBOM and the release report, each signed. What the workflows read
-that only the maintainer can set -- `NPM_TOKEN` in the `npm` environment,
-whose policy admits tags `v*` alone, `CODECOV_TOKEN`, a public repository
--- is [`RELEASING.md`](../../RELEASING.md#before-the-first-release)'s, as
-read with `gh api` on 19 October 2026: each of them set, `NPM_TOKEN`
-replaced on 21 December 2026 when npm refused it at 0.2.0's tag. What a
-release
-publishes, and how, is fixed by
+that only the maintainer can set -- the `npm` environment, whose policy
+admits tags `v*` alone, `CODECOV_TOKEN`, a public repository -- is
+[`RELEASING.md`](../../RELEASING.md#before-the-first-release)'s, as read
+with `gh api` on 19 October 2026: each of them set. npm's trust in the
+workflow, for each package, is set on npm and read by nothing here
+([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
+What a release publishes, and how, is fixed by
 [`.github/workflows/release.yml`](../../.github/workflows/release.yml):
 
 | Artefact | Where | Notes |

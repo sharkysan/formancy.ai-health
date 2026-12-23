@@ -4,13 +4,14 @@
 //
 //   node scripts/release/publish.mjs --tarballs release-tarballs --report release-report
 //
-// with NODE_AUTH_TOKEN, NPM_CONFIG_PROVENANCE, RELEASE, VERSION and CHECKED --
-// what `check` pinned -- set. Before the first `npm publish` it refuses, all
+// with NPM_CONFIG_PROVENANCE, RELEASE, VERSION and CHECKED -- what `check`
+// pinned -- set, and no token: npm exchanges the job's identity for each
+// package's (0035). Before the first `npm publish` it refuses, all
 // at once, a downloaded file `check` did not pin or pinned otherwise, a
 // report that is not this run's, green and whole, and a tarball whose sha256
 // is not the one the report says the install gate installed: the artefact
-// store is written by every job of the run, and the step that holds the npm
-// token takes nobody's word for what it was handed. Then, per tarball, in the
+// store is written by every job of the run, and the step that publishes
+// takes nobody's word for what it was handed. Then, per tarball, in the
 // order their own manifests' dependencies give -- health-core before what
 // depends on it -- it asks the registry for that version:
 //
