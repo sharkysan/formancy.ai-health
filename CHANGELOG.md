@@ -23,6 +23,14 @@ later.
   where nobody filling the form could see it. It is now under both, with
   the letter, the page wide. No word of the page changed.
   ([0032](docs/decisions/0032-what-the-answers-make-stands-beside-the-form-and-what-no-answer-changes-under-both.md))
+- **A release's signatures are written in sigstore's own bundle format.**
+  The release signs the SBOM and the report with cosign 3.1.5, where 0.2.0
+  was signed with 2.5.2, and cosign 3 writes each `.sigstore` file as
+  `application/vnd.dev.sigstore.bundle.v0.3+json`, where 2.5.2 wrote a
+  format of cosign's alone. A tool that reads the file itself meets other
+  members in it. `cosign verify-blob --bundle` reads both, in either
+  version: tried on 23 December 2026 on 0.2.0's SBOM, and on a file signed
+  with a key by 3.1.5. No package's code changed.
 
 ## 0.2.0 — 2026-12-21
 
