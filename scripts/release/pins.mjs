@@ -1,5 +1,5 @@
-// What release.yml's `check` job checked, pinned by sha256, and the `publish`
-// job's refusal of anything else (0011; formancy.ai-report 0014's shape,
+// What release.yml's `check` job checked, pinned by sha256, and the refusal of
+// anything else by the jobs after it (0011; formancy.ai-report 0014's shape,
 // which is formancy.ai-data 0035's).
 //
 // Every job of a run can write to its artefacts. So `check`, which holds
@@ -7,22 +7,28 @@
 // the tarballs and the SBOM -- held to what the report says a consumer's
 // install brings (formancy.ai-report 0017), and to npm's lockfile of the
 // install it was read from, so it names nothing that install does not hold
-// -- and writes their sha256 as its outputs; and `publish`, which holds the
-// identity that signs and that npm takes, refuses before it signs anything
-// any downloaded file that is not, byte for byte, one `check` pinned, and a
-// report that is not this run's, green and whole:
+// -- and writes their sha256 as its outputs. `sign`, before it signs anything,
+// and `github-release`, before it attaches anything, refuse a downloaded file
+// that is not, byte for byte, one `check` pinned, and a report that is not
+// this run's, green and whole; publish.mjs asks the same for `publish`. What
+// `sign` makes crosses to `github-release` the same way, so it is pinned the
+// same way (0036):
 //
 //   node scripts/release/pins.mjs check --release <r> --version <x.y.z> --report <dir> <tarball dir>   >> "$GITHUB_OUTPUT"
 //   node scripts/release/pins.mjs sbom --report <dir> --installed <package-lock.json> <sbom file>     >> "$GITHUB_OUTPUT"
-//   node scripts/release/pins.mjs downloads --release <r> --version <x.y.z> --report <dir> <tarball dir> <sbom file>
+//   node scripts/release/pins.mjs signatures <dir>                                                    >> "$GITHUB_OUTPUT"
+//   node scripts/release/pins.mjs downloads --release <r> --version <x.y.z> --report <dir> <tarball dir> <sbom dir> [--signatures <dir>]
 //
 // with GITHUB_SHA and GITHUB_RUN_ID, which every step has, and, for
-// `downloads`, CHECKED and CHECKED_SBOM, what `check` pinned. `check` runs
+// `downloads`, CHECKED and CHECKED_SBOM, what `check` pinned, and with
+// `--signatures` CHECKED_SIGNATURES, what `sign` did. `check` runs
 // before cdxgen, whose dependencies nothing locks, so what it pins is what
-// the gates uploaded. A pin is a file's path as both jobs download it.
+// the gates uploaded. A pin is a file's path as both jobs download it. Each
+// artefact is a directory of its own, read whole: fetched over the checkout,
+// one could replace this file, and be judged by what it brought (0036).
 //
-// Node's built-ins and the repository's own scripts only: the publish job
-// installs nothing.
+// Node's built-ins and the repository's own scripts only: the jobs that run
+// this install nothing.
 
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -94,33 +100,34 @@ export function pinsOf(files) {
  * What differs between `checked` -- the JSON `pinsOf` wrote, as a job output
  * carries it -- and `files`: changed bytes, a file nobody pinned, and a pinned
  * file that did not arrive. Pinning nothing is a problem too: an output that
- * never arrived is '', which must not read as "nothing to check".
+ * never arrived is '', which must not read as "nothing to check". `job` is the
+ * one that pinned.
  */
-export function pinProblems(checked, files) {
+export function pinProblems(checked, files, job = 'check') {
   let pinned
   try {
     pinned = JSON.parse(checked ?? '')
   } catch {
     pinned = {}
   }
-  if (typeof pinned !== 'object' || pinned === null || Object.keys(pinned).length === 0) return ['the check job pinned no file']
+  if (typeof pinned !== 'object' || pinned === null || Object.keys(pinned).length === 0) return [`the ${job} job pinned no file`]
   const arrived = pinsOf(files)
   const problems = []
   for (const [file, digest] of Object.entries(arrived)) {
-    if (!(file in pinned)) problems.push(`${file} was not checked by the check job`)
-    else if (pinned[file] !== digest) problems.push(`${file} is not the file the check job checked`)
+    if (!(file in pinned)) problems.push(`${file} was not checked by the ${job} job`)
+    else if (pinned[file] !== digest) problems.push(`${file} is not the file the ${job} job checked`)
   }
   for (const file of Object.keys(pinned)) if (!(file in arrived)) problems.push(`${file} was checked but did not arrive`)
   return problems
 }
 
-/** Every regular file directly in `dir`, as `{ path, bytes }`, its path as the workflow names it: relative to where the job runs, '/'-separated. */
+/** Every file in `dir`, whatever directory of it holds it, as `{ path, bytes }`, its path as the workflow names it: relative to where the job runs, '/'-separated. */
 export function filesIn(dir) {
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => entry.name)
+  return readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => join(entry.parentPath, entry.name))
     .sort()
-    .map((name) => ({ path: relative(process.cwd(), join(dir, name)).replaceAll('\\', '/'), bytes: readFileSync(join(dir, name)) }))
+    .map((file) => ({ path: relative(process.cwd(), file).replaceAll('\\', '/'), bytes: readFileSync(file) }))
 }
 
 /** The release report in `dir`, parsed. */
@@ -151,6 +158,15 @@ export function checkProblems({ reportDir, tarballDir, release, version, env = p
     ...tarballs.flatMap((file) => tarballProblems(file, version)),
     ...(report === undefined ? [] : installedTarballProblems(report, tarballs.map(describe))),
   ]
+}
+
+/** What is wrong with the signatures `sign` made, `[{ path, bytes }]`, before they are pinned: none, an empty one, or a file that is not one. */
+export function signatureProblems(dir, files) {
+  if (files.length === 0) return [`${dir} holds no signature`]
+  return files.flatMap(({ path, bytes }) => {
+    if (!path.endsWith('.sigstore')) return [`${path} is not a signature`]
+    return bytes.length === 0 ? [`${path} is empty`] : []
+  })
 }
 
 /** Exit naming every problem, or say nothing was wrong. */
@@ -189,21 +205,29 @@ if (process.argv[1]?.replaceAll('\\', '/').endsWith('scripts/release/pins.mjs'))
     const sbom = problems.length > 0 ? null : JSON.parse(bytes.toString('utf8'))
     settle(sbom === null ? problems : [...sbomReportProblems(report, sbom), ...sbomInstallProblems(sbom, lockfile)], 'The SBOM is not this release’s')
     console.log(`checked=${JSON.stringify(pinsOf([{ path: relative(process.cwd(), file), bytes }]))}`)
+  } else if (stage === 'signatures') {
+    const [dir] = positional
+    if (dir === undefined) throw new Error('usage: pins.mjs signatures <dir>')
+    const files = filesIn(dir)
+    settle(signatureProblems(dir, files), 'The signatures are not what sign makes')
+    console.log(`checked=${JSON.stringify(pinsOf(files))}`)
   } else if (stage === 'downloads') {
-    const [tarballDir, sbom] = positional
-    if (tarballDir === undefined || sbom === undefined)
-      throw new Error('usage: pins.mjs downloads --release <r> --version <x.y.z> --report <dir> <tarball dir> <sbom file>')
+    const [tarballDir, sbomDir] = positional
+    if (tarballDir === undefined || sbomDir === undefined)
+      throw new Error('usage: pins.mjs downloads --release <r> --version <x.y.z> --report <dir> <tarball dir> <sbom dir> [--signatures <dir>]')
     const reportDir = need('report')
+    const signed = options.signatures !== undefined
     settle(
       [
         ...pinProblems(process.env.CHECKED, [...filesIn(reportDir), ...filesIn(tarballDir)]),
-        ...pinProblems(process.env.CHECKED_SBOM, [{ path: relative(process.cwd(), sbom), bytes: readFileSync(sbom) }]),
+        ...pinProblems(process.env.CHECKED_SBOM, filesIn(sbomDir)),
+        ...(signed ? pinProblems(process.env.CHECKED_SIGNATURES, filesIn(need('signatures')), 'sign') : []),
         ...reportProblems(readReport(reportDir), thisRun(need('release'), need('version'))),
       ],
-      'What was downloaded is not what the check job checked, or not this run’s; nothing is signed or published',
+      `What was downloaded is not what the check job checked${signed ? ' and the sign job signed' : ''}, or not this run’s; nothing is ${signed ? 'attached' : 'signed'}`,
     )
-    console.log('downloads: every file is the one the check job checked, and the report is this run’s')
+    console.log(`downloads: every file is the one the check job checked${signed ? ' or the sign job made' : ''}, and the report is this run’s`)
   } else {
-    throw new Error('usage: pins.mjs check|sbom|downloads ...')
+    throw new Error('usage: pins.mjs check|sbom|signatures|downloads ...')
   }
 }

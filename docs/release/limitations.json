@@ -347,7 +347,7 @@
       "none": "It documents the architecture and holds the documents to the repository; it costs a contributor an edit per change, and nothing a release ships costs a user, an integrator or an operator anything because of it."
     },
     "0011": {
-      "reviewed": "sha256:a7e2d0a1d9c15df732cfa868860775461aefc382ca2f56fb88d748f601073756",
+      "reviewed": "sha256:38335fd9ae35f8f1cab23f8a8b1ee61a8a7b93331c26e1ff9ceff983da175e04",
       "limitations": [
         {
           "area": "release",
@@ -383,7 +383,7 @@
         },
         {
           "area": "release",
-          "says": "By 21 December 2026 the publish job had published 0.1.0 and 0.2.0, the second on its fifth attempt, npm having refused one token and asked two for a one-time password; run again over versions npm already holds, which is how a release recovers from a failed GitHub release, it had not run, and run before the registry answers for a version just published it calls npm publish for that version again, with an answer not seen by then, so RELEASING.md waits for npm view to answer first; the workflows test holds its shape and not its behaviour."
+          "says": "By 21 December 2026 the publish job had published 0.1.0 and 0.2.0, the second on its fifth attempt, npm having refused one token and asked two for a one-time password; run again over versions npm already holds, which is how a release recovers from a publish that stopped partway, it had not run, and run before the registry answers for a version just published it calls npm publish for that version again, with an answer not seen by then, so RELEASING.md waits for npm view to answer first; the workflows test holds its shape and not its behaviour."
         }
       ]
     },
@@ -764,8 +764,12 @@
       "none": "Which Node this repository's own jobs run: a host's floor, and what a published package holds, are as before."
     },
     "0035": {
-      "reviewed": "sha256:cbe4059f05fcbccef336a80a8481cff517d72bb17da11bd5d1e9632ad0028839",
+      "reviewed": "sha256:5af271e742a813846619361246ac6b0760bedddba78a385d4794edf478e6ef4a",
       "none": "How this repository's release shows npm who it is: the packages npm serves, their integrity and their provenance are as before."
+    },
+    "0036": {
+      "reviewed": "sha256:ff91b037164fa67d12074f4f82f66e59fae65d6631b72c512b4ed31187c361e8",
+      "none": "Which job of this repository's release does what: the files a release carries, their signatures and whose they are, and the packages on npm are as before."
     }
   }
 }

@@ -64,9 +64,11 @@ holds it to the report and to npm's lockfile of that install, and signs
 and attaches the report beside the SBOM
 ([`verify-publish.test.mjs`](../../scripts/release-report/verify-publish.test.mjs)
 holds what the SBOM must name, and that it names nothing the install does
-not hold); and a release that holds no secret, with an identity in the two
-jobs that ask npm for anything alone, and one step that reaches npm
-([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
+not hold); and a release that holds no secret
+([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)),
+what each of its jobs may do, and that nothing but GitHub's own actions and
+one script shares a job with an identity npm takes
+([0036](../decisions/0036-signing-npm-and-the-github-release-are-a-job-each.md)).
 
 What Dependabot is asked to open pull requests for, and that one of them can
 be green here, is held by `scripts/dependabot.test.mjs`
@@ -150,9 +152,11 @@ What it does not cover:
   evidenced, and every report prints which and why. By 21 December 2026
   the publish job had published 0.1.0 and 0.2.0, and had failed three
   times in npm's step before npm held any of 0.2.0; run
-  again over versions npm already holds, as a failed GitHub release is
+  again over versions npm already holds, as one that stopped partway is
   recovered, it had not, and run before the registry answers for a version
-  just published, it would ask npm to publish that version again
+  just published, it would ask npm to publish that version again. That job
+  signed and made the GitHub release too, and no release has run the three
+  that took its place
   ([`RELEASING.md`](../../RELEASING.md#if-a-step-after-npm-fails)).
 - **PDF/A beyond Report 0.3.0's PDF/A-2b**: the gate proves one producer
   of one level, so a PDF/A-1b, which the ePA may ask for, any other level,

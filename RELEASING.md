@@ -150,23 +150,25 @@ anything that cannot be taken back:
    to the run's artefacts, this one uploads the SBOM, and neither cdxgen's
    own dependencies nor the closure npm resolves for the SBOM are locked.
    The pins are what tie what is published to what was checked.
-5. **`publish`, only on a tag, the one job with write permissions, and with
-   `npm-identity` the only one with an OIDC identity.** In order:
-   1. It refuses any file it downloaded that `check` did not pin, or pinned
-      otherwise, and a report that is not this run's, green and whole. It
-      does this before signing anything, and again in the step that
-      publishes, which also holds each tarball to the install gate's
-      record in the report.
-   2. It signs the SBOM, then the report's Markdown and JSON, with cosign,
-      keylessly.
-   3. It publishes the tarballs `check` passed to npm, with provenance and in
-      dependency order. That step is the only one that runs a package
-      manager, and it is handed no token: npm exchanges the job's identity
-      for a credential of each package.
-   4. It creates the GitHub release with the report's body, and the SBOM,
-      the report and their signatures attached.
+5. **What cannot be taken back, only on a tag, in three jobs one after the
+   other**, each with the one permission it needs
+   ([0036](docs/decisions/0036-signing-npm-and-the-github-release-are-a-job-each.md)).
+   Each refuses any file it downloaded that `check` did not pin, or pinned
+   otherwise, and a report that is not this run's, green and whole, before it
+   does anything else.
+   1. **`sign`**, with an OIDC identity npm does not take, signs the SBOM,
+      then the report's Markdown and JSON, with cosign, keylessly, and pins
+      the signatures.
+   2. **`publish`**, with the identity npm takes, publishes the tarballs
+      `check` passed, with provenance and in dependency order, after holding
+      each to the install gate's record in the report. It runs GitHub's own
+      actions and one script, and nothing else, and is handed no token: npm
+      exchanges the job's identity for a credential of each package.
+   3. **`github-release`**, the one job that may write to the repository, and
+      with no identity, creates the GitHub release with the report's body,
+      and the SBOM, the report and the signatures `sign` pinned attached.
 
-   No step in it carries a condition of its own: the job is the boundary.
+   No step in them carries a condition of its own: the job is the boundary.
 
 `--access public` is about the registry's visibility of a scoped package;
 `LICENSE.md` is what says what may be done with it.
@@ -244,8 +246,8 @@ remove it. A release refuses a local report.
 `gh workflow run release.yml --ref <branch>`, or **Run workflow** on the
 Actions page, runs `tag`, `gates` and `check` on that branch: every gate,
 the release report and body, the SBOM and every check on the report and the
-tarballs, exactly as a tag would. It skips `npm-identity` and `publish`, so
-it has no identity and cannot publish or sign, and says nothing of whether
+tarballs, exactly as a tag would. It skips `npm-identity`, `sign`,
+`publish` and `github-release`, so it has no identity and cannot publish or sign, and says nothing of whether
 npm trusts the workflow; its jobs hold `contents: read` and nothing else. It names
 the release `dry-run`. Its body uses the version's changelog section when
 there is one and `Unreleased` otherwise, so a rehearsal on the release
@@ -253,9 +255,9 @@ commit renders the body that will be released.
 
 Agents ask before dispatching it, and never tag or publish.
 
-## If the run fails before `publish`
+## If the run fails before `sign`
 
-Nothing is signed or published until `publish` runs, so the tag names a
+Nothing is signed or published until `sign` runs, so the tag names a
 commit no release holds. Fix the cause on `main` through a pull request,
 then move the tag to `main` and push it again:
 
@@ -272,18 +274,20 @@ commit: set [npm's trust](#npms-trust) and run the failed job again, the tag
 staying where it is.
 
 Formancy Report's first tag stopped in `check` and was moved that way. Once
-`publish` has started, a tag is never moved: npm and Rekor may already hold
+`sign` has started, a tag is never moved: Rekor and npm may already hold
 what it named.
 
 ## If a step after npm fails
 
-Only the GitHub release comes after npm. Wait until
-`npm view <name>@<version> dist.integrity` answers for every package, then
-run the failed `publish` job again. `scripts/release/publish.mjs` skips
-every version npm already holds with the same bytes, refuses one npm holds
-with other bytes, and the release is then created. Before the registry
-answers for a version, `publish.mjs` reads its 404 as a version npm does
-not hold and calls `npm publish` for it again, and what npm says to that
+Only the GitHub release comes after npm. Run the failed `github-release` job
+again, and nothing before it is.
+
+If `publish` itself stopped after some of the packages, wait until
+`npm view <name>@<version> dist.integrity` answers for each one it published,
+then run the failed `publish` job again. `scripts/release/publish.mjs` skips
+every version npm already holds with the same bytes, and refuses one npm holds
+with other bytes. Before the registry answers for a version, `publish.mjs`
+reads its 404 as a version npm does not hold and calls `npm publish` for it again, and what npm says to that
 had not been seen by 21 December 2026. 0.1.0's took minutes: npm said of
 each package, between 19:50:41 and 19:50:56 UTC that day, that it "may
 take a few minutes to become available", and the registry dates each
@@ -291,25 +295,27 @@ take a few minutes to become available", and the registry dates each
 between 12:00:52 and 12:01:02 UTC on 21 December 2026, and dates each
 0.2.0 between 12:02:13 and 12:03:01 UTC. Signatures are logged in Rekor
 before npm is reached, and those entries stay even when a release never
-happens; a `publish` run again signs again. 0.2.0's ran four times
-before npm took a package, so Rekor holds four signatures of its SBOM and
-of each of its report's files, and the transparency log three provenance
+happens. Signing was a part of `publish` until 23 December 2026, and
+0.2.0's ran four times before npm took a package, so Rekor holds four
+signatures of its SBOM and of each of its report's files, and the transparency log three provenance
 statements of a health-core 0.2.0 npm then refused.
 
-| Step | What cannot be taken back | Can fail on | Already done when it fails |
+| Job and step | What cannot be taken back | Can fail on | Already done when it fails |
 |---|---|---|---|
-| `sign-sbom` | a Rekor log entry | Sigstore | nothing published |
-| `sign-report` | a Rekor log entry each for the report's Markdown and JSON | Sigstore | the SBOM's signature |
-| `npm-publish` | each version number on npm, forever | the registry; any one of the packages | the signatures |
+| `sign`: `sign-sbom` | a Rekor log entry | Sigstore | nothing published |
+| `sign`: `sign-report` | a Rekor log entry each for the report's Markdown and JSON | Sigstore | the SBOM's signature |
+| `publish`: `npm-publish` | each version number on npm, forever | the registry; any one of the packages | the signatures |
 | `github-release` | nothing: a release can be edited or deleted | the GitHub API | npm |
 
 By 21 December 2026 the publish job had published twice, 0.1.0 on
 19 October and 0.2.0 that day, and had failed three times in
 `npm-publish`, each time at the first package, before npm held any of
-0.2.0 ([Secrets](#secrets)). So the path above, a `publish` run again over
-versions npm already holds, had not run by then: `scripts/workflows.test.mjs`
-holds the job's shape, and `scripts/release/publish.test.mjs` what it
-decides about a version the registry holds.
+0.2.0 ([Secrets](#secrets)). It was one job then, which signed and made the
+GitHub release too. So neither path above, a `github-release` run again or a
+`publish` run again over versions npm already holds, had run by
+23 December 2026: `scripts/workflows.test.mjs` holds the jobs' shape, and
+`scripts/release/publish.test.mjs` what `publish` decides about a version the
+registry holds.
 
 ## The demo on formancy.ai
 

@@ -1,6 +1,6 @@
 # 0035 — A release publishes to npm by its own identity and stores no token, and asks npm for every package before anything is signed
 
-- **Status:** accepted; the release of [0011](0011-a-release-report-is-derived-from-the-run-that-gated-it.md) holds no npm token, and its `npm-token` job is `npm-identity`
+- **Status:** accepted; the release of [0011](0011-a-release-report-is-derived-from-the-run-that-gated-it.md) holds no npm token, and its `npm-token` job is `npm-identity`; narrowed by [0036](0036-signing-npm-and-the-github-release-are-a-job-each.md): `publish` signs nothing and makes no GitHub release, and runs no action but GitHub's
 - **Date:** 2026-12-23
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/workflows.test.mjs`, in `pnpm test:repo`: the
