@@ -100,6 +100,8 @@ document: a report typed by hand would describe a run nobody can find.
   `formancy-health-<tag>-release-report.md` and `.json`, each with a
   `.sigstore` bundle signed by the workflow that ran the gates, beside the
   SBOM; the release body carries its summary.
+  [`RELEASING.md`](../../RELEASING.md#signatures) has the command that
+  checks one.
 
 Each job of `.github/workflows/gates.yml` collects what it found into one
 results file (`scripts/release-report/collect.mjs`) and uploads it; the
