@@ -151,10 +151,16 @@ const NOT_READ = 'nothing read in its code: the row is what was measured'
 const GATE =
   'the committed gate, every check of its 8 passes held in each browser -- in Chromium 156.0.8078.4 and Firefox 157.0 on Windows 11, and in all three in Playwright’s Linux image v1.63.0-noble with Playwright 1.64.1’s builds installed in it -- and, with every row’s values turned over, each row’s check failed in every pass it is made in, in Chromium on Windows 11 and in WebKit in that image'
 
-/** How refusesItsOwnSelectStyle was measured: the gate, and before it the probes that found the row, not committed. */
+/**
+ * How refusesItsOwnSelectStyle was measured: read again at Playwright
+ * 1.66.0, by a probe not committed and the gate's own leg in CI, where no
+ * browser refuses one; and before it, at 1.64.1, where WebKit did, by the
+ * gate and by the probes that found the row, not committed. WebKit gives
+ * 27.2 as its version in both, so its build tells them apart.
+ */
 const SELECT_PROBE = Object.freeze({
-  on: '2026-10-18',
-  by: `${GATE}; before it, pages of one element each under a policy whose style-src admits no inline style, served by Node: a <select> written in the HTML with no script, one created by a script and inserted, one created and never inserted, each with one option, several or a size, reported once each in WebKit 27.2 and never in Chromium 156.0.8078.4 or Firefox 157.0, on Windows 11 and in Playwright’s Linux image v1.63.0-noble with Playwright 1.64.1’s builds installed in it; text, date, number, checkbox, radio, range, colour and file inputs, a textarea, a datalist, details, progress and meter reported nothing in any; and WebKit 26.6, Playwright 1.63.0’s, reported nothing for a select either`,
+  on: '2026-12-23',
+  by: `in Playwright’s Linux image v1.66.0-noble with Playwright 1.66.0, a page of one <select> written in the HTML, and one whose script created two and inserted one, under a policy whose style-src admits no inline style, 15 loads of each in WebKit 27.2 (build 2405) and Chromium 160.0.8195.19 and 5 in Firefox 162.0: nothing reported and nothing logged, where a <p style> beside a select was reported and logged in every load of a third page; and the committed gate’s WebKit leg in CI on 2026-12-22, run 51162748731, whose probe page reported and logged nothing in any of its 8 passes. Before it, on 2026-10-18, with WebKit 27.2’s build 2370, Playwright 1.64.1’s, which did refuse one: ${GATE}; before that, pages of one element each under a policy whose style-src admits no inline style, served by Node: a <select> written in the HTML with no script, one created by a script and inserted, one created and never inserted, each with one option, several or a size, reported once each in WebKit 27.2 and never in Chromium 156.0.8078.4 or Firefox 157.0, on Windows 11 and in Playwright’s Linux image v1.63.0-noble with Playwright 1.64.1’s builds installed in it; text, date, number, checkbox, radio, range, colour and file inputs, a textarea, a datalist, details, progress and meter reported nothing in any; and WebKit 26.6, Playwright 1.63.0’s, reported nothing for a select either`,
 })
 
 /**
@@ -179,11 +185,11 @@ export const FACTS = Object.freeze({
     report: Object.freeze({ directive: 'style-src-attr', blocked: 'inline', target: 'SELECT', sample: 'text-overflow:inherit' }),
     console:
       "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.",
-    values: Object.freeze({ chromium: false, firefox: false, webkit: true }),
+    values: Object.freeze({ chromium: false, firefox: false, webkit: false }),
     source: Object.freeze({
       chromium: NOT_READ,
       firefox: NOT_READ,
-      webkit: `${NOT_READ}; not found where it was looked for at WebKit 56453fd, the base Playwright 1.64.1’s browser_patches/webkit/UPSTREAM_CONFIG.sh names: Source/WebCore/html/HTMLSelectElement.cpp, shadow/SelectFallbackButtonElement.cpp and shadow/SelectPopoverElement.cpp, HTMLOptionElement.cpp, css/html.css, nor in Playwright’s patches/bootstrap.diff`,
+      webkit: `${NOT_READ}; what build 2370 refused was not found where it was looked for at WebKit 56453fd, the base Playwright 1.64.1’s browser_patches/webkit/UPSTREAM_CONFIG.sh names: Source/WebCore/html/HTMLSelectElement.cpp, shadow/SelectFallbackButtonElement.cpp and shadow/SelectPopoverElement.cpp, HTMLOptionElement.cpp, css/html.css, nor in Playwright’s patches/bootstrap.diff`,
     }),
     measured: Object.freeze({ chromium: SELECT_PROBE, firefox: SELECT_PROBE, webkit: SELECT_PROBE }),
   }),

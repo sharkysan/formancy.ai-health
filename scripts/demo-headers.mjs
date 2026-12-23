@@ -13,10 +13,11 @@
 // a form that posts. Scripts, styles and faces are the build's own files,
 // from its assets directory and nowhere else, and none is inline: Vite
 // writes none, and React's `style` prop goes through the CSSOM, which the
-// policy does not govern. WebKit 27.2 refuses a style attribute of its own
-// under it, `text-overflow:inherit` on every <select>, and logs an error
-// for each; the policy is not loosened for a style no build of the page
-// writes and that changes nothing it draws (0014). Not `'self'`, which
+// policy does not govern. WebKit 27.2 as Playwright 1.64.1 built it refused
+// a style attribute of its own under it, `text-overflow:inherit` on every
+// <select>, and logged an error for each, which 1.66.0's build does not;
+// the policy is not loosened for a style no build of the page writes and
+// that changes nothing it draws (0014). Not `'self'`, which
 // admits whatever the same origin serves: Cloudflare serves the scripts of
 // the features it injects from `/cdn-cgi/` of the same origin, and a
 // review measured on 18 October 2026 that such a script, admitted, sent
