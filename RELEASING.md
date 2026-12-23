@@ -385,6 +385,37 @@ npm audit signatures
 **Requirements**: the repository is public, every manifest carries a
 `repository` field matching it, and publishing happens from GitHub Actions.
 
+## Signatures
+
+The SBOM and the release report, as Markdown and as JSON, are attached to
+the GitHub release, each with a `.sigstore` bundle beside it: cosign's
+keyless signature, made by this workflow on the release's tag. The packages
+on npm carry [provenance](#provenance) instead. To check one:
+
+```bash
+tag=v0.2.0
+file="formancy-health-${tag}-sbom.cdx.json"   # or -release-report.md, or -release-report.json
+url="https://github.com/sharkysan/formancy.ai-health"
+
+curl -sSfLO "${url}/releases/download/${tag}/${file}"
+curl -sSfLO "${url}/releases/download/${tag}/${file}.sigstore"
+cosign verify-blob \
+  --bundle "${file}.sigstore" \
+  --certificate-identity "${url}/.github/workflows/release.yml@refs/tags/${tag}" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  "${file}"
+```
+
+`Verified OK` says the file is, byte for byte, the one this repository's
+release workflow signed on that tag. It says nothing of what the file
+claims. A changed file is refused, and so is one signed on another tag,
+which is why the identity is written out whole and not matched by a pattern.
+
+On 23 December 2026, with cosign 2.5.2 and with 3.1.5, it verified all
+three files of 0.1.0 and of 0.2.0. `scripts/workflows.test.mjs` holds the
+command to the workflow's file, the repository and the names it attaches;
+nothing here runs cosign on a published release again.
+
 ## Secrets
 
 `NPM_TOKEN` must be an Automation or Granular Access token. A classic token on

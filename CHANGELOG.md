@@ -31,6 +31,10 @@ later.
   members in it. `cosign verify-blob --bundle` reads both, in either
   version: tried on 23 December 2026 on 0.2.0's SBOM, and on a file signed
   with a key by 3.1.5. No package's code changed.
+- **RELEASING.md says how to check a release's signature.** The SBOM and
+  the release report have been signed since 0.1.0, and nothing said with
+  what command, or as whose signature, to check them. It verifies the files
+  of both releases ([RELEASING.md](RELEASING.md#signatures)).
 
 ## 0.2.0 — 2026-12-21
 
