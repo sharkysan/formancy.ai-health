@@ -733,7 +733,7 @@
       "none": "Reversed: CodeRabbit is taken out of this repository, and its settings and their guard are removed. It only ever met a contributor's pull request, and no package declares it, so a user, an integrator or an operator meets none of it."
     },
     "0030": {
-      "reviewed": "sha256:2df9939abf91af5cc9af03be12561e3ee3cf62e77d50e1191615941d634fee6a",
+      "reviewed": "sha256:2ee88a40b951469b6ab7582b52773ba357448649ebf910e24905146cea9e95bc",
       "none": "How this repository learns of its dependencies' advisories and updates: a published package changes only by what is merged and released, as before."
     },
     "0031": {
@@ -754,6 +754,10 @@
           "says": "On a window 1024 pixels wide or narrower the demo stands its resources under the form, not beside it: what a changed answer makes is said beside the form by one line, and seen by scrolling to the response, the first resource under it."
         }
       ]
+    },
+    "0033": {
+      "reviewed": "sha256:5493e4746db9b24a7c8c48c59fafa5db90167f063c68971deabe0117c39fa73e",
+      "none": "How many of the bot's pull requests stand open at once in this repository: nothing a published package holds."
     }
   }
 }
