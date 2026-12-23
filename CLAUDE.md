@@ -607,17 +607,19 @@ and `security.yml` runs CodeQL and dependency review.
 - every gates job collects and uploads under its own key, and the report
   waits for all of them;
 - `release.yml` checks the report before it pins, pins what its `check` job
-  checked before the SBOM is made, publishes nothing else, and signs and
-  attaches the report beside the SBOM;
+  checked before the SBOM is made, signs, publishes and attaches nothing
+  else, the signatures pinned too, and attaches the report, signed, beside
+  the SBOM;
 - `check` installs no workspace, and makes the SBOM from the tarballs it
   pinned, installed by npm outside the checkout with no lifecycle script,
   and holds it to the report before pinning it (formancy.ai-report 0017);
-  the scripts it and `publish` run import only Node's built-ins;
+  the scripts it and the jobs after it run import only Node's built-ins;
 - a release holds no secret and no npm token: npm takes the identity of
   `npm-identity`, which asks for every package beside the gates, and of
-  `publish`, the two jobs that may have one, both in the `npm` environment
-  (0035); in `publish`, only the npm step runs npm, and it comes after both
-  signatures;
+  `publish`, both in the `npm` environment (0035), and those two run nothing
+  but GitHub's own actions and one script; `sign` comes before `publish`,
+  with an identity and no environment, and `github-release` after it, the
+  one job that may write, with no identity (0036);
 - nothing in a workflow a release runs sets `continue-on-error`, or runs a
   command inside an `echo`, where bash would lose its failure;
 - the `validator` job runs the gate after the build, on the Java its pin

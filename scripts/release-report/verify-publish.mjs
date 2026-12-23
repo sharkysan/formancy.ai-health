@@ -1,10 +1,10 @@
 // What a release checks of the report before anything permanent happens
 // (0011; formancy.ai-report 0014's verify-publish), in release.yml's `check`
-// job, which holds `contents: read` and no secret, and again in its
-// `publish` job, before anything is signed or sent. scripts/release/pins.mjs
-// runs these beside its own checks of the tarballs, and pins what passed;
-// scripts/release/publish.mjs runs reportProblems again in the step that
-// publishes to npm.
+// job, which holds `contents: read` and no secret, and again in each job
+// after it, before anything is signed, sent or attached.
+// scripts/release/pins.mjs runs these beside its own checks of the tarballs,
+// and pins what passed; scripts/release/publish.mjs runs reportProblems
+// again in the step that publishes to npm.
 //
 // Refused, a sentence each: a report with problems, a partial or local one,
 // or one of another commit, run, release or version; a report directory
@@ -23,7 +23,7 @@
 // install; what only the private health-corpus declares -- Formancy
 // Report's packages -- is not asked of it.
 //
-// Pure, and Node's built-ins only: the publish job installs nothing.
+// Pure, and Node's built-ins only: the jobs that run this install nothing.
 
 import { BODY_LIMIT } from '../release-notes.mjs'
 

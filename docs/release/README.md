@@ -235,9 +235,10 @@ them, and holds it to the report -- every published package at the
 release's version, every upstream package the report marks shipped at the
 version the suites loaded -- and to npm's lockfile of that install, no
 component more or less, before it pins it (formancy.ai-report 0017).
-The `publish` job refuses anything it downloaded that is not what was
-pinned, and the report again, before it signs the SBOM and the report and
-before npm receives anything (`scripts/release/pins.mjs`, `publish.mjs`).
+The jobs after it, `sign`, `publish` and `github-release`, each refuse
+anything they downloaded that is not what was pinned, and the report again,
+before they sign, publish or attach anything (`scripts/release/pins.mjs`,
+`publish.mjs`).
 
 ### The report's two registers
 

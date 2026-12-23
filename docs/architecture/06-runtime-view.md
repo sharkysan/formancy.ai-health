@@ -232,10 +232,14 @@ push of a v* tag
    │           report's packages and versions and to npm's lockfile of that
    │           install, and pinned
    ▼
-publish    what was downloaded is, byte for byte, what check pinned, and the
-           report this run's · the SBOM and the report signed, keyless · npm,
-           with provenance · the GitHub release, with the body, the SBOM and
-           the report and their signatures
+sign             the SBOM and the report, keyless, each signature pinned
+   │
+publish          npm, with provenance: the one job whose identity npm takes, and
+   │             nothing in it but GitHub's own actions and one script
+github-release   the body, the SBOM, the report and their signatures: the one
+                 job that may write to the repository
+                 each of the three first refuses a file check did not pin, or
+                 pinned otherwise, and a report that is not this run's
 ```
 
 [`.github/workflows/release.yml`](../../.github/workflows/release.yml), and
@@ -243,9 +247,10 @@ publish    what was downloaded is, byte for byte, what check pinned, and the
 is [0011](../decisions/0011-a-release-report-is-derived-from-the-run-that-gated-it.md)'s:
 every run of the gates ends in one, a pull request's included; so is the
 SBOM's making, from what a consumer installs rather than from the
-workspace. A dispatch rehearses everything but `npm-identity` and `publish`, the two
-jobs with an identity npm may trust
-([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
+workspace. A dispatch rehearses everything but `npm-identity`
+([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md))
+and those three ([0036](../decisions/0036-signing-npm-and-the-github-release-are-a-job-each.md)),
+which were one job, `publish`, at both releases by 23 December 2026.
 0.1.0 went this way on 19 October 2026, on one commit: a rehearsal, green
 in every job it runs, then the tag's run, green in every job, `publish`
 among them; and 0.2.0 on 21 December 2026, on one commit too, its tag's
