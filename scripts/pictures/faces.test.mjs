@@ -70,7 +70,7 @@ describe("the faces' versions", () => {
   test("are each family's release, from the demo's Fontsource packages", () => {
     expect(faceVersions(join(REPO, 'apps', 'demo'), ['Archivo Variable', 'IBM Plex Mono', 'IBM Plex Sans'])).toEqual({
       Archivo: 'v25',
-      'IBM Plex Mono': 'v20',
+      'IBM Plex Mono': 'v23',
       'IBM Plex Sans': 'v23',
     })
   })

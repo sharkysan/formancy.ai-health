@@ -132,9 +132,10 @@ is review's. This section names the larger costs without restating them.
   its Linux port, not Safari, and no screen reader; a browser added to
   [`scripts/browsers.mjs`](../../scripts/browsers.mjs) is a leg of the
   `browser` job and one the report then expects results in. In WebKit
-  27.2 the page's console logs an error for each select, WebKit refusing
-  a style of its own under the page's policy, which is not loosened for
-  it; and in WebKit, where a face's woff2 file does not arrive, text
+  27.2 as Playwright 1.64.1 built it, the page's console logs an error for
+  each select, WebKit refusing a style of its own under the page's policy,
+  which is not loosened for it; as Playwright 1.66.0 builds it, which is
+  what the gate runs, it logs none; and in WebKit, where a face's woff2 file does not arrive, text
   later typed in that face's range asks for its woff, which says what
   kind of text was typed. Each is a row of the browsers' table, held by
   its check; the second is not fixed: `@fontsource` declares woff2 then

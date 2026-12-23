@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
-import { FACTS } from '../../../scripts/browsers.mjs'
+import { BROWSERS, FACTS } from '../../../scripts/browsers.mjs'
 import { headersFor } from '../../../scripts/demo-headers.mjs'
 import { heldNextFile, heldSelectStyle, lateOfItsOwn, selectsDrawTheSame, thePagesOwn, withSamples } from './gate-facts.mjs'
 
@@ -14,6 +14,13 @@ import { heldNextFile, heldSelectStyle, lateOfItsOwn, selectsDrawTheSame, thePag
 
 const ROW = FACTS.refusesItsOwnSelectStyle
 const LINE = ROW.console
+/**
+ * The table as it was while WebKit refused a style of its own at a select,
+ * as Playwright 1.64.1 built it. No browser the gate runs does since
+ * 1.66.0, and the gate still has to tell such a refusal from the page's the
+ * day one does again.
+ */
+const REFUSING = { ...FACTS, refusesItsOwnSelectStyle: { ...ROW, values: { ...ROW.values, webkit: true } } }
 /** A report as gate-privacy.mjs's listener keeps it: WebKit's own, at the page's first select, as the demo's policy has it reported, with no sample. */
 const report = (change = {}) => ({
   directive: 'style-src-attr',
@@ -34,8 +41,8 @@ const recorder = () => {
 }
 
 describe('what the page did, apart from what the browser does of its own', () => {
-  // WebKit 27.2 refuses a style of its own on every select and logs a line
-  // for each: counted as the page's, every WebKit pass of a page with a
+  // WebKit 27.2, Playwright 1.64.1's, refused a style of its own on every
+  // select and logged a line for each: counted as the page's, every WebKit pass of a page with a
   // select fails; let through by their shape alone, a style the page puts
   // on a select, or a line more than WebKit's reports, would pass too.
   test('leaves out WebKit’s own refusal at a select, each line matched to a report, and nothing else', () => {
@@ -45,6 +52,7 @@ describe('what the page did, apart from what the browser does of its own', () =>
         { text: LINE, url: '' },
         { text: LINE, url: '' },
       ],
+      facts: REFUSING,
     })
     expect(pages).toEqual({ reports: [], errors: [], own: { refusesItsOwnSelectStyle: 2 } })
     const theirs = [
@@ -54,7 +62,7 @@ describe('what the page did, apart from what the browser does of its own', () =>
       report({ sample: 'color:red' }),
       report({ blocked: 'http://localhost:4395/elsewhere.css' }),
     ]
-    expect(thePagesOwn('webkit', { reports: theirs, errors: [] }).reports).toEqual(theirs)
+    expect(thePagesOwn('webkit', { reports: theirs, errors: [], facts: REFUSING }).reports).toEqual(theirs)
     expect(
       thePagesOwn('webkit', {
         reports: [report()],
@@ -62,6 +70,7 @@ describe('what the page did, apart from what the browser does of its own', () =>
           { text: LINE, url: '' },
           { text: LINE, url: '' },
         ],
+        facts: REFUSING,
       }).errors,
     ).toEqual([{ text: LINE, url: '' }])
   })
@@ -75,15 +84,17 @@ describe('what the page did, apart from what the browser does of its own', () =>
     const pages = thePagesOwn('webkit', {
       reports: [report(), report({ element: 1 }), report()],
       errors: [LINE, LINE, LINE].map((text) => ({ text, url: '' })),
+      facts: REFUSING,
     })
     expect(pages).toEqual({ reports: [report()], errors: [{ text: LINE, url: '' }], own: { refusesItsOwnSelectStyle: 2 } })
   })
 
-  // The row says Chromium and Firefox refuse nothing of their own: the same
-  // report there is the page's, and fails the gate.
+  // The row says no browser the gate runs refuses a style of its own: the
+  // same report is the page's in each, and fails the gate. An excuse left on
+  // for WebKit would let a style the page put on a select through there.
   test('leaves out nothing of the row in a browser the row says does not refuse', () => {
-    for (const browser of ['chromium', 'firefox'])
-      expect(thePagesOwn(browser, { reports: [report()], errors: [{ text: LINE, url: '' }] })).toEqual({
+    for (const browser of BROWSERS)
+      expect(thePagesOwn(browser, { reports: [report()], errors: [{ text: LINE, url: '' }] }), browser).toEqual({
         reports: [report()],
         errors: [{ text: LINE, url: '' }],
         own: {},
@@ -172,13 +183,14 @@ describe('the row of the select, held on a page of its own', () => {
       }
     },
   })
-  const held = async (browser, reports, lines, late) => {
+  const held = async (browser, reports, lines, { late, facts = REFUSING } = {}) => {
     const gate = recorder()
     await heldSelectStyle(gate, {
       context: context(reports, lines, late),
       url: 'http://localhost:4395/health/',
       headers: headersFor('http://localhost:4395/health/'),
       browser,
+      facts,
     })
     return gate.checks.get(ROW.heldBy.checks[0])
   }
@@ -199,13 +211,24 @@ describe('the row of the select, held on a page of its own', () => {
     expect(await held('webkit', null, [])).toBe('no listener was installed before the page ran')
   })
 
+  // The committed table says no of every browser: a release in which one
+  // refuses its own style again fails the row's check, and is not excused.
+  test('fails in every browser the day one refuses a style of its own again', async () => {
+    for (const browser of BROWSERS) {
+      expect(await held(browser, [], [], { facts: FACTS }), browser).toBeNull()
+      expect(await held(browser, [report({ sample: ROW.report.sample })], [LINE], { facts: FACTS }), browser).toMatch(
+        /^the table says false, and the page of one select reported \[\{/,
+      )
+    }
+  })
+
   // The console's line reaches the gate by another way than the report,
   // and on a slower machine later: read after a fixed wait, WebKit's row
   // would fail there by chance. It is waited for, and only so long.
   test('waits for the row’s line where it comes late, and fails where it does not come', async () => {
     const theirs = [report({ sample: ROW.report.sample })]
-    expect(await held('webkit', theirs, [LINE], { waits: 3 })).toBeNull()
-    expect(await held('webkit', theirs, [LINE], { waits: 1_000 })).toMatch(/logged \[\]$/)
+    expect(await held('webkit', theirs, [LINE], { late: { waits: 3 } })).toBeNull()
+    expect(await held('webkit', theirs, [LINE], { late: { waits: 1_000 } })).toMatch(/logged \[\]$/)
   })
 })
 
@@ -218,7 +241,7 @@ describe('why the row costs the page nothing', () => {
     return [...gate.checks.values()][0]
   }
 
-  // The style WebKit refuses passes a select's text-overflow to its text:
+  // The style WebKit refused passes a select's text-overflow to its text:
   // with every select at clip it changes nothing drawn; a select given
   // ellipsis would be drawn otherwise in WebKit, and a page with no select
   // measures nothing of the row.

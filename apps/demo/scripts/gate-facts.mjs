@@ -7,10 +7,11 @@
 // page logs and on anything it asks for once it has settled
 // (gate-privacy.mjs), in every browser. What is not the page's is named
 // here rather than skipped: what a row of FACTS says the browser does of
-// its own -- WebKit 27.2 refuses a style attribute of its own on every
-// <select> under a policy that admits no inline style, once for each, and
-// reports and logs it as the page's; and, in the pass that refuses the web fonts, asks
-// for a face's next file once text in its range is drawn -- and what the
+// its own -- WebKit, in the pass that refuses the web fonts, asks for a
+// face's next file once text in its range is drawn; and as Playwright
+// 1.64.1 built it, though not as 1.66.0 does, it refused a style attribute
+// of its own on every <select> under a policy that admits no inline style,
+// once for each, and reported and logged it as the page's -- and what the
 // gate itself caused: in that pass, the errors that name a font file it
 // refused. Each row is held by its check here, in every browser, so a
 // browser that stops doing what its row says fails by name. Everything
@@ -21,8 +22,8 @@ import { isDeepStrictEqual } from 'node:util'
 import { FACTS } from '../../../scripts/browsers.mjs'
 import { FONT_FILE } from './gate-page.mjs'
 
-/** The rows of FACTS that are a refusal the browser makes of its own, with what it reports and logs. */
-const refusals = () => Object.entries(FACTS).filter(([, fact]) => fact.report !== undefined)
+/** The rows of `facts` that are a refusal the browser makes of its own, with what it reports and logs. */
+const refusals = (facts) => Object.entries(facts).filter(([, fact]) => fact.report !== undefined)
 
 /**
  * Whether `entry`, a report as gate-privacy.mjs's listener keeps it, is
@@ -50,13 +51,15 @@ const addressesOf = (error) => [error.url, ...(error.text.match(/https?:\/\/[^\s
  * one of those reports; and the errors that name an address of `refused`,
  * the font files the gate refused. A second report at one element, of the
  * row's shape, is the page's: a style it set and took off before the
- * report came. `own` counts what was the browser's, by row.
+ * report came. `own` counts what was the browser's, by row. `facts` is the
+ * table, given by a test of a refusal the committed one says no browser
+ * makes today.
  */
-export function thePagesOwn(browser, { reports, errors, refused = new Set() }) {
+export function thePagesOwn(browser, { reports, errors, refused = new Set(), facts = FACTS }) {
   const own = {}
   let left = [...reports]
   let unmatched = errors.filter((error) => !addressesOf(error).some((address) => refused.has(address)))
-  for (const [id, fact] of refusals()) {
+  for (const [id, fact] of refusals(facts)) {
     if (fact.values[browser] !== true) continue
     const excused = new Set()
     const its = left.filter((entry) => {
@@ -156,10 +159,11 @@ const LINE_WAIT = 50
  * in Playwright's Linux image, on 18 October 2026 (0014) -- so that no
  * report there is the browser's answer, not a wait that ran out. The
  * console's line comes by another way, and is waited for until there are
- * as many as the row says, within LINE_WAITS.
+ * as many as the row says, within LINE_WAITS. `facts` is the table, as
+ * thePagesOwn is given it.
  */
-export async function heldSelectStyle(gate, { context, url, headers, browser }) {
-  const fact = FACTS.refusesItsOwnSelectStyle
+export async function heldSelectStyle(gate, { context, url, headers, browser, facts = FACTS }) {
+  const fact = facts.refusesItsOwnSelectStyle
   const address = new URL(SELECT_PATH, url).href
   const page = await context.newPage()
   try {
@@ -198,10 +202,10 @@ export async function heldSelectStyle(gate, { context, url, headers, browser }) 
 
 /**
  * Why the row costs the page nothing, held in every browser: the style
- * WebKit refuses is `text-overflow:inherit`, which passes a select's own
+ * WebKit refused is `text-overflow:inherit`, which passes a select's own
  * text-overflow to the text inside it, and no select of the page has one
  * but `clip`, the initial value, which that text has without it. Measured
- * once by hand: in WebKit 27.2 a select drawn with it refused and with it
+ * once by hand: in WebKit 27.2, Playwright 1.64.1's, a select drawn with it refused and with it
  * admitted gave the same pixels, and with `text-overflow: ellipsis` on the
  * select, other pixels (0014).
  */
