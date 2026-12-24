@@ -63,7 +63,7 @@ describe('what the page can open', () => {
     const places = Object.fromEntries(
       EXAMPLES.flatMap((id) => {
         const verdict = verdictOf(resultsOf(id))
-        return verdict.kind === 'refused' ? [[id, placeOf(verdict.refusals[0]?.path ?? '', open(id, sample, { pdf, plain }).sample.form)]] : []
+        return verdict.kind === 'refused' ? [[id, placeOf(verdict.refusals[0]?.path ?? '', open(id, sample, { pdf, plain }).sample.form, verdict.result)]] : []
       }),
     )
     expect(places).toEqual({

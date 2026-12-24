@@ -1,6 +1,6 @@
 # 0038 — Make the demo a workbench a vendor's developer works in: one verdict over everything, a list of the form's fields, and the result beside it at the lines of the field chosen
 
-- **Status:** accepted
+- **Status:** accepted; its list searched where it is long, and two results where the form is the visitor's own, by [0039](0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md)
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:** the demo's suite and its browser gate, which CI runs on

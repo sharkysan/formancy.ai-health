@@ -65,29 +65,32 @@ describe('the list of fields', () => {
 
 describe('where a refusal belongs', () => {
   test('is the field its path passes through, the innermost of several', () => {
-    expect(placeOf('form.model.fields[1].options[0].label', form)).toEqual({ kind: 'field', key: 'specialty' })
+    expect(placeOf('form.model.fields[1].options[0].label', form, 'questionnaire')).toEqual({ kind: 'field', key: 'specialty' })
     const at = nested.model.fields.findIndex((field) => 'fields' in field)
     const inner = (nested.model.fields[at] as { readonly fields: readonly { readonly key: string }[] }).fields[0]
-    expect(placeOf(`form.model.fields[${String(at)}].fields[0].type`, nested)).toEqual({ kind: 'field', key: inner?.key })
+    expect(placeOf(`form.model.fields[${String(at)}].fields[0].type`, nested, 'questionnaire')).toEqual({ kind: 'field', key: inner?.key })
   })
 
   test('is the field a rule is for, and the one an answer is to', () => {
-    expect(placeOf('form.logic.rules[0].cel', form)).toEqual({ kind: 'field', key: 'interpreter_language' })
+    expect(placeOf('form.logic.rules[0].cel', form, 'questionnaire')).toEqual({ kind: 'field', key: 'interpreter_language' })
     // A rule names a field in a group by the way to its answer: its row is the field's, not the group's.
-    const grouped = { ...form, logic: { rules: [{ target: 'address.city', kind: 'visible', cel: 'interpreter == true' }] } } as FormSchema
-    expect(placeOf('form.logic.rules[0].cel', grouped)).toEqual({ kind: 'field', key: 'city' })
-    expect(placeOf('answers.question', form)).toEqual({ kind: 'field', key: 'question' })
-    expect(placeOf('answers.specialty', form)).toEqual({ kind: 'field', key: 'specialty' })
+    const grouped = { ...nested, logic: { rules: [{ target: 'address.city', kind: 'visible', cel: 'consent == true' }] } } as FormSchema
+    expect(placeOf('form.logic.rules[0].cel', grouped, 'questionnaire')).toEqual({ kind: 'field', key: 'city' })
+    expect(placeOf('answers.question', form, 'response')).toEqual({ kind: 'field', key: 'question' })
+    expect(placeOf('answers.specialty', form, 'response')).toEqual({ kind: 'field', key: 'specialty' })
   })
 
   // An answer to no field of the form is refused without its name, which a
   // person may have typed: there is no row to lead to.
   test('is the form where no field is named', () => {
-    for (const path of ['form.specVersion', 'form', 'answers', 'form.model.fields[99].type']) expect(placeOf(path, form), path).toEqual({ kind: 'form' })
+    for (const path of ['form.specVersion', 'form', 'answers', 'form.model.fields[99].type'])
+      expect(placeOf(path, form, 'questionnaire'), path).toEqual({ kind: 'form' })
   })
 
   test('is what the host says, or the letter, for what no form holds', () => {
-    expect(placeOf('context.patient.ahvn13', form)).toEqual({ kind: 'context' })
-    expect(placeOf('pdf.bytes', form)).toEqual({ kind: 'letter' })
+    expect(placeOf('context.patient.ahvn13', form, 'document')).toEqual({ kind: 'context' })
+    // The same root, of the Questionnaire's own context: what is said beside the form, which its visitor can change.
+    expect(placeOf('context.base', form, 'questionnaire')).toEqual({ kind: 'details' })
+    expect(placeOf('pdf.bytes', form, 'letter')).toEqual({ kind: 'letter' })
   })
 })

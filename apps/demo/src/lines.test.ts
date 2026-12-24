@@ -96,6 +96,15 @@ describe('the place of a field', () => {
   })
 
   // A refusal names what is wrong, and that may be a member the form lacks.
+  // A name may hold a bracket or a dot, where a form's own does: read as the
+  // path's, the walk up it would never end.
+  test('is found above a name with brackets, dots or quotes in it', () => {
+    const lines = linesOf('{"i18n":{"messages":{"a[b":1}}}')
+    for (const name of ['a[c', 'a]c', 'a.c', 'a"c', 'a\\\\c', '']) expect(nearest(lines, `i18n.messages[${JSON.stringify(name)}]`), name).toBe('i18n.messages')
+    expect(nearest(lines, 'i18n.messages["a[b"]')).toBe('i18n.messages["a[b"]')
+    expect(nearest(lines, 'else["a[b"].x[3]')).toBe('')
+  })
+
   test('is the nearest place above it where the text does not hold it', () => {
     const lines = linesOf('{"model":{"fields":[{"key":"a"}]}}')
     expect(nearest(lines, 'model.fields[0].key')).toBe('model.fields[0].key')

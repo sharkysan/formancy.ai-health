@@ -17,6 +17,7 @@
  */
 import type { FormWords } from '@formancy/core/words'
 import type { ExampleId } from '../examples.js'
+import type { Unopened } from '../own.js'
 import type { ItemType } from '../read-out.js'
 import type { ResultId } from '../results.js'
 import { de } from './de.js'
@@ -50,7 +51,21 @@ export type OnPurpose = Exclude<ExampleId, 'sample'>
 export type Counted = (count: number) => string
 
 /** The rules of a refusal the page has words of its own for; `other` for the rest. */
-export type Reached = 'version' | 'unmapped' | 'required' | 'bound' | 'grammar' | 'check-digit' | 'mismatch' | 'other'
+export type Reached =
+  | 'version'
+  | 'unmapped'
+  | 'required'
+  | 'bound'
+  | 'grammar'
+  | 'range'
+  | 'invalid'
+  | 'missing'
+  | 'option'
+  | 'answer-type'
+  | 'language-tag'
+  | 'check-digit'
+  | 'mismatch'
+  | 'other'
 
 export interface Words {
   /** The language's name in itself, as the language select offers it. */
@@ -73,29 +88,68 @@ export interface Words {
   /** What the page's main part shows: the list of fields, or the form to fill in. */
   readonly views: { readonly label: string; readonly fields: string; readonly fill: string }
   /** The choice of what is open; the referral broken on purpose is named by `refused`. */
-  readonly example: { readonly label: string; readonly sample: string }
+  readonly example: { readonly label: string; readonly sample: string; readonly own: (title: string) => string }
+  /** Opening a form of the visitor's own (0039). */
+  readonly open: {
+    readonly button: string
+    readonly heading: string
+    readonly file: string
+    /** Said beside it: a file may be let go on the page as well. */
+    readonly orLetGo: string
+    readonly paste: string
+    readonly go: string
+    /** What becomes of the form: it stays in the browser. */
+    readonly stays: string
+    /** Said over the page while a file is held over it. */
+    readonly letGo: string
+    readonly why: Readonly<Record<Unopened | 'unread', string>>
+  }
+  /** What a Questionnaire needs and a form does not say, for the visitor to say. */
+  readonly details: {
+    readonly heading: string
+    readonly intro: string
+    readonly base: string
+    readonly baseIs: string
+    readonly version: string
+    readonly versionIs: string
+    readonly status: string
+    readonly statuses: Readonly<Record<'draft' | 'active' | 'retired' | 'unknown', string>>
+    readonly languages: string
+    readonly languagesAre: string
+    readonly apply: string
+    readonly change: string
+  }
   /** The form, and what the page says of the answers it holds. */
   readonly form: {
     readonly heading: string
     readonly sample: string
     readonly changed: string
     readonly broken: string
+    /** Of a form of the visitor's own, answered or not. */
+    readonly own: string
+    /** Where formancy's engine cannot run the form. */
+    readonly undrawn: string
     readonly reset: string
   }
   /** The one thing said of everything made, at the head of the page (src/results.ts). */
   readonly verdict: {
     readonly made: string
     readonly refused: Readonly<Record<ResultId, Counted>>
+    /** Of a form of the visitor's own, of which two results are made; `missing` while required answers are. */
+    readonly own: { readonly made: string; readonly missing: Counted }
     readonly toPlace: string
     readonly toNextPlace: string
   }
   /** What a refusal is about where no field is. */
-  readonly places: { readonly form: string; readonly context: string; readonly letter: string }
+  readonly places: { readonly form: string; readonly details: string; readonly context: string; readonly letter: string }
   readonly list: {
     readonly heading: string
     readonly field: string
     /** Said over the form's own fields, where there is no Questionnaire to read. */
     readonly fromForm: string
+    /** The search over a long list, and what it says where nothing is found. */
+    readonly find: string
+    readonly none: string
   }
   /**
    * What a refusal's rule means, said before the package's own words: for
@@ -103,6 +157,8 @@ export interface Words {
    * other, that the package refuses.
    */
   readonly why: Readonly<Record<Reached, string>>
+  /** That a text is missing in a language asked for, by its tag: the refusal names it, and so does the page. */
+  readonly missingIn: (tag: string) => string
   /** What was made, beside the list or the form. */
   readonly results: {
     readonly label: string
@@ -112,6 +168,7 @@ export interface Words {
     readonly previous: string
     readonly next: string
     readonly close: string
+    readonly more: Counted
     readonly placeInForm: string
     readonly translations: Counted
     readonly long: (letters: string) => string

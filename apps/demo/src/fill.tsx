@@ -8,10 +8,12 @@ import type { FormEngine } from '@formancy/core'
 import { FormancyForm, FormancyProvider } from '@formancy/react'
 import type { FocusEvent } from 'react'
 import { FORMANCY_WORDS } from './engine.js'
+import { ErrorBoundary } from './error-boundary.js'
 import type { Words } from './words/index.js'
 
 interface FillProps {
-  readonly engine: FormEngine
+  /** None where formancy's engine does not run the form. */
+  readonly engine: FormEngine | undefined
   /** A new number for a new engine, so the form is drawn afresh from it. */
   readonly generation: number
   /** The field the keyboard came to, by its key. */
@@ -32,6 +34,7 @@ export function Fill({ engine, generation, onField, onComplete, words }: FillPro
     const key = keyAt(event.target)
     if (key !== undefined) onField(key)
   }
+  const undrawn = <p className="note undrawn">{words.form.undrawn}</p>
   return (
     <>
       <p className="banner">{words.banner}</p>
@@ -41,11 +44,18 @@ export function Fill({ engine, generation, onField, onComplete, words }: FillPro
         refusal beside the form already say what is missing. A failed submit
         moves focus to the first invalid field, as formancy's submit does.
       */}
-      <div className="paper" data-formancy-theme="blueprint" onFocus={onFocus}>
-        <FormancyProvider key={generation} engine={engine} words={FORMANCY_WORDS}>
-          <FormancyForm onSubmit={(outcome) => (outcome.ok ? onComplete() : undefined)} />
-        </FormancyProvider>
-      </div>
+      {engine === undefined ? (
+        undrawn
+      ) : (
+        // Another form is another try: what stopped one is not the next one's.
+        <ErrorBoundary key={generation} fallback={undrawn}>
+          <div className="paper" data-formancy-theme="blueprint" onFocus={onFocus}>
+            <FormancyProvider engine={engine} words={FORMANCY_WORDS}>
+              <FormancyForm onSubmit={(outcome) => (outcome.ok ? onComplete() : undefined)} />
+            </FormancyProvider>
+          </div>
+        </ErrorBoundary>
+      )}
     </>
   )
 }

@@ -3,9 +3,12 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { sampleOf } from './build/plugin.js'
 import { Detail, type DetailProps } from './detail.js'
 import { ErrorBoundary } from './error-boundary.js'
+import { engineFor } from './engine.js'
 import { FieldList } from './field-list.js'
+import { Fill } from './fill.js'
 import { VerdictLine } from './verdict-line.js'
 import { readOut } from './read-out.js'
+import { RESULTS } from './results.js'
 import { rowsOf } from './rows.js'
 import { WORDS } from './words/index.js'
 
@@ -28,12 +31,15 @@ afterEach(() => {
 const pane = (results: DetailProps['results'], result: DetailProps['result']) => (
   <Detail
     results={results}
+    offered={RESULTS}
     result={result}
+    file="a.json"
     onResult={() => undefined}
     chosen={{ kind: 'form' }}
     row={undefined}
     target={undefined}
     onField={() => undefined}
+    onDetails={undefined}
     onStep={() => undefined}
     onClose={() => undefined}
     fresh={new Set()}
@@ -66,6 +72,29 @@ describe('a failure the page did not expect', () => {
     )
     expect(screen.getByRole('alert').textContent).toBe(en.broken)
     expect(screen.getByText('after')).toBeDefined()
+  })
+
+  // A form of a visitor's own may be one formancy's engine runs and its
+  // renderer cannot draw: said in the form's place, the rest of the page
+  // standing, and the next form is drawn all the same.
+  test('of the renderer is said where the form would be, and the next form is drawn', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const engine = engineFor(form, 'en', {})
+    const broken = new Proxy(engine, {
+      get: (target, name, receiver) => {
+        if (name === 'getFieldSnapshot') throw new Error('a bug')
+        return Reflect.get(target, name, receiver) as unknown
+      },
+    })
+    const fill = (which: typeof engine, generation: number) => (
+      <Fill engine={which} generation={generation} onField={() => undefined} onComplete={() => undefined} words={en} />
+    )
+    const { rerender } = render(fill(broken, 0))
+    expect(screen.getByText(en.form.undrawn)).toBeDefined()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    rerender(fill(engine, 1))
+    expect(screen.queryByText(en.form.undrawn)).toBeNull()
+    expect(screen.getAllByRole('textbox').length).toBeGreaterThan(0)
   })
 
   // Half a resource shown as made would be a resource nobody wrote: nothing
@@ -109,6 +138,9 @@ describe('a failure the page did not expect', () => {
       <VerdictLine
         verdict={{ kind: 'failed', result: 'document' }}
         answers="changed"
+        changed
+        missing={0}
+        onDetails={undefined}
         answersRef={null}
         onNextPlace={() => undefined}
         onReset={() => undefined}
@@ -136,6 +168,8 @@ describe('a failure the page did not expect', () => {
         chosen={{ kind: 'field', key: 'question' }}
         onChoose={() => undefined}
         onPress={() => undefined}
+        find=""
+        onFind={() => undefined}
         example="sample"
         words={en}
       />,

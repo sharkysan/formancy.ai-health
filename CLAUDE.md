@@ -402,8 +402,9 @@ it:
 
 - **Its shape** (0038): a workbench for a vendor's developer, one verdict
   over everything, a list of the form's fields, and the result beside it at
-  the lines of the field chosen. What a visitor's own form would not go
-  through, an example does not either.
+  the lines of the field chosen. A visitor opens a form of their own beside
+  the examples (0039): read in the page, bounded, kept and sent nowhere, and
+  untrusted. What it would not go through, an example does not either.
 - **Its suite**, in the `test` job, in jsdom: the first resources the
   corpus's entries byte for byte, the Questionnaire read out from the
   bytes the page shows and never from the form (0013), but where it is

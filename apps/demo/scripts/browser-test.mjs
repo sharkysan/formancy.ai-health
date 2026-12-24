@@ -34,7 +34,10 @@
 //     required answer cleared is refused; the way back gives the sample's
 //     bytes again; each example broken on purpose is refused for its rule;
 //     and every download is the bytes shown, the letter's PDF the bytes its
-//     Bundles carry;
+//     Bundles carry; and a form of the visitor's own (gate-own.mjs, 0039),
+//     chosen, let go on the page or pasted, is made what the packages make
+//     of it in Node, or refused at its field, from a dialog that keeps the
+//     keyboard and gives it back;
 //   - what the page says of what is typed (gate-privacy.mjs): nothing it
 //     asked for came from elsewhere, nothing at all was asked for once it
 //     had settled, whatever was typed, no cookie was set, nothing was

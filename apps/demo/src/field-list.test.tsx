@@ -33,13 +33,14 @@ const rows = rowsOf(questionnaire, form, 'en')
 /** A refusal at `path`, as a package states one. */
 const refusal = (rule: string, path: string): Placed => ({
   refusal: { rule, path, message: `${path}: ${rule}` } as Placed['refusal'],
-  place: placeOf(path, form),
+  place: placeOf(path, form, 'questionnaire'),
 })
 
 const pressed: Place[] = []
 
 function List({ refused = [], made = true }: { readonly refused?: readonly Placed[]; readonly made?: boolean }) {
   const read = made ? questionnaire : undefined
+  const [find, setFind] = useState('')
   const [chosen, setChosen] = useState<Place>({ kind: 'field', key: rows[0]?.key ?? '' })
   return (
     <FieldList
@@ -53,6 +54,8 @@ function List({ refused = [], made = true }: { readonly refused?: readonly Place
         pressed.push(place)
         setChosen(place)
       }}
+      find={find}
+      onFind={setFind}
       example="sample"
       words={en}
     />
@@ -101,6 +104,8 @@ describe('the list', () => {
     render(<List />)
     const buttons = screen.getAllByRole('button')
     expect(buttons.filter(({ tabIndex }) => tabIndex === 0)).toEqual([buttons[0]])
+    // Past the search, which a list this long has.
+    await user.tab()
     await user.tab()
     await user.keyboard('{ArrowUp}')
     expect(document.activeElement).toBe(buttons[0])
@@ -112,6 +117,33 @@ describe('the list', () => {
     expect(pressed).toEqual([])
     await user.keyboard('{Enter}')
     expect(pressed).toEqual([{ kind: 'field', key: rows[2]?.key }])
+  })
+})
+
+describe('the search', () => {
+  // A form of a hundred fields is no list to scroll through for one: found by
+  // its text or its linkId, whatever the case and the accents, and the arrows
+  // go through what is found alone.
+  test('finds a field by its text or its linkId, and says when there is none', async () => {
+    const user = userEvent.setup()
+    render(<List />)
+    const find = screen.getByRole('searchbox', { name: en.list.find })
+    const names = () =>
+      within(screen.getByRole('table'))
+        .queryAllByRole('button')
+        .map(({ textContent }) => textContent)
+    const all = names()
+    await user.type(find, 'KANTON')
+    expect(names()).toEqual(all.filter((name) => name?.toLowerCase().includes('kanton')))
+    await user.clear(find)
+    await user.type(find, 'consent_')
+    expect(names()).toEqual(['Einzelheiten'])
+    await user.type(find, 'xyz')
+    expect(names()).toEqual([])
+    expect(screen.getByText(en.list.none)).toBeDefined()
+    await user.clear(find)
+    expect(names()).toEqual(all)
+    expect([...(await violations()), ...unnamed()]).toEqual([])
   })
 })
 

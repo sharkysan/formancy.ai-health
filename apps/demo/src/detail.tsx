@@ -17,13 +17,17 @@ import { Icon } from './icons.js'
 import { ItemFacts, Said, Untranslated } from './item-facts.js'
 import { JsonView } from './json-view.js'
 import { itemOf, linesOf, nearest } from './lines.js'
-import { fileOf, MAKERS, RESULTS, type ResultId, type Results } from './results.js'
+import { MAKERS, RESULTS, type ResultId, type Results } from './results.js'
 import { placeOf, samePlace, type Place, type Row } from './rows.js'
 import type { Words } from './words/index.js'
 
 export interface DetailProps {
   readonly results: Results
+  /** Those that can be made of what is open. */
+  readonly offered: readonly ResultId[]
   readonly result: ResultId
+  /** The file the result shown downloads as. */
+  readonly file: string
   readonly onResult: (result: ResultId) => void
   /** What is chosen in the list, and its row where it is a field's. */
   readonly chosen: Place
@@ -31,6 +35,8 @@ export interface DetailProps {
   /** The field the form drew for the row, where there is one to lead to. */
   readonly target: FieldTarget | undefined
   readonly onField: () => void
+  /** To what is said beside a form of the visitor's own, where that is what is chosen. */
+  readonly onDetails: (() => void) | undefined
   readonly onStep: (by: 1 | -1) => void
   readonly onClose: () => void
   /** The lines the last change of an answer brought, of the result shown. */
@@ -48,14 +54,15 @@ export interface DetailProps {
 }
 
 export function Detail(props: DetailProps) {
-  const { results, result, onResult, onClose, covering, words } = props
+  const { results, offered, result, onResult, onClose, covering, words } = props
   const outcome = results[result]
   // Heard from anywhere: a press on plain text puts the keyboard on what
   // holds the result, and not in it.
   useEffect(() => {
     if (!covering) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      // One dialog over the other: Escape is the upper one's first.
+      if (event.key === 'Escape' && document.querySelector('dialog[open]') === null) onClose()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -64,7 +71,7 @@ export function Detail(props: DetailProps) {
     <section className="detail" aria-label={words[result].heading}>
       <Head {...props} />
       <div className="tabs" role="group" aria-label={words.results.label}>
-        {RESULTS.map((each) => (
+        {offered.map((each) => (
           <button key={each} type="button" aria-pressed={each === result} onClick={() => onResult(each)}>
             {words.results.tabs[each]}
           </button>
@@ -78,7 +85,7 @@ export function Detail(props: DetailProps) {
 }
 
 /** The field chosen, the way to it in the form, and to its neighbours. */
-function Head({ row, chosen, target, onField, onStep, onClose, headingRef, stepped, words }: DetailProps) {
+function Head({ row, chosen, target, onField, onDetails, onStep, onClose, headingRef, stepped, words }: DetailProps) {
   const label = row?.label
   const name = row === undefined ? (chosen.kind === 'field' ? chosen.key : words.places[chosen.kind]) : (label?.text ?? row.key)
   return (
@@ -87,7 +94,12 @@ function Head({ row, chosen, target, onField, onStep, onClose, headingRef, stepp
         <h2 tabIndex={-1} ref={headingRef}>
           {label === undefined ? name : <Said wording={label} />}
         </h2>
-        {row === undefined ? null : <code>{row.key}</code>}
+        {row?.name === undefined ? null : <code>{row.name}</code>}
+        {chosen.kind !== 'details' || onDetails === undefined ? null : (
+          <button type="button" className="link" onClick={onDetails}>
+            {words.details.change}
+          </button>
+        )}
         {target === undefined ? null : target.shown ? (
           <button type="button" className="link" aria-label={words.readOut.toFieldOf(name)} onClick={onField}>
             {words.readOut.toField}
@@ -139,13 +151,12 @@ function Made({
   chosen,
   row,
   fresh,
-  letter,
+  file,
   isCorpus,
   covering,
   words,
 }: DetailProps & { readonly json: string; readonly outcome: Outcome }) {
   const focus = useMemo(() => (chosen.kind === 'field' ? itemOf(linesOf(json), chosen.key) : undefined), [json, chosen])
-  const file = fileOf(result, letter.placement)
   const label = row?.label
   return (
     <>
@@ -177,10 +188,14 @@ function Made({
   )
 }
 
+/** The refusals listed at once: a language no text of a long form is in refuses it a thousand times over, and the list beside this leads to each. */
+const LISTED = 50
+
 /** The refusals, those at the place chosen first; and, of the form, the place of the first of them. */
 function Refused({ result, refusals, chosen, form, covering, words }: DetailProps & { readonly refusals: readonly Refusal[] }) {
-  const here = refusals.filter(({ path }) => samePlace(placeOf(path, form), chosen))
-  const listed = [...here, ...refusals.filter((each) => !here.includes(each))]
+  const isHere = ({ path }: Refusal) => samePlace(placeOf(path, form, result), chosen)
+  const ordered = [...refusals.filter(isHere), ...refusals.filter((each) => !isHere(each))]
+  const listed = ordered.slice(0, LISTED)
   const path = listed[0]?.path ?? ''
   const json = useMemo(() => JSON.stringify(form), [form])
   const at = useMemo(() => (path.startsWith('form.') ? nearest(linesOf(json), path.slice('form.'.length)) : undefined), [json, path])
@@ -193,7 +208,7 @@ function Refused({ result, refusals, chosen, form, covering, words }: DetailProp
           <li key={index}>
             <p>
               <Icon name="refused" />
-              <strong>{whyOf(refusal.rule, words)}</strong>
+              <strong>{whyOf(refusal, words)}</strong>
             </p>
             {/* The package's own words, unchanged: in English, its rule and its message, which names a path and never a value (health-core's `Refusal`). */}
             <p lang="en">
@@ -201,6 +216,11 @@ function Refused({ result, refusals, chosen, form, covering, words }: DetailProp
             </p>
           </li>
         ))}
+        {ordered.length === listed.length ? null : (
+          <li>
+            <p>{words.results.more(ordered.length - listed.length)}</p>
+          </li>
+        )}
       </ul>
       {at === undefined || at === '' ? null : (
         <JsonView key="form" json={json} name={words.results.placeInForm} focus={at} asked={chosen} up={covering} words={words} />
@@ -233,8 +253,7 @@ function Letter({ pdf, report, placement, onPlacement, words }: DetailProps['let
 }
 
 /** What a person takes along: the bytes shown, as a file or on the clipboard, and how many of its lines the last change brought. */
-function Take({ result, fresh, letter, json, words }: DetailProps & { readonly json: string }) {
-  const file = fileOf(result, letter.placement)
+function Take({ file, fresh, json, words }: DetailProps & { readonly json: string }) {
   return (
     <div className="take">
       {fresh.size === 0 ? null : <p className="brought">{words.results.fresh(fresh.size)}</p>}

@@ -388,7 +388,7 @@
       ]
     },
     "0012": {
-      "reviewed": "sha256:ce82970eada6aaa2459d71a4e55c6559cfb1f24a1b6ab355c5fa18e7c270868d",
+      "reviewed": "sha256:09a564bddccd02446dd0fe04c81f4deaf8b89f72f280ffb7b58a9795f10f6775",
       "limitations": [
         {
           "area": "demo",
@@ -776,7 +776,7 @@
       ]
     },
     "0038": {
-      "reviewed": "sha256:fbfdf02a9fb6920837cde96d3d844675931a69ba42bb431db04ae7eabcdbc28e",
+      "reviewed": "sha256:59811899d3cfbdcf4aba2c1015c3a245fcccc0e4df494c6374e3491843fde6e9",
       "limitations": [
         {
           "area": "demo",
@@ -792,10 +792,34 @@
           "area": "demo",
           "says": "The demo says what a refusal means in its own words, in four languages, for the rules its form and its examples reach; of any other rule it says only that the package refuses, and shows the package's own message, in English.",
           "heldBy": "apps/demo/src/field-list.test.tsx"
+        }
+      ]
+    },
+    "0039": {
+      "reviewed": "sha256:9cfaca1b375db0898096f80162c57dd69d6ab99d355aae96f0c14c4dd1c33769",
+      "limitations": [
+        {
+          "area": "demo",
+          "says": "The demo validates nothing it makes of a form of a visitor's own: no validator runs in the page, and CI's judges the corpus alone.",
+          "heldBy": "apps/demo/src/own-journey.test.tsx"
         },
         {
           "area": "demo",
-          "says": "The demo opens the corpus's referral and five examples broken on purpose, and no form of a visitor's own."
+          "says": "Of a form of a visitor's own the demo makes the Questionnaire and the response, which names nobody and claims no profile, and no CH ORF document and no document of a letter.",
+          "heldBy": "apps/demo/src/own.test.ts"
+        },
+        {
+          "area": "demo",
+          "says": "The demo opens no form longer than 250,000 letters, nested deeper than 200 brackets or of more than 1,000 fields.",
+          "heldBy": "apps/demo/src/own.test.ts"
+        },
+        {
+          "area": "demo",
+          "says": "The demo does not draw a form formancy refuses or its engine does not run, runs a rule that reads the day on 17 October 2026, and has no list whose options come from a source a form names."
+        },
+        {
+          "area": "demo",
+          "says": "A form opened in the demo is gone once the page is closed or reloaded: nothing keeps it, and nothing opens one from an address."
         }
       ]
     }

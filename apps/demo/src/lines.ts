@@ -92,9 +92,11 @@ export function itemOf(lines: readonly Line[], linkId: string): string | undefin
  * name a member its form leaves out, and what holds it is the place to look.
  */
 export function nearest(lines: readonly Line[], path: string): string {
-  let at = path
-  while (at !== '' && !lines.some((line) => line.path === at)) at = at.replace(/(?:\.[^.[\]]+|\[[^[\]]*\]|^[^.[\]]+)$/, '')
-  return at
+  const paths = new Set(lines.map((line) => line.path))
+  // Its steps as health-core writes them: a name, an index, or a name that is no word, quoted, whatever stands in it.
+  const steps: string[] = path.match(/\["(?:[^"\\]|\\.)*"\]|\[\d+\]|\.?[^.[\]]+/g) ?? []
+  while (steps.length > 0 && !paths.has(steps.join(''))) steps.pop()
+  return steps.join('')
 }
 
 /** Lines the page shows as one until they are asked for: a text's translations, or a string of more letters than a person reads. */

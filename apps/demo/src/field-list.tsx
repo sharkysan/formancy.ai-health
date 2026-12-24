@@ -6,12 +6,13 @@
  * arrow keys go from row to row (0038).
  */
 import type { Refusal } from '@formancy/health-core'
-import { useId, type KeyboardEvent } from 'react'
-import type { ExampleId } from './examples.js'
+import { foldForMatch } from '@formancy/spec'
+import { useId, useMemo, type KeyboardEvent } from 'react'
+import type { OpenedId } from './examples.js'
 import { Icon } from './icons.js'
 import { Condition, Said, Untranslated } from './item-facts.js'
 import type { ReadOut } from './read-out.js'
-import { eachOnce, samePlace, type Place, type Row } from './rows.js'
+import { eachOnce, placeId, samePlace, type Place, type Row } from './rows.js'
 import type { Reached, Words } from './words/index.js'
 
 /** A refusal and what it is about. */
@@ -20,11 +21,9 @@ export interface Placed {
   readonly place: Place
 }
 
-/** The id of the control that chooses `place`, for the keyboard to be put on. */
-export const rowId = (place: Place): string => (place.kind === 'field' ? `field-${place.key}` : `place-${place.kind}`)
-
-/** What `rule` means, in the page's words, or that the package refuses. */
-export const whyOf = (rule: string, words: Words): string => (Object.hasOwn(words.why, rule) ? words.why[rule as Reached] : words.why.other)
+/** What a refusal's rule means, in the page's words, or that the package refuses. */
+export const whyOf = ({ rule, language }: Pick<Refusal, 'rule' | 'language'>, words: Words): string =>
+  rule === 'missing' && language !== undefined ? words.missingIn(language) : Object.hasOwn(words.why, rule) ? words.why[rule as Reached] : words.why.other
 
 interface FieldListProps {
   readonly rows: readonly Row[]
@@ -38,11 +37,34 @@ interface FieldListProps {
   readonly onChoose: (place: Place) => void
   /** A row pressed, by a pointer or the keyboard. */
   readonly onPress: (place: Place) => void
-  readonly example: ExampleId
+  /** What is looked for in it, where it is long enough to have a search. */
+  readonly find: string
+  readonly onFind: (find: string) => void
+  readonly example: OpenedId
   readonly words: Words
 }
 
-export function FieldList({ rows, read, title, refused, chosen, onChoose, onPress, example, words }: FieldListProps) {
+const NONE: readonly Placed[] = []
+
+/** The rows past which the list has a search: as many as a window shows at once, about. */
+const SEARCHED = 20
+
+/** Every refusal by the place it is about. */
+function byPlace(refused: readonly Placed[]): ReadonlyMap<string, readonly Placed[]> {
+  const found = new Map<string, Placed[]>()
+  for (const each of refused) {
+    const at = found.get(placeId(each.place))
+    if (at === undefined) found.set(placeId(each.place), [each])
+    else at.push(each)
+  }
+  return found
+}
+
+export function FieldList({ rows: all, read, title, refused, chosen, onChoose, onPress, find, onFind, example, words }: FieldListProps) {
+  // As formancy matches a list's options: whatever its case and its accents.
+  const wanted = foldForMatch(find.trim())
+  const rows = wanted === '' ? all : all.filter(({ label, name }) => foldForMatch(`${label?.text ?? ''} ${name ?? ''}`).includes(wanted))
+  const placed = useMemo(() => byPlace(refused), [refused])
   // What no field is about comes first, once each: a refusal of the whole form is above every field.
   const above = eachOnce(refused.map(({ place }) => place)).filter(({ kind }) => kind !== 'field')
   const order: readonly Place[] = [...above, ...rows.map(({ key }): Place => ({ kind: 'field', key }))]
@@ -52,19 +74,25 @@ export function FieldList({ rows, read, title, refused, chosen, onChoose, onPres
     if (next === undefined) return
     event.preventDefault()
     onChoose(next)
-    document.getElementById(rowId(next))?.focus()
+    document.getElementById(placeId(next))?.focus()
   }
   // One stop for the keyboard in the list: the row chosen, or the first where none of these is.
   const stop = order.find((place) => samePlace(place, chosen)) ?? order[0]
   const isStop = (place: Place) => stop !== undefined && samePlace(place, stop)
   const choice = (place: Place) => ({ place, chosen: samePlace(place, chosen), stop: isStop(place), onPress })
-  const at = (place: Place) => refused.filter((each) => samePlace(each.place, place))
+  const at = (place: Place) => placed.get(placeId(place)) ?? NONE
   // When a field is shown is the Questionnaire's to say: of the form's own fields a column of it, empty, would say always.
   const conditions = read?.ok === true
   return (
     <>
-      {example === 'sample' ? null : <p className="note">{words.refused.cases[example].what}</p>}
+      {example === 'sample' || example === 'own' ? null : <p className="note">{words.refused.cases[example].what}</p>}
       {read?.ok === true ? null : <p className="note">{read === undefined ? words.list.fromForm : words.readOut.unread}</p>}
+      {all.length <= SEARCHED ? null : (
+        <label className="find">
+          <span>{words.list.find}</span>
+          <input type="search" autoComplete="off" value={find} onChange={(event) => onFind(event.target.value)} />
+        </label>
+      )}
       <table className={conditions ? undefined : 'own'}>
         <caption>{read?.ok === true && read.title !== undefined ? <Title wording={read.title} words={words} /> : <strong>{title}</strong>}</caption>
         <thead>
@@ -93,6 +121,7 @@ export function FieldList({ rows, read, title, refused, chosen, onChoose, onPres
           ))}
         </tbody>
       </table>
+      {rows.length === 0 && wanted !== '' ? <p className="note">{words.list.none}</p> : null}
     </>
   )
 }
@@ -122,7 +151,7 @@ interface Chooses {
 /** The control of a row, which a keyboard presses; a pointer may press the row anywhere, so the row hears both. */
 function Choice({ place, chosen, stop, why, children }: Omit<Chooses, 'onPress'> & { readonly why: string | undefined; readonly children: React.ReactNode }) {
   return (
-    <button type="button" id={rowId(place)} aria-current={chosen} aria-describedby={why} tabIndex={stop ? 0 : -1}>
+    <button type="button" id={placeId(place)} aria-current={chosen} aria-describedby={why} tabIndex={stop ? 0 : -1}>
       {children}
     </button>
   )
@@ -169,7 +198,7 @@ function FieldRow({ row, refused, choice, words }: FieldRowProps) {
           </Choice>
         </td>
         <td className="key">
-          <code>{row.key}</code>
+          <code>{row.name}</code>
         </td>
         <td>
           <code>{row.type}</code>
@@ -198,7 +227,7 @@ function Why({ id, refused, chosen, words }: { readonly id: string; readonly ref
   return (
     <tr className={`why ${classOf(chosen, false)}`}>
       <td colSpan={5} id={id}>
-        {[...new Set(refused.map(({ refusal }) => whyOf(refusal.rule, words)))].map((why) => (
+        {[...new Set(refused.map(({ refusal }) => whyOf(refusal, words)))].map((why) => (
           <p key={why}>{why}</p>
         ))}
       </td>

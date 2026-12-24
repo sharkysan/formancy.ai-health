@@ -28,6 +28,7 @@ import * as documents from '@formancy/health-corpus'
 import * as questionnaire from '@formancy/health-questionnaire'
 import { corpus } from '../../../scripts/validator/corpus.mjs'
 import { registeredLetters } from '../../../scripts/validator/letter.mjs'
+import { ownForm } from './gate-own.mjs'
 import { describeFocus } from './gate-page.mjs'
 import { bring, downloaded, enter, focused, inTheWindow, labelOf, linesDrawn, named, on, putAway, tabOn, view } from './gate-visitor.mjs'
 
@@ -579,4 +580,5 @@ export async function journey(gate, page, { measured, ...options }) {
   await inABinary(gate, at, pdf)
   await measured('letter in a Binary')
   await inAShortWindow(gate, at)
+  await ownForm(gate, at, measured)
 }
