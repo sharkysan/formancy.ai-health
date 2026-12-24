@@ -83,8 +83,10 @@ const acts = {
     await field.fill('')
     await field.press('Tab')
     // The state, not its words: a sentence reworded is the comparison's to say, with its diff.
-    // The field is left alone from here: gone back to, formancy says its letters again, a moment later.
     await until(page, 'No QuestionnaireResponse', 'the response refused')
+    // Back to the question beside the form, and not in it: gone back to there, formancy says its letters again, a moment later.
+    await press(page, 'Previous field')
+    await until(page, 'To the field in the form: Question for the specialist', 'the question chosen beside the form')
     return { parts: parts(page) }
   },
 
