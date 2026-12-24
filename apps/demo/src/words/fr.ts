@@ -13,21 +13,66 @@ export const fr = {
   banner:
     'Cette démo fonctionne avec des données fictives, et les données réelles de patients n’y ont pas leur place. Ce que vous saisissez est transformé ici, dans votre navigateur, en ressources FHIR : cette page ne l’envoie nulle part et n’en conserve rien. Si vous rechargez ou fermez la page, vos réponses sont perdues.',
   formancy: { 'form.submit': 'Vers les ressources' },
+  home: 'Vers formancy.ai',
+  views: { label: 'Vue', fields: 'Champs', fill: 'Remplir' },
+  example: { label: 'Exemple', sample: 'Demande de transfert' },
   form: {
     heading: 'Le formulaire',
-    intro: (formancy) =>
-      `Une demande de transfert fictive, dessinée par le moteur de rendu React de formancy ${formancy}. C’est ce formulaire qui devient le Questionnaire parmi les ressources : chaque champ un item, sa clé le linkId de celui-ci. Modifiez une réponse, et les ressources sont refaites à partir de votre saisie.`,
-    sample:
-      'Les réponses de l’exemple, inchangées : chaque ressource affichée est une entrée du corpus synthétique que le contrôle du validateur juge en CI, octet pour octet.',
-    changed: 'Modifié par vous : la QuestionnaireResponse et le document CH ORF sont ce que les paquets font de vos réponses, et rien ne les a validés.',
-    reset: 'Revenir aux réponses de l’exemple',
-    made: 'La QuestionnaireResponse et le document CH ORF sont faits à partir de vos réponses.',
-    refused: (count) => `Vos réponses sont refusées (refus : ${count}), donc le document CH ORF n’est pas fait.`,
+    sample: 'L’exemple, inchangé : le contrôle du validateur juge ces ressources mêmes en CI, octet pour octet.',
+    changed: 'Modifiés par vous et non validés : la QuestionnaireResponse et le document CH ORF.',
+    broken: 'Cet exemple est faux à un endroit, exprès.',
+    reset: 'Réinitialiser',
+  },
+  verdict: {
+    made: 'Tout est fait : le Questionnaire, les réponses, le document CH ORF et la lettre.',
+    refused: {
+      questionnaire: (count) =>
+        count === 1 ? 'Pas de Questionnaire : un endroit est refusé.' : `Pas de Questionnaire : ${String(count)} endroits sont refusés.`,
+      response: (count) =>
+        count === 1 ? 'Pas de QuestionnaireResponse : une réponse est refusée.' : `Pas de QuestionnaireResponse : ${String(count)} réponses sont refusées.`,
+      document: (count) =>
+        count === 1 ? 'Pas de document CH ORF : une indication est refusée.' : `Pas de document CH ORF : ${String(count)} indications sont refusées.`,
+      letter: (count) =>
+        count === 1
+          ? 'Pas de document de la lettre : une indication est refusée.'
+          : `Pas de document de la lettre : ${String(count)} indications sont refusées.`,
+    },
+    toPlace: 'À l’endroit',
+    toNextPlace: 'À l’endroit suivant',
+  },
+  places: { form: 'Le formulaire dans son ensemble', context: 'Indications sur la demande', letter: 'La lettre' },
+  list: {
+    heading: 'Les champs',
+    field: 'Champ',
+    fromForm: 'Il n’y a pas de Questionnaire : la liste montre donc les champs du formulaire.',
+  },
+  why: {
+    version: 'Rien ici ne lit cette version de la spec des formulaires.',
+    unmapped: 'Le Questionnaire n’a rien qui dise cela.',
+    required: 'La question est obligatoire et n’a pas de réponse.',
+    bound: 'La réponse est hors de ce que la question permet.',
+    grammar: 'La réponse n’a pas la forme que demande son type.',
+    'check-digit': 'Le chiffre de contrôle ne correspond pas aux autres chiffres.',
+    mismatch: 'Le PDF dit de lui-même autre chose que ce qui en est déclaré.',
+    other: 'Le paquet refuse cet endroit.',
+  },
+  results: {
+    label: 'Résultat',
+    tabs: { questionnaire: 'Questionnaire', response: 'Réponses', document: 'Document CH ORF', letter: 'Lettre' },
+    show: 'Voir le résultat',
+    previous: 'Champ précédent',
+    next: 'Champ suivant',
+    close: 'Fermer',
+    placeInForm: 'L’endroit dans le formulaire',
+    translations: (count) => (count === 1 ? '1 traduction' : `${String(count)} traductions`),
+    long: (letters) => `tout afficher (${letters} caractères)`,
+    copy: 'Copier le JSON',
+    copied: 'Copié',
+    notCopied: 'La copie ne fonctionne pas ici. Téléchargez plutôt le fichier.',
+    fresh: (count) =>
+      count === 1 ? 'Une ligne est nouvelle depuis votre dernière modification.' : `${String(count)} lignes sont nouvelles depuis votre dernière modification.`,
   },
   resources: {
-    intro:
-      'Chaque ressource est faite ici, dans votre navigateur, par le paquet nommé avec elle. Un paquet qui refuse dit pourquoi en anglais, et cette page montre ses refus tels quels.',
-    show: 'Afficher le JSON',
     asJson: (resource) => `${resource} en JSON`,
     download: (file) => `Télécharger ${file}`,
     madeBy: (maker) => `Fait par ${maker}.`,
@@ -35,16 +80,8 @@ export const fr = {
     refusedBy: (maker) => `Refusé par ${maker} :`,
     failed: 'Le paquet a échoué sur une erreur qui n’est pas un de ses refus, et rien n’a été fait.',
   },
-  questionnaire: {
-    heading: 'Le Questionnaire',
-    intro:
-      'Un Questionnaire SDC du formulaire : ses items dans les quatre langues du formulaire, son titre dans la seule langue que le formulaire lui donne. Il ne dépend pas des réponses.',
-  },
+  questionnaire: { heading: 'Le Questionnaire' },
   readOut: {
-    heading: 'Ce que dit le Questionnaire',
-    intro:
-      'Lu du JSON ci-dessous, la ressource qu’a écrite health-questionnaire, non du formulaire : chaque item dans son ordre et son imbrication, son texte dans la langue de cette page, son type, s’il est obligatoire ou se répète, ses options et quand il est affiché. Le reste n’est que dans le JSON, dont le fait qu’un item soit en lecture seule ou caché, sa longueur, ses bornes et combien de fois il peut recevoir une réponse. Ce n’est pas un moteur de rendu FHIR, et il ne valide rien : Formancy Health fait des Questionnaires de formulaires formancy, et n’en dessine aucun.',
-    title: 'Titre',
     type: 'Type',
     types: {
       group: 'un groupe d’items',
@@ -79,17 +116,15 @@ export const fr = {
     toField: 'Au champ du formulaire',
     toFieldOf: (field) => `Au champ du formulaire : ${field}`,
     notShown: 'Le formulaire n’affiche pas ce champ pour l’instant.',
-    unread: 'Cette page ne peut pas lire le Questionnaire ; son JSON est ci-dessous, tel qu’il a été écrit.',
+    unread: 'Cette page ne peut pas lire le Questionnaire. Son JSON est à côté, tel qu’il a été écrit, et la liste montre les champs du formulaire.',
   },
   response: {
     heading: 'Les réponses, en QuestionnaireResponse',
-    intro: 'Les réponses à ce Questionnaire, revendiquant le profil de réponse de CH ORF, telles que le document CH ORF les porte.',
+    notMade: 'Pas fait : le formulaire est refusé, et sans Questionnaire il n’y a pas de réponses à celui-ci.',
   },
   document: {
     heading: 'La demande de transfert, en document CH ORF',
-    intro:
-      'La demande et ses réponses en document CH ORF. Sa patiente, son auteur et son mandat sont fictifs et fixes : aucun champ ne demande un identifiant. Il porte le Questionnaire par son canonical, pas en lui-même, et aucun PDF : la lettre est un document à part.',
-    notMade: 'Pas fait : les réponses sont refusées, et un document CH ORF les porte.',
+    notMade: 'Pas fait : un document CH ORF porte la QuestionnaireResponse, et il n’y en a pas.',
   },
   letter: {
     heading: 'La lettre, en document',
@@ -100,9 +135,6 @@ export const fr = {
     binary: 'Dans un Binary à côté',
   },
   refused: {
-    heading: 'Refusé exprès',
-    intro:
-      'Des entrées fixes, chacune cassée d’une seule façon et passée ici par le paquet qui la refuse. Vous n’y avez rien saisi, et chaque refus est celui du paquet.',
     cases: {
       version: {
         heading: 'Un formulaire dans une version de la spec que rien ici ne lit',
@@ -122,13 +154,21 @@ export const fr = {
       },
       'not-pdfa': {
         heading: 'La lettre simple déclarée PDF/A-2b',
-        what: 'Le PDF de la lettre, dessiné sans l’option PDF/A de Report, est déclaré PDF/A-2b et nomme Formancy Report comme producteur ; ses propres métadonnées ne disent pas PDF/A-2b.',
+        what: 'Le PDF de la lettre, dessiné sans l’option PDF/A de Report, est déclaré PDF/A-2b et nomme Formancy Report comme producteur ; ses propres métadonnées ne disent pas PDF/A-2b.',
       },
     },
   },
   about: {
     heading: 'À propos de cette démo',
     evaluation: 'Cette démo sert à évaluer le logiciel, pas à soigner des patientes et des patients.',
+    making: (formancy) =>
+      `Le formulaire est une demande de transfert fictive, dessinée par le moteur de rendu React de formancy ${formancy}. C’est lui qui devient le Questionnaire : chaque champ un item, sa clé le linkId de celui-ci. Chaque ressource est faite ici, dans votre navigateur, par le paquet nommé avec elle. Un paquet qui refuse dit pourquoi en anglais : cette page montre son refus tel quel et, avant lui, ce qu’il veut dire.`,
+    reading:
+      'Les champs sont lus du JSON à côté, la ressource qu’a écrite health-questionnaire, non du formulaire : chaque item dans son ordre et son imbrication, son texte dans la langue de cette page, son type, s’il est obligatoire ou se répète, ses options et quand il est affiché. Le reste n’est que dans le JSON, dont le fait qu’un item soit en lecture seule ou caché, sa longueur, ses bornes et combien de fois il peut recevoir une réponse. Ce n’est que là où le paquet refuse le formulaire que la liste montre les champs de celui-ci. Ce n’est pas un moteur de rendu FHIR, et il ne valide rien : Formancy Health fait des Questionnaires de formulaires formancy, et n’en dessine aucun.',
+    questionnaire:
+      'Un Questionnaire SDC du formulaire : ses items dans les quatre langues du formulaire, son titre dans la seule langue que le formulaire lui donne. Il ne dépend pas des réponses.',
+    document:
+      'La demande et ses réponses en document CH ORF. Sa patiente, son auteur et son mandat sont fictifs et fixes : aucun champ ne demande un identifiant. Il porte le Questionnaire par son canonical, pas en lui-même, et aucun PDF : la lettre est un document à part.',
     purpose: 'Formancy Health dit en une phrase, en anglais, ce qu’il n’est pas ; cette page la montre telle que ses règles la tiennent :',
     conformance: (v) =>
       `Ce que cela montre, et ce que cela ne montre pas. En CI, le validateur HL7 FHIR ${v.validator} vérifie hors ligne les ressources que ce code fait d’un corpus de test synthétique : le Questionnaire contre SDC ${v.sdc} sur FHIR R4 ${v.r4} ; la QuestionnaireResponse contre son Questionnaire, SDC ${v.sdc} et le profil de réponse de CH ORF ${v.chOrf}, et le document CH ORF contre CH ORF ${v.chOrf} et CH Core ${v.chCore}, avec CH Term ${v.chTerm} ; les Bundles de document de la lettre contre FHIR R4 ${v.r4}. veraPDF ${v.verapdf} juge le PDF de la lettre, décodé de ses Bundles de document, conforme à PDF/A-2b, et un PDF simple de contrôle non conforme. Le contrôle du validateur en CI échoue si le validateur trouve une erreur, ou un avertissement que son registre n’accepte pas avec une raison. Les réponses d’exemple dont part cette page sont dans ce corpus, et chaque ressource aussi, telle qu’elle s’affiche avant votre première modification. Ce que vous saisissez ici n’est pas validé : cette page n’exécute aucun validateur, et un document fait de votre saisie peut ne pas être conforme. Hors ligne, le validateur ne vérifie les codes que contre les systèmes de codes que ces paquets contiennent : un code LOINC ou SNOMED CT, et une étiquette de langue, ne sont pas vérifiés. Ce n’est pas une certification, ni une approbation de HL7 ou de HL7 Switzerland.`,

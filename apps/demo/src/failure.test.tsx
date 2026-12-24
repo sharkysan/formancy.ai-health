@@ -1,24 +1,51 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { sampleOf } from './build/plugin.js'
+import { Detail, type DetailProps } from './detail.js'
 import { ErrorBoundary } from './error-boundary.js'
-import { madeOf } from './form-step.js'
-import { ReadOutView } from './read-out-view.js'
-import { RefusedStep } from './refused-step.js'
-import { OutcomeView } from './resource.js'
+import { FieldList } from './field-list.js'
+import { VerdictLine } from './verdict-line.js'
+import { readOut } from './read-out.js'
+import { rowsOf } from './rows.js'
 import { WORDS } from './words/index.js'
 
 /**
  * What the page shows when a package or formancy's engine does what none
- * should: throws, or makes what it should refuse. No package does today,
- * so these are drawn here with the outcome each would give; the page must
- * still say what happened rather than go blank or show half of anything.
+ * should: throws, or writes what the page cannot read. No package does
+ * today, so these are drawn here with the outcome each would give; the page
+ * must still say what happened rather than go blank or show half of
+ * anything.
  */
 const en = WORDS.en
+const { form } = sampleOf()
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
 })
+
+/** The result pane over `results`, with nothing chosen that is a field's. */
+const pane = (results: DetailProps['results'], result: DetailProps['result']) => (
+  <Detail
+    results={results}
+    result={result}
+    onResult={() => undefined}
+    chosen={{ kind: 'form' }}
+    row={undefined}
+    target={undefined}
+    onField={() => undefined}
+    onStep={() => undefined}
+    onClose={() => undefined}
+    fresh={new Set()}
+    form={form}
+    letter={{ pdf: new Uint8Array(), report: '0.3.0', placement: 'data', onPlacement: () => undefined }}
+    isCorpus={() => false}
+    headingRef={null}
+    covering={false}
+    stepped={false}
+    words={en}
+  />
+)
 
 describe('a failure the page did not expect', () => {
   // A throw while drawing -- the engine's, or a package's bug -- would
@@ -41,62 +68,79 @@ describe('a failure the page did not expect', () => {
     expect(screen.getByText('after')).toBeDefined()
   })
 
-  // Half a resource shown as made would be a resource nobody wrote.
+  // Half a resource shown as made would be a resource nobody wrote: nothing
+  // to read, to copy or to keep.
   test('of a package that throws is said, and nothing of it is shown', () => {
     render(
-      <OutcomeView
-        outcome={{ kind: 'failed' }}
-        maker="@formancy/health-ch"
-        file="bundle-ch-orf-demo-referral.json"
-        name={en.document.heading}
-        corpus={false}
-        words={en}
-      />,
+      pane(
+        { questionnaire: { kind: 'made', json: '{}' }, response: { kind: 'made', json: '{}' }, document: { kind: 'failed' }, letter: undefined },
+        'document',
+      ),
     )
     expect(screen.getByText(en.resources.failed)).toBeDefined()
     expect(screen.queryByRole('link')).toBeNull()
-    expect(screen.queryByRole('region')).toBeNull()
+    expect(screen.queryByRole('region', { name: en.resources.asJson(en.document.heading) })).toBeNull()
+    expect(screen.queryByRole('button', { name: en.results.copy })).toBeNull()
   })
 
-  // An input refused on purpose that a package made after all, or threw
-  // on, is shown as what happened: a page that kept saying "refused" would
-  // hide the package's change from the person reading it.
-  test('of an input refused on purpose is shown as what the package did', () => {
+  // A result nothing was asked for, since what it is made of was refused,
+  // says why it is not there rather than stand empty.
+  test('is not what a result not made is: it says what it lacks', () => {
+    render(pane({ questionnaire: { kind: 'refused', refusals: [] }, response: undefined, document: undefined, letter: undefined }, 'response'))
+    expect(screen.getByText(en.response.notMade)).toBeDefined()
+    cleanup()
+    render(pane({ questionnaire: { kind: 'refused', refusals: [] }, response: undefined, document: undefined, letter: undefined }, 'document'))
+    expect(screen.getByText(en.document.notMade)).toBeDefined()
+  })
+
+  // What was not asked for since its maker failed was not refused: said to
+  // be, the page would send a person looking for a refusal there is not.
+  test('leaves what is made of it unmade for the failure, and for no refusal', () => {
+    render(pane({ questionnaire: { kind: 'failed' }, response: undefined, document: undefined, letter: undefined }, 'response'))
+    expect(screen.getByText(en.resources.failed)).toBeDefined()
+    expect(screen.queryByText(en.response.notMade)).toBeNull()
+  })
+
+  // The verdict is what a screen reader hears: a failure said as "made"
+  // would tell a visitor resources stand that do not, and one said as a
+  // refusal would offer a place to go that there is not.
+  test('is the verdict, with no place to go to', () => {
     render(
-      <RefusedStep
-        refused={[
-          { id: 'gln', maker: '@formancy/health-ch', said: { kind: 'made' } },
-          { id: 'ahv', maker: '@formancy/health-ch', said: { kind: 'failed' } },
-        ]}
+      <VerdictLine
+        verdict={{ kind: 'failed', result: 'document' }}
+        answers="changed"
+        answersRef={null}
+        onNextPlace={() => undefined}
+        onReset={() => undefined}
+        onShow={undefined}
+        covered={false}
         words={en}
       />,
     )
-    expect(screen.getByText(en.resources.madeBy('@formancy/health-ch'))).toBeDefined()
-    expect(screen.getByText(en.resources.failed)).toBeDefined()
+    expect(screen.getByRole('status').textContent).toBe(en.resources.failed)
+    expect(screen.queryByRole('button', { name: en.verdict.toPlace })).toBeNull()
   })
 
   // A Questionnaire the read-out cannot read whole is read out not at all:
-  // part of a form shown as the resource would be a form it does not say,
-  // and the JSON below it still stands as written.
-  test('of the read-out is said in place of it, and no part of a form is shown', () => {
+  // part of a form shown as the resource would be a form it does not say.
+  // The list then shows the form's own fields, and says so.
+  test('of the read-out is said, and the list is the form’s own fields', () => {
+    const read = readOut('{"resourceType":"Questionnaire","status":"active","item":[{"linkId":"a","type":"url"}]}', 'en')
+    expect(read.ok).toBe(false)
     render(
-      <ReadOutView
-        json={'{"resourceType":"Questionnaire","status":"active","item":[{"linkId":"a","type":"url"}]}'}
-        language="en"
+      <FieldList
+        rows={rowsOf(read, form, 'en')}
+        read={read}
+        title={form.title}
+        refused={[]}
+        chosen={{ kind: 'field', key: 'question' }}
+        onChoose={() => undefined}
+        onPress={() => undefined}
+        example="sample"
         words={en}
-        targetOf={() => undefined}
       />,
     )
     expect(screen.getByText(en.readOut.unread)).toBeDefined()
-    expect(screen.queryByRole('list')).toBeNull()
-    expect(screen.queryByRole('heading')).toBeNull()
-  })
-
-  // The sentence a screen reader hears after a change says what happened:
-  // a failure said as "made" would tell a visitor resources stand that do
-  // not, and a count is the page's language's.
-  test('is what the status line says to a screen reader, as it says a refusal and its count', () => {
-    expect(madeOf({ kind: 'failed' }, en, 'en')).toBe(en.resources.failed)
-    expect(madeOf({ kind: 'refused', refusals: [] }, WORDS['de-CH'], 'de-CH')).toBe(WORDS['de-CH'].form.refused('0'))
+    expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toEqual(rowsOf(undefined, form, 'en').map(({ label }) => label?.text))
   })
 })

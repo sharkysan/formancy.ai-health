@@ -1,31 +1,35 @@
 import { FORM_WORDS } from '@formancy/core/words'
 import { fromBase64Binary, readJson } from '@formancy/health-core'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import facts from 'virtual:formancy-health-demo/facts'
 import letter from 'virtual:formancy-health-demo/letter'
 import sample from 'virtual:formancy-health-demo/sample'
 import { Demo } from './demo.js'
+import { EXAMPLES, type ExampleId } from './examples.js'
 import { byFile, FILES, firstOf, PDF_FILE } from './exports.js'
 import { LINKS } from './links.js'
-import { readOut } from './read-out.js'
+import { RESULTS, type ResultId } from './results.js'
 import { unnamed, violations } from './test-accessible.js'
 import { blobAt, scrolled } from './test-setup.js'
-import { LANGUAGES, WORDS, type Language } from './words/index.js'
+import { LANGUAGES, WORDS, type Language, type OnPurpose } from './words/index.js'
 
 /**
  * A visitor's way through the page, by role and accessible name, in jsdom,
- * with the modules the build hands the page: the sample as it starts, an
- * answer changed, a required answer cleared and refused, the sample back,
- * a language switched, the form submitted, and every download. axe and
- * every control's name at each state.
+ * with the modules the build hands the page: the fields and what is made of
+ * them, an answer changed, a required answer cleared and refused, the way to
+ * the place, the example's answers back, a language switched, the form
+ * submitted, each example broken on purpose, every download, and a window
+ * too narrow for the list and the result at once. axe and every control's
+ * name at each state.
  *
  * Where the accessibility tree cannot answer, it reads the DOM, and says
  * so: a JSON region's bytes are its `data-json`, what writeJson wrote,
  * since its text is laid out for reading; a link's bytes are the Blob its
- * address names (src/test-setup.ts), as a browser would save them; and a
- * text in another language than the page's is known by its `lang`.
+ * address names (src/test-setup.ts), as a browser would save them; a
+ * text in another language than the page's is known by its `lang`; and what
+ * the result covers by its `inert`, which jsdom's tree does not read.
  */
 const pdf = fromBase64Binary(letter.pdfa2b, 'letter')
 const plain = fromBase64Binary(letter.plain, 'plain letter')
@@ -37,15 +41,38 @@ if (typeof SUBMIT !== 'string') throw new Error('the page does not word the subm
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   document.documentElement.lang = ''
 })
 
-function open(language: Language = 'en') {
-  return render(<Demo sample={sample} pdf={pdf} plain={plain} facts={facts} language={language} />)
+function open(language: Language = 'en', { of = sample, stating = facts } = {}) {
+  return render(<Demo sample={of} pdf={pdf} plain={plain} facts={stating} language={language} />)
 }
 
-/** The bytes a JSON region holds, by its name: what writeJson wrote. */
-const bytesOf = (name: string): string | null => screen.getByRole('region', { name: WORDS.en.resources.asJson(name) }).getAttribute('data-json')
+/** The demo form's label of `key` in `language`, as its catalogue gives it, which the Questionnaire translates. */
+const label = (language: Language, key: string): string => String(sample.form.i18n?.messages?.[language]?.[`${key}.label`])
+const keys = sample.form.model.fields.map(({ key }) => key)
+
+/** To the form, which the page shows in place of the list. */
+const fill = (user: UserEvent, language: Language = 'en') => user.click(screen.getByRole('button', { name: WORDS[language].views.fill }))
+
+/** To one of the results: the control that shows it, within the group that offers them. */
+const show = (user: UserEvent, result: ResultId, language: Language = 'en') =>
+  user.click(within(screen.getByRole('group', { name: WORDS[language].results.label })).getByRole('button', { name: WORDS[language].results.tabs[result] }))
+
+const choose = (user: UserEvent, id: ExampleId, language: Language = 'en') =>
+  user.selectOptions(screen.getByRole('combobox', { name: WORDS[language].example.label }), id)
+
+/** The bytes the result shown holds: what writeJson wrote; null where none is made. */
+const bytesOf = (result: ResultId, language: Language = 'en'): string | null =>
+  screen.queryByRole('region', { name: WORDS[language].resources.asJson(WORDS[language][result].heading) })?.getAttribute('data-json') ?? null
+
+/** What the page says of everything made: its one status that speaks. */
+const verdict = (): (string | null)[] =>
+  screen
+    .getAllByRole('status')
+    .map(({ textContent }) => textContent)
+    .filter((text) => text !== '')
 
 /** The bytes a link downloads, by its name. */
 async function downloaded(name: string): Promise<Uint8Array> {
@@ -59,6 +86,16 @@ const json = (file: string): string | undefined => {
   return outcome?.kind === 'made' ? outcome.json : undefined
 }
 
+/** The corpus file each result is as the page opens. */
+const CORPUS: Readonly<Record<ResultId, string>> = {
+  questionnaire: FILES.questionnaire,
+  response: FILES.response,
+  document: FILES.document,
+  letter: FILES.letter.data,
+}
+
+const question = () => screen.getByRole('textbox', { name: label('en', 'question') })
+
 /** axe, and every control named. */
 async function audited(): Promise<string[]> {
   return [...(await violations()), ...unnamed()]
@@ -68,28 +105,19 @@ describe('the page, as it opens', () => {
   // What the page claims before anything is changed rests on the bytes it
   // shows being the corpus's: the sample's status, each resource said to
   // be its corpus entry, and the very bytes in each region.
-  test('starts from the sample: its status, and every resource the corpus entry of its name', async () => {
+  test('starts from the referral: everything made, and every result the corpus entry of its name', async () => {
+    const user = userEvent.setup()
     open()
+    expect(verdict()).toEqual([en.verdict.made])
     expect(screen.getByText(en.form.sample)).toBeDefined()
     expect(screen.queryByRole('button', { name: en.form.reset })).toBeNull()
-    for (const file of [FILES.questionnaire, FILES.response, FILES.document, FILES.letter.data])
-      expect(screen.getByText(en.resources.corpus(file), { exact: false })).toBeDefined()
-    expect(bytesOf(en.response.heading)).toBe(json(FILES.response))
-    expect(bytesOf(en.document.heading)).toBe(json(FILES.document))
-    expect(bytesOf(en.questionnaire.heading)).toBe(json(FILES.questionnaire))
-    expect(await audited()).toEqual([])
-  })
-
-  // Every refusal the page shows on purpose is there, as its package
-  // stated it, in English, marked so on a page in another language.
-  test('shows each refusal on purpose as the package states it, in English', () => {
-    open('de-CH')
-    const refused = screen.getByRole('region', { name: WORDS['de-CH'].refused.heading })
-    const rules = within(refused)
-      .getAllByRole('listitem')
-      .map((item) => item.querySelector('code')?.textContent)
-    expect(rules).toEqual(['version', 'unmapped', 'check-digit', 'check-digit', 'mismatch'])
-    for (const list of within(refused).getAllByRole('list')) expect(list.getAttribute('lang')).toBe('en')
+    for (const result of RESULTS) {
+      await show(user, result)
+      expect(screen.getByRole('region', { name: en[result].heading })).toBeDefined()
+      expect(bytesOf(result), result).toBe(json(CORPUS[result]))
+      expect(screen.getByText(en.resources.corpus(CORPUS[result]), { exact: false })).toBeDefined()
+      expect(await audited(), result).toEqual([])
+    }
   })
 
   // HL7's and LOINC's notices are theirs, word for word, and the sentence
@@ -105,92 +133,263 @@ describe('the page, as it opens', () => {
 
   // The banner is the page's one statement of what its data is and what it
   // does with what is typed: synthetic, no place for a real patient's, sent
-  // nowhere and kept nowhere. Said once, before the form a visitor types
-  // into, in every language; dropped, nothing else on the page says it.
-  test.each(LANGUAGES)('says what its data is and what it does with what is typed, once, before the form, in %s', (language) => {
+  // nowhere and kept nowhere. It stands under the list a visitor reads and
+  // over the form they type into, once in each, in every language; dropped
+  // from either, nothing else on the page says it.
+  test.each(LANGUAGES)('says what its data is and what it does with what is typed, once, beside the list and before the form, in %s', async (language) => {
+    const user = userEvent.setup()
     open(language)
     // As written: French sets a no-break space before its colon, which the
     // default normalizer would read as a space in the page and not in the words.
-    const banners = screen.getAllByText(WORDS[language].banner, { normalizer: (text) => text })
-    expect(banners).toHaveLength(1)
-    const form = screen.getByRole('region', { name: WORDS[language].form.heading })
-    expect((banners[0]?.compareDocumentPosition(form) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const banners = () => screen.getAllByText(WORDS[language].banner, { normalizer: (text) => text })
+    expect(banners()).toHaveLength(1)
+    await fill(user, language)
+    expect(banners()).toHaveLength(1)
+    const typed = screen.getByRole('textbox', { name: label(language, 'question') })
+    expect((banners()[0]?.compareDocumentPosition(typed) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   // The notices of what the page bundles travel with it as a file of its
   // build, linked from the foot of every page, in its language: the
-  // licences of React, formancy and the faces ask for no less.
-  test.each(LANGUAGES)('links the notices of the code and faces it bundles from its foot, in %s', (language) => {
-    open(language)
-    const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: WORDS[language].footer.notices })
-    expect(link.getAttribute('href')).toBe(LINKS.notices)
-  })
-
-  // The foot links formancy.ai's legal notice and privacy notice, named by
-  // LINKS and worded in the page's language. They were once two English
-  // literals outside LINKS, which the browser gate's link check refused at
-  // every width in every browser; dropped from the foot, or pointing
-  // anywhere LINKS does not name, the page would fail it again.
-  test.each(LANGUAGES)("links formancy.ai's legal notice and privacy notice from its foot, by LINKS, in %s", (language) => {
+  // licences of React, formancy and the faces ask for no less. So do
+  // formancy.ai's legal notice and privacy notice, named by LINKS: they were
+  // once two English literals outside it.
+  test.each(LANGUAGES)("links the notices of what it bundles, and formancy.ai's legal and privacy notices, from its foot, in %s", (language) => {
     open(language)
     const foot = within(screen.getByRole('contentinfo'))
-    expect(foot.getByRole('link', { name: WORDS[language].footer.legal }).getAttribute('href')).toBe(LINKS.legal)
-    expect(foot.getByRole('link', { name: WORDS[language].footer.privacy }).getAttribute('href')).toBe(LINKS.privacy)
+    for (const each of ['notices', 'legal', 'privacy'] as const)
+      expect(foot.getByRole('link', { name: WORDS[language].footer[each] }).getAttribute('href')).toBe(LINKS[each])
+    expect(screen.getByRole('link', { name: WORDS[language].home }).getAttribute('href')).toBe(LINKS.home)
+  })
+})
+
+describe('the fields', () => {
+  // "Questionnaire ist kein Formular?": a reader who sees the Questionnaire
+  // as JSON alone cannot tell it is the form. The list names every item by
+  // the text the form gives its field, in the page's language and the
+  // form's order.
+  test.each(LANGUAGES)('are every item of the Questionnaire shown, in the form’s order, in %s', async (language) => {
+    open(language)
+    const names = within(screen.getByRole('table'))
+      .getAllByRole('button')
+      .map(({ textContent }) => textContent)
+    expect(names).toEqual(keys.map((key) => label(language, key)))
+    expect(await audited()).toEqual([])
+  })
+
+  // The engine and the page change language together; a list that stayed in
+  // the first would name the items in a language the page no longer reads in.
+  test('follow a change of language', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.selectOptions(screen.getByRole('combobox', { name: en.language }), 'it')
+    expect(
+      within(screen.getByRole('table'))
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent),
+    ).toEqual(keys.map((key) => label('it', key)))
+  })
+
+  // What an item asks, beyond its row: its options by their displays, and
+  // the condition that shows it, the question named by its text and linkId.
+  test('each say, chosen, what the item asks, beside the list', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.click(screen.getByRole('button', { name: label('en', 'specialty') }))
+    const result = within(screen.getByRole('region', { name: en.questionnaire.heading }))
+    expect(result.getByRole('heading', { name: label('en', 'specialty') })).toBeDefined()
+    expect(result.getByText(en.readOut.types.choice, { exact: false })).toBeDefined()
+    const options = result.getByRole('list', { name: en.readOut.options })
+    expect(
+      within(options)
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Dermatology', 'Cardiology', 'Orthopaedics', 'Ophthalmology'])
+    await user.click(screen.getByRole('button', { name: label('en', 'interpreter_language') }))
+    const conditions = within(result.getByRole('list', { name: en.readOut.shownWhen })).getAllByRole('listitem')
+    expect(conditions.map(({ textContent }) => textContent)).toEqual([`${label('en', 'interpreter')} (interpreter) ${en.readOut.is} ${en.readOut.yes}`])
+  })
+
+  // The form's title is written untranslated (0006): on a French page it
+  // is the resource's own German, marked so for a screen reader to read
+  // it in German, and said to be.
+  test("stand under the Questionnaire's own title, which says it is untranslated and in which language", () => {
+    open('fr')
+    const caption = screen.getByRole('table').querySelector('caption') as HTMLElement
+    expect(within(caption).getByText('Zuweisung').getAttribute('lang')).toBe('de-CH')
+    // As written: the default normalizer would read French's no-break space as a space.
+    expect(within(caption).getByText(`(${WORDS.fr.readOut.untranslated('de-CH')})`, { normalizer: (text) => text })).toBeDefined()
+  })
+
+  // Each item leads back to the field it came from, by the keyboard: a
+  // way that left the keyboard elsewhere would tie the item to the wrong
+  // field. The radio group has none, since formancy's renderer draws no
+  // element of the id its engine mints for it (engine.test.ts). The field
+  // is scrolled to the middle of the window first and then focused
+  // without a scroll of the browser's own, which left the field's label
+  // above the window, in WebKit at every width (0013); where it then
+  // stands, jsdom, which lays nothing out, cannot say, and the browser
+  // gate measures.
+  test('each lead to the field the form drew for it, by the keyboard, scrolled to the middle of the window', async () => {
+    const user = userEvent.setup()
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    open()
+    for (const key of keys.filter((each) => each !== 'language')) {
+      await user.click(screen.getByRole('button', { name: en.views.fields }))
+      await user.click(screen.getByRole('button', { name: label('en', key) }))
+      screen.getByRole('button', { name: en.readOut.toFieldOf(label('en', key)) }).focus()
+      focus.mockClear()
+      await user.keyboard('{Enter}')
+      const control = screen.getByLabelText(label('en', key), { selector: 'input, select, textarea' })
+      expect(document.activeElement, key).toBe(control)
+      expect(scrolled().at(-1), key).toEqual({ element: control, options: { block: 'center' } })
+      expect(focus.mock.calls, key).toEqual([[{ preventScroll: true }]])
+    }
+    await user.click(screen.getByRole('button', { name: en.views.fields }))
+    await user.click(screen.getByRole('button', { name: label('en', 'language') }))
+    expect(screen.queryByRole('button', { name: en.readOut.toFieldOf(label('en', 'language')) })).toBeNull()
+    focus.mockRestore()
+  })
+
+  // A field a rule hides is not drawn, and a way to it would lead nowhere:
+  // the page says the form does not show it, and leads to it again once
+  // the form does.
+  test('say when the form does not show one, and lead to it once it does', async () => {
+    const user = userEvent.setup()
+    open()
+    const toIt = () => screen.queryByRole('button', { name: en.readOut.toFieldOf(label('en', 'interpreter_language')) })
+    const chosen = async () => {
+      await user.click(screen.getByRole('button', { name: en.views.fields }))
+      await user.click(screen.getByRole('button', { name: label('en', 'interpreter_language') }))
+    }
+    await fill(user)
+    await user.click(screen.getByRole('checkbox', { name: label('en', 'interpreter') }))
+    await chosen()
+    expect(toIt()).toBeNull()
+    expect(screen.getByText(en.readOut.notShown)).toBeDefined()
+    expect(await audited()).toEqual([])
+    await fill(user)
+    await user.click(screen.getByRole('checkbox', { name: label('en', 'interpreter') }))
+    await chosen()
+    expect(toIt()).not.toBeNull()
   })
 })
 
 describe('a visitor changing the answers', () => {
-  // A change must reach the resources beside the form, say they are no
-  // longer the sample's, and offer the way back; going back must give the
-  // sample's bytes again, and leave the keyboard on the line that says so.
-  test('remakes the response, says so, and goes back to the sample byte for byte', async () => {
+  // A change must reach the result beside the form, mark what it brought,
+  // say the answers are no longer the sample's, and offer the way back;
+  // going back must give the sample's bytes again, and leave the keyboard on
+  // the line that says so.
+  test('remakes the response beside the form, marks what is new in it, and goes back to the sample byte for byte', async () => {
     const user = userEvent.setup()
     open()
-    await user.type(screen.getByRole('textbox', { name: 'Question for the specialist' }), ' Geändert.')
+    await fill(user)
+    // The form in, the response is what is shown: no answer changes the Questionnaire.
+    expect(bytesOf('response')).toBe(json(FILES.response))
+    await user.selectOptions(screen.getByRole('combobox', { name: label('en', 'specialty') }), 'Cardiology')
     expect(screen.getByText(en.form.changed)).toBeDefined()
-    expect(bytesOf(en.response.heading)).not.toBe(json(FILES.response))
+    expect(bytesOf('response')).not.toBe(json(FILES.response))
+    expect(screen.getByText(en.results.fresh(2))).toBeDefined()
+    expect([...document.querySelectorAll('.fresh')].map(({ textContent }) => textContent.trim())).toEqual(['"code": "cardiology",', '"display": "Kardiologie"'])
     expect(screen.queryByText(en.resources.corpus(FILES.response), { exact: false })).toBeNull()
-    // The Questionnaire and the letter's Bundle do not depend on the
-    // answers, and still say they are the corpus's: the status line beside
-    // them names the response and the document, not every resource shown.
-    for (const file of [FILES.questionnaire, FILES.letter.data]) expect(screen.getByText(en.resources.corpus(file), { exact: false })).toBeDefined()
     expect(await audited()).toEqual([])
+    // The Questionnaire and the letter's Bundle do not depend on the
+    // answers, and still say they are the corpus's: the line at the head
+    // names the response and the document, not every result.
+    for (const result of ['questionnaire', 'letter'] as const) {
+      await show(user, result)
+      expect(screen.getByText(en.resources.corpus(CORPUS[result]), { exact: false })).toBeDefined()
+      expect(screen.queryByText(en.results.fresh(2))).toBeNull()
+    }
+    await show(user, 'response')
     await user.click(screen.getByRole('button', { name: en.form.reset }))
-    expect(bytesOf(en.response.heading)).toBe(json(FILES.response))
+    expect(bytesOf('response')).toBe(json(FILES.response))
     expect(screen.queryByRole('button', { name: en.form.reset })).toBeNull()
     await waitFor(() => expect(document.activeElement?.textContent).toBe(en.form.sample))
   })
 
-  // What a visitor changes shows beside where they change it (0032): with
-  // the Questionnaire between, which no answer changes, the response stood
-  // two windows below the field, and the form looked as if it did nothing.
-  test('stands what the answers make straight after the form, and what no answer changes after that', () => {
-    open()
-    const regions = [en.form, en.response, en.document, en.questionnaire, en.letter, en.refused].map(({ heading }) =>
-      screen.getByRole('region', { name: heading }),
-    )
-    expect(regions.every((region, at) => at === 0 || regions[at - 1]?.compareDocumentPosition(region) === Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
-    const beside = regions[0]?.parentElement
-    expect(regions.map((region) => beside?.contains(region))).toEqual([true, true, true, false, false, false])
-  })
-
-  // The refusal a visitor can make by hand, said where the response stands
-  // and once, politely, to a screen reader; and the document that would
-  // carry the refused answers is not made.
-  test('clearing a required answer is refused, and the CH ORF document is not made', async () => {
+  // What a visitor changes shows beside where they change it (0032), at the
+  // lines of the field they are in: further off, the form looked as if it
+  // did nothing.
+  test('has the result beside the form, at the field the keyboard is in', async () => {
     const user = userEvent.setup()
     open()
-    await user.clear(screen.getByRole('textbox', { name: 'Question for the specialist' }))
-    const response = screen.getByRole('region', { name: en.response.heading })
-    expect(within(response).getByText('required').textContent).toBe('required')
-    expect(within(response).getByText(/answers\.question/)).toBeDefined()
-    expect(screen.getByText(en.document.notMade)).toBeDefined()
+    await fill(user)
+    const form = screen.getByRole('region', { name: en.form.heading })
+    const result = screen.getByRole('region', { name: en.response.heading })
+    expect(form.parentElement).toBe(result.parentElement)
+    expect(form.compareDocumentPosition(result)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    await user.click(screen.getByRole('radio', { name: 'Italiano' }))
+    expect(within(result).getByRole('heading', { name: label('en', 'language') })).toBeDefined()
+    expect([...result.querySelectorAll('.chosen')].map(({ textContent }) => textContent.trim())).toContain('"linkId": "language",')
+  })
+
+  // The refusal a visitor can make by hand, said once, politely, to a
+  // screen reader; where the response stands; and the document that would
+  // carry the refused answers is not made.
+  test('clearing a required answer is refused, once in the page’s words and once in the package’s, and the document is not made', async () => {
+    const user = userEvent.setup()
+    open()
+    await fill(user)
+    await user.clear(question())
     // formancy 0.15.0's renderer keeps status regions of its own in the
     // form, silent here; the page's says the refusal, and is the only one
     // that speaks.
-    const speaking = screen.getAllByRole('status').filter((status) => status.textContent !== '')
-    expect(speaking.map((status) => status.textContent)).toEqual([en.form.refused('1')])
+    expect(verdict()).toEqual([en.verdict.refused.response(1)])
+    const response = within(screen.getByRole('region', { name: en.response.heading }))
+    expect(response.getByText(en.why.required)).toBeDefined()
+    expect(response.getByText('required').tagName).toBe('CODE')
+    expect(
+      response
+        .getByText(/answers\.question/)
+        .closest('[lang]')
+        ?.getAttribute('lang'),
+    ).toBe('en')
     expect(await audited()).toEqual([])
+    await show(user, 'document')
+    expect(screen.getByText(en.document.notMade)).toBeDefined()
+    expect(bytesOf('document')).toBeNull()
+  })
+
+  // The verdict leads to what it is about: in the form, to the field; in
+  // the list, to its row, where the reason stands.
+  test('leads from the verdict to the field that is refused, in the form and in the list', async () => {
+    const user = userEvent.setup()
+    open()
+    await fill(user)
+    await user.clear(question())
+    await user.click(screen.getByRole('button', { name: en.verdict.toPlace }))
+    expect(document.activeElement).toBe(question())
+    await user.click(screen.getByRole('button', { name: en.views.fields }))
+    await user.click(screen.getByRole('button', { name: en.verdict.toPlace }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: label('en', 'question') }))
+    expect(within(screen.getByRole('table')).getByText(en.why.required)).toBeDefined()
+    // The result went with it: the response, which says what the package said.
+    expect(screen.getByText(/answers\.question/)).toBeDefined()
+  })
+
+  // A date input takes a year of five digits, and R4 has none: a refusal a
+  // visitor can type has words of the page's, as every one they can has.
+  test('says in its own words why a date that is none of the standard’s is refused', async () => {
+    const user = userEvent.setup()
+    open()
+    await fill(user)
+    fireEvent.change(screen.getByLabelText(label('en', 'available_from')), { target: { value: '12026-01-01' } })
+    expect(verdict()).toEqual([en.verdict.refused.response(1)])
+    const response = within(screen.getByRole('region', { name: en.response.heading }))
+    expect(response.getByText('grammar').tagName).toBe('CODE')
+    expect(response.queryByText(en.why.other)).toBeNull()
+  })
+
+  // A refusal between two responses is no text to compare with: the change
+  // that mends it is marked against the one before it.
+  test('marks a mended answer against the last response made', async () => {
+    const user = userEvent.setup()
+    open()
+    await fill(user)
+    await user.clear(question())
+    await user.type(question(), 'x')
+    expect([...document.querySelectorAll('.fresh')].map(({ textContent }) => textContent.trim())).toEqual(['"valueString": "x"'])
   })
 
   // The engine's language is fixed for its life, so a switch is a new
@@ -199,21 +398,26 @@ describe('a visitor changing the answers', () => {
   test('keeps the answers across a change of language', async () => {
     const user = userEvent.setup()
     open()
-    await user.type(screen.getByRole('textbox', { name: 'Question for the specialist' }), ' Geändert.')
-    const changed = bytesOf(en.response.heading)
+    await fill(user)
+    await user.type(question(), ' Geändert.')
+    const changed = bytesOf('response')
     await user.selectOptions(screen.getByRole('combobox', { name: en.language }), 'fr')
-    expect(screen.getByRole('textbox', { name: 'Question au spécialiste' })).toBeDefined()
-    expect(screen.getByRole('region', { name: WORDS.fr.resources.asJson(WORDS.fr.response.heading) }).getAttribute('data-json')).toBe(changed)
+    expect(screen.getByRole('textbox', { name: label('fr', 'question') })).toBeDefined()
+    expect(bytesOf('response', 'fr')).toBe(changed)
     expect(document.documentElement.lang).toBe('fr')
   })
 
-  // The submit control moves the keyboard to the response it made, so a
+  // The submit control moves the keyboard to the result it made, so a
   // keyboard user is not left at the foot of the form.
   test('submitting complete answers takes the keyboard to the response', async () => {
     const user = userEvent.setup()
     open()
+    await fill(user)
+    await show(user, 'letter')
     await user.click(screen.getByRole('button', { name: SUBMIT }))
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: en.response.heading }))
+    expect(screen.getByRole('region', { name: en.response.heading }).contains(document.activeElement)).toBe(true)
+    // Beside the form, the result covers nothing.
+    expect(document.querySelectorAll('[inert]')).toHaveLength(0)
   })
 
   // An incomplete form keeps the keyboard where formancy puts it, on the
@@ -222,10 +426,100 @@ describe('a visitor changing the answers', () => {
   test('submitting with a required answer missing leaves the keyboard on it', async () => {
     const user = userEvent.setup()
     open()
-    const question = screen.getByRole('textbox', { name: 'Question for the specialist' })
-    await user.clear(question)
+    await fill(user)
+    await user.clear(question())
     await user.click(screen.getByRole('button', { name: SUBMIT }))
-    expect(document.activeElement).toBe(question)
+    expect(document.activeElement).toBe(question())
+  })
+})
+
+describe('an example broken on purpose', () => {
+  /** Where each is refused: its result, its rule, and the row its reason stands at. */
+  const REFUSED: Readonly<Record<OnPurpose, { readonly result: ResultId; readonly rule: string; readonly at: string }>> = {
+    version: { result: 'questionnaire', rule: 'version', at: en.places.form },
+    unmapped: { result: 'questionnaire', rule: 'unmapped', at: label('en', 'interpreter_language') },
+    ahv: { result: 'document', rule: 'check-digit', at: en.places.context },
+    gln: { result: 'document', rule: 'check-digit', at: en.places.context },
+    'not-pdfa': { result: 'letter', rule: 'mismatch', at: en.places.letter },
+  }
+
+  // A visitor sees a refusal without breaking anything of their own: what
+  // is wrong, that nothing is made of it, the package's own words, and the
+  // row it stands at, chosen.
+  test.each(Object.entries(REFUSED))('%s: opens at its refusal, says what is wrong, and stands at its row', async (id, { result, rule, at }) => {
+    const user = userEvent.setup()
+    open()
+    await choose(user, id as OnPurpose)
+    expect(verdict()).toEqual([en.verdict.refused[result](1)])
+    expect(screen.getByText(en.refused.cases[id as OnPurpose].what)).toBeDefined()
+    expect(screen.getByText(en.form.broken)).toBeDefined()
+    const shown = within(screen.getByRole('region', { name: en[result].heading }))
+    expect(shown.getByText(rule).tagName).toBe('CODE')
+    expect(shown.getByRole('heading', { name: at })).toBeDefined()
+    const row = within(screen.getByRole('table')).getByRole('button', { name: at })
+    expect(row.getAttribute('aria-current')).toBe('true')
+    // The reason stands in the row under it: a screen reader the verdict led here hears it with the field's name.
+    expect(screen.getByRole('button', { name: at, description: en.why[rule as 'version'] })).toBe(row)
+    expect(row.closest('tr')?.nextElementSibling?.textContent).toBe(en.why[rule as 'version'])
+    expect(await audited()).toEqual([])
+  })
+
+  // A rule refused stands in the form's own text, at its line, and nowhere
+  // in what the packages made, of which there is nothing.
+  test('shows the place in the form a refusal of the form is about', async () => {
+    const user = userEvent.setup()
+    open()
+    await choose(user, 'unmapped')
+    const form = screen.getByRole('region', { name: en.results.placeInForm })
+    expect([...form.querySelectorAll('.chosen')].map(({ textContent }) => textContent.trim())).toEqual([`"cel": "interpreter == true && language != 'de'"`])
+    await show(user, 'response')
+    expect(screen.getByText(en.response.notMade)).toBeDefined()
+  })
+
+  // Two refusals of one field are one place to go to: gone through one by
+  // one, the way to the next would never leave it.
+  test('is led through place by place, a place with two refusals once', async () => {
+    const user = userEvent.setup()
+    const cel = "interpreter == true && language != 'de'"
+    const rules = [
+      { target: 'interpreter_language', kind: 'visible' as const, cel },
+      { target: 'interpreter_language', kind: 'required' as const, cel },
+      { target: 'contact_phone', kind: 'visible' as const, cel },
+    ]
+    open('en', { of: { ...sample, form: { ...sample.form, logic: { rules } } } })
+    expect(verdict()).toEqual([en.verdict.refused.questionnaire(3)])
+    const visited: (string | null | undefined)[] = []
+    for (let press = 0; press < 3; press += 1) {
+      await user.click(screen.getByRole('button', { name: en.verdict.toNextPlace }))
+      visited.push(document.activeElement?.textContent)
+    }
+    expect(visited).toEqual(['interpreter_language', 'contact_phone', 'interpreter_language'].map((key) => label('en', key)))
+  })
+
+  // Every package's own words stand in English on a page in another
+  // language, and are marked so.
+  test('says the package’s own words in English, marked so, on a German page', async () => {
+    const user = userEvent.setup()
+    open('de-CH')
+    for (const id of EXAMPLES.filter((each) => each !== 'sample')) {
+      await choose(user, id, 'de-CH')
+      const rule = REFUSED[id].rule
+      expect(screen.getByText(rule, { selector: 'code' }).closest('[lang]')?.getAttribute('lang'), id).toBe('en')
+    }
+  })
+
+  // What was typed into one example is not another's, and the referral
+  // comes back as the corpus holds it.
+  test('leaves nothing behind when the referral is chosen again', async () => {
+    const user = userEvent.setup()
+    open()
+    await fill(user)
+    await user.clear(question())
+    await choose(user, 'gln')
+    await choose(user, 'sample')
+    expect(verdict()).toEqual([en.verdict.made])
+    expect(screen.getByText(en.form.sample)).toBeDefined()
+    expect(bytesOf('questionnaire')).toBe(json(FILES.questionnaire))
   })
 })
 
@@ -242,9 +536,6 @@ describe('the page in Italian', () => {
     .flatMap((word): string[] => (typeof word === 'string' ? [word] : Object.values(word as Readonly<Record<string, string>>)))
     .filter((word) => /\p{L}/u.test(word.replace(PLACEHOLDER, '')))
 
-  /** The demo form's label of `key` in `language`, as its catalogue gives it. */
-  const labelOf = (language: Language, key: string): string => String(sample.form.i18n?.messages?.[language]?.[`${key}.label`])
-
   /**
    * Whether a text the form draws in `language` says a word, its
    * placeholders filled by anything, in any state in which a visitor's
@@ -256,6 +547,7 @@ describe('the page in Italian', () => {
   async function drawsIn(language: Language): Promise<(word: string) => boolean> {
     const user = userEvent.setup()
     open(language)
+    await fill(user, language)
     const form = screen.getByRole('region', { name: WORDS[language].form.heading })
     // Each text the form draws, on its own: the form's whole textContent
     // runs a label into the next, and a word at the seam has no boundary.
@@ -268,12 +560,12 @@ describe('the page in Italian', () => {
     if (typeof word !== 'string') throw new Error(`the page does not word the submit button as plain text in ${language}`)
     const submit = () => user.click(within(form).getByRole('button', { name: word }))
     read()
-    await user.clear(within(form).getByRole('textbox', { name: labelOf(language, 'question') }))
+    await user.clear(within(form).getByRole('textbox', { name: label(language, 'question') }))
     await submit()
     read()
-    await user.click(within(form).getByRole('textbox', { name: labelOf(language, 'interpreter_language') }))
+    await user.click(within(form).getByRole('textbox', { name: label(language, 'interpreter_language') }))
     await user.paste('x'.repeat(81))
-    const day = within(form).getByLabelText(labelOf(language, 'available_from'))
+    const day = within(form).getByLabelText(label(language, 'available_from'))
     await user.clear(day)
     await user.type(day, '2025-12-31')
     await submit()
@@ -313,122 +605,8 @@ describe('the page in Italian', () => {
     ]
     expect(reached.filter(inEnglish)).toEqual(reached)
     const inItalian = await drawsIn('it')
-    expect(inItalian(WORDS.it.form.heading)).toBe(true)
+    expect(inItalian(label('it', 'question'))).toBe(true)
     expect(english.filter(inItalian)).toEqual([])
-  })
-})
-
-describe('the Questionnaire, read out', () => {
-  /** The demo form's label of `key` in `language`, as its catalogue gives it, which the Questionnaire translates. */
-  const label = (language: Language, key: string): string => String(sample.form.i18n?.messages?.[language]?.[`${key}.label`])
-  const keys = sample.form.model.fields.map(({ key }) => key)
-
-  /** The texts of the read-out's item headings, in their order. */
-  const headings = (language: Language): (string | null)[] => {
-    const step = screen.getByRole('region', { name: WORDS[language].questionnaire.heading })
-    return within(within(step).getByRole('list', { name: WORDS[language].readOut.heading }))
-      .getAllByRole('heading')
-      .map((heading) => heading.textContent)
-  }
-
-  // "Questionnaire ist kein Formular?": a reader who sees the Questionnaire
-  // as JSON alone cannot tell it is the form beside it. Read out under its
-  // heading, it names every item by the text the form gives its field, in
-  // the page's language and the form's order; and it is the reading of
-  // the bytes in the JSON region below it, not of the form.
-  test.each(LANGUAGES)('names every item of the Questionnaire shown, in the form’s order, in %s', async (language) => {
-    open(language)
-    expect(headings(language)).toEqual(keys.map((key) => label(language, key)))
-    const shown = readOut(
-      screen.getByRole('region', { name: WORDS[language].resources.asJson(WORDS[language].questionnaire.heading) }).getAttribute('data-json') ?? '',
-      language,
-    )
-    expect(shown.ok && shown.items.map(({ text }) => text?.text)).toEqual(headings(language))
-    expect(await audited()).toEqual([])
-  })
-
-  // The engine and the page change language together; a read-out that
-  // stayed in the first would name the items in a language the page no
-  // longer reads in.
-  test('follows a change of language', async () => {
-    const user = userEvent.setup()
-    open()
-    await user.selectOptions(screen.getByRole('combobox', { name: en.language }), 'it')
-    expect(headings('it')).toEqual(keys.map((key) => label('it', key)))
-  })
-
-  // What an item asks, beyond its text: its linkId, its type, its options
-  // by their displays, and the condition that shows it, the question
-  // named by its text and its linkId.
-  test("says each item's linkId, type, options, and the condition that shows it", () => {
-    open()
-    const specialty = screen.getByRole('listitem', { name: label('en', 'specialty') })
-    expect(within(specialty).getByText('specialty')).toBeDefined()
-    expect(within(specialty).getByText(en.readOut.types.choice, { exact: false })).toBeDefined()
-    const options = within(specialty).getByRole('list', { name: en.readOut.options })
-    expect(
-      within(options)
-        .getAllByRole('listitem')
-        .map((option) => option.textContent),
-    ).toEqual(['Dermatology', 'Cardiology', 'Orthopaedics', 'Ophthalmology'])
-    const interpreted = screen.getByRole('listitem', { name: label('en', 'interpreter_language') })
-    const conditions = within(within(interpreted).getByRole('list', { name: en.readOut.shownWhen })).getAllByRole('listitem')
-    expect(conditions.map((condition) => condition.textContent)).toEqual([`${label('en', 'interpreter')} (interpreter) ${en.readOut.is} ${en.readOut.yes}`])
-  })
-
-  // The form's title is written untranslated (0006): on a French page it
-  // is the resource's own German, marked so for a screen reader to read
-  // it in German, and said to be.
-  test("says the title is the resource's own, untranslated, and marks its language", () => {
-    open('fr')
-    const step = screen.getByRole('region', { name: WORDS.fr.questionnaire.heading })
-    expect(within(step).getByText('Zuweisung').getAttribute('lang')).toBe('de-CH')
-    // As written: the default normalizer would read French's no-break space as a space.
-    expect(within(step).getByText(`(${WORDS.fr.readOut.untranslated('de-CH')})`, { normalizer: (text) => text })).toBeDefined()
-  })
-
-  // Each item leads back to the field it came from, by the keyboard: a
-  // way that left the keyboard elsewhere would tie the item to the wrong
-  // field. The radio group has none, since formancy's renderer draws no
-  // element of the id its engine mints for it (engine.test.ts). The field
-  // is scrolled to the middle of the window first and then focused
-  // without a scroll of the browser's own, which left the field's label
-  // above the window, in WebKit at every width (0013); where it then
-  // stands, jsdom, which lays nothing out, cannot say, and the browser
-  // gate measures.
-  test('leads from each item to the field the form drew for it, by the keyboard, scrolled to the middle of the window', async () => {
-    const user = userEvent.setup()
-    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
-    open()
-    const led = keys.filter((key) => key !== 'language')
-    for (const key of led) {
-      screen.getByRole('button', { name: en.readOut.toFieldOf(label('en', key)) }).focus()
-      focus.mockClear()
-      await user.keyboard('{Enter}')
-      // The control the label names, not the read-out's item, which its heading names too.
-      const control = screen.getByLabelText(label('en', key), { selector: 'input, select, textarea' })
-      expect(document.activeElement, key).toBe(control)
-      expect(scrolled().at(-1), key).toEqual({ element: control, options: { block: 'center' } })
-      expect(focus.mock.calls, key).toEqual([[{ preventScroll: true }]])
-    }
-    expect(screen.queryByRole('button', { name: en.readOut.toFieldOf(label('en', 'language')) })).toBeNull()
-    focus.mockRestore()
-  })
-
-  // A field a rule hides is not drawn, and a way to it would lead nowhere:
-  // the item says the form does not show it, and leads to it again once
-  // the form does.
-  test("says when the form does not show an item's field, and leads to it once it does", async () => {
-    const user = userEvent.setup()
-    open()
-    const interpreter = screen.getByRole('checkbox', { name: label('en', 'interpreter') })
-    await user.click(interpreter)
-    const item = screen.getByRole('listitem', { name: label('en', 'interpreter_language') })
-    expect(within(item).queryByRole('button')).toBeNull()
-    expect(within(item).getByText(en.readOut.notShown)).toBeDefined()
-    expect(await audited()).toEqual([])
-    await user.click(interpreter)
-    expect(within(item).getByRole('button', { name: en.readOut.toFieldOf(label('en', 'interpreter_language')) })).toBeDefined()
   })
 })
 
@@ -436,23 +614,132 @@ describe('the downloads', () => {
   // A download is the bytes shown, not a copy laid out for reading or one
   // made again; and the letter's PDF is the bytes its Bundles carry, in the
   // attachment and in the Binary.
-  test('are the bytes each resource holds, and the PDF the bytes its Bundles carry', async () => {
+  test('are the bytes each result holds, and the PDF the bytes its Bundles carry', async () => {
     const user = userEvent.setup()
     open()
-    const response = new TextDecoder().decode(await downloaded(en.resources.download(FILES.response)))
-    expect(response).toBe(json(FILES.response))
+    for (const result of RESULTS) {
+      await show(user, result)
+      expect(new TextDecoder().decode(await downloaded(en.resources.download(CORPUS[result]))), result).toBe(json(CORPUS[result]))
+    }
     const letterPdf = await downloaded(en.resources.download(PDF_FILE))
     expect(letterPdf).toEqual(new Uint8Array(pdf))
     expect(new TextDecoder().decode(letterPdf.subarray(0, 5))).toBe('%PDF-')
-    const attached = readJson(bytesOf(en.letter.heading) ?? '') as {
+    const attached = readJson(bytesOf('letter') ?? '') as {
       entry: { resource: { resourceType: string; content?: { attachment: { data?: string } }[]; data?: string } }[]
     }
     const data = attached.entry.find(({ resource }) => resource.resourceType === 'DocumentReference')?.resource.content?.[0]?.attachment.data ?? ''
     expect(fromBase64Binary(data, 'data')).toEqual(letterPdf)
     await user.click(screen.getByRole('radio', { name: en.letter.binary }))
-    expect(bytesOf(en.letter.heading)).toBe(json(FILES.letter.binary))
-    const inBinary = readJson(bytesOf(en.letter.heading) ?? '') as typeof attached
+    expect(bytesOf('letter')).toBe(json(FILES.letter.binary))
+    const inBinary = readJson(bytesOf('letter') ?? '') as typeof attached
     expect(fromBase64Binary(inBinary.entry.find(({ resource }) => resource.resourceType === 'Binary')?.resource.data ?? '', 'data')).toEqual(letterPdf)
     expect(new TextDecoder().decode(await downloaded(en.resources.download(FILES.letter.binary)))).toBe(json(FILES.letter.binary))
+  })
+})
+
+describe('in a window too narrow for the list and the result at once', () => {
+  /** What the browser says of the window's width, which jsdom does not lay out. */
+  const narrow = () => vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }))
+
+  /** The page's parts that take no keyboard, by their class: jsdom's accessibility tree does not read `inert`. */
+  const covered = () => [...document.querySelectorAll('[inert]')].map(({ className }) => className)
+
+  // The result comes up over the list: a keyboard left under it, or a page
+  // under it that still took one, would put a person where they cannot see.
+  test('a row pressed brings the result up over the page, which takes no keyboard, and Escape goes back to the row', async () => {
+    narrow()
+    const user = userEvent.setup()
+    open()
+    expect(covered()).toEqual([])
+    const row = screen.getByRole('button', { name: label('en', 'specialty') })
+    await user.click(row)
+    const result = screen.getByRole('region', { name: en.questionnaire.heading })
+    expect(covered().sort()).toEqual(['about', 'bar', 'foot', 'head', 'pane', 'skip'])
+    expect(result.closest('[inert]')).toBeNull()
+    expect(document.activeElement).toBe(within(result).getByRole('heading', { name: label('en', 'specialty') }))
+    await user.keyboard('{Escape}')
+    expect(covered()).toEqual([])
+    expect(document.activeElement).toBe(row)
+    // Gone on to the next field over the list, back is to that field's row.
+    await user.click(row)
+    await user.click(screen.getByRole('button', { name: en.results.next }))
+    // The keyboard stays on the control, and what it brought is said.
+    expect(verdict()).toContain(label('en', 'language'))
+    await user.click(screen.getByRole('button', { name: en.results.close }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: label('en', 'language') }))
+    expect(verdict()).toEqual([en.verdict.made])
+  })
+
+  // A press on plain text puts the keyboard on what holds it, and a control
+  // that goes takes the keyboard with it: Escape is the way back from
+  // anywhere, and not only from where the result put the keyboard.
+  test('Escape goes back wherever the keyboard is', async () => {
+    narrow()
+    const user = userEvent.setup()
+    open()
+    const row = screen.getByRole('button', { name: label('en', 'specialty') })
+    await user.click(row)
+    ;(document.activeElement as HTMLElement).blur()
+    await user.keyboard('{Escape}')
+    expect(covered()).toEqual([])
+    expect(document.activeElement).toBe(row)
+    // Beside the list there is nothing to go back from.
+    await user.keyboard('{Escape}')
+    expect(document.activeElement).toBe(row)
+  })
+
+  // Safari gives a pressed control no focus, so the keyboard was on what
+  // holds it: closed, the result must leave it on a control all the same.
+  test('closed over the form, the result leaves the keyboard on the way to it where the press gave that no focus', async () => {
+    narrow()
+    const user = userEvent.setup()
+    open()
+    await fill(user)
+    for (const holder of [screen.getByRole('main'), document.body]) {
+      if (holder === document.body) (document.activeElement as HTMLElement).blur()
+      else holder.focus()
+      fireEvent.click(screen.getByRole('button', { name: en.results.show }))
+      await user.keyboard('{Escape}')
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: en.results.show }))
+    }
+  })
+
+  // A page that stopped while the result covered it would leave its notices
+  // and links under a result that is no longer there.
+  test('stopped by an error, the page takes the keyboard again', async () => {
+    narrow()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const user = userEvent.setup()
+    let broken = false
+    const corpus = {
+      includes: (file: string) => {
+        if (broken) throw new Error('a bug')
+        return facts.corpus.includes(file)
+      },
+    } as unknown as typeof facts.corpus
+    open('en', { stating: { ...facts, corpus } })
+    await user.click(screen.getByRole('button', { name: label('en', 'specialty') }))
+    expect(covered()).not.toEqual([])
+    broken = true
+    await user.click(screen.getByRole('button', { name: en.results.next }))
+    expect(screen.getByRole('alert').textContent).toBe(en.broken)
+    expect(covered()).toEqual([])
+    vi.restoreAllMocks()
+  })
+
+  // The form has no rows to press: the page offers the result over it, and
+  // the way to a field goes back under it.
+  test('the form offers the result, and the way to its field goes back to the form', async () => {
+    narrow()
+    const user = userEvent.setup()
+    open()
+    await fill(user)
+    await user.click(question())
+    await user.click(screen.getByRole('button', { name: en.results.show }))
+    expect(covered()).toContain('pane')
+    await user.click(screen.getByRole('button', { name: en.readOut.toFieldOf(label('en', 'question')) }))
+    expect(covered()).toEqual([])
+    expect(document.activeElement).toBe(question())
+    expect(await audited()).toEqual([])
   })
 })

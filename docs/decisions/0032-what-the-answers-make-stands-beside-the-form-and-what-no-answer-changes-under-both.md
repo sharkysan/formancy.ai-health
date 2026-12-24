@@ -1,6 +1,6 @@
 # 0032 — Stand what the answers make beside the form, in the window while it is filled, and what no answer changes under both
 
-- **Status:** accepted
+- **Status:** superseded by [0038](0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md), which keeps what it was for -- what an answer makes is seen beside the form, from its first field to its last -- and not the rest of its layout
 - **Date:** 2026-12-23
 - **Deciders:** Daniel Bacher
 - **Verified by:** the demo's suite and its browser gate, which CI runs on

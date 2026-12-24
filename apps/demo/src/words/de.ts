@@ -10,22 +10,63 @@ export const de = {
   banner:
     'Diese Demo läuft mit erfundenen Daten, und echte Patientendaten gehören nicht hinein. Was Sie eingeben, wird hier in Ihrem Browser in FHIR-Ressourcen umgewandelt: Diese Seite sendet es nirgendwohin und behält nichts davon. Laden Sie die Seite neu oder schliessen Sie sie, sind Ihre Antworten weg.',
   formancy: { 'form.submit': 'Zu den Ressourcen' },
+  home: 'Zu formancy.ai',
+  views: { label: 'Ansicht', fields: 'Felder', fill: 'Ausfüllen' },
+  example: { label: 'Beispiel', sample: 'Zuweisung' },
   form: {
     heading: 'Das Formular',
-    intro: (formancy) =>
-      `Eine erfundene Zuweisung, gezeichnet von formancys React-Renderer ${formancy}. Aus diesem Formular wird der Questionnaire bei den Ressourcen: jedes Feld ein Item, sein Schlüssel dessen linkId. Ändern Sie eine Antwort, und die Ressourcen werden aus Ihrer Eingabe neu erstellt.`,
-    sample:
-      'Die Antworten des Beispiels, unverändert: Jede gezeigte Ressource ist ein Eintrag des synthetischen Korpus, den das Validator-Gate der CI prüft, Byte für Byte.',
-    changed:
-      'Von Ihnen geändert: Die QuestionnaireResponse und das CH-ORF-Dokument sind, was die Pakete aus Ihren Antworten machen, und nichts hat sie validiert.',
-    reset: 'Zurück zu den Beispielantworten',
-    made: 'Die QuestionnaireResponse und das CH-ORF-Dokument sind aus Ihren Antworten erstellt.',
-    refused: (count) => `Ihre Antworten werden abgelehnt (Ablehnungen: ${count}), daher ist das CH-ORF-Dokument nicht erstellt.`,
+    sample: 'Beispiel, unverändert: Das Validator-Gate der CI prüft genau diese Ressourcen, Byte für Byte.',
+    changed: 'Von Ihnen geändert und nicht validiert: QuestionnaireResponse und CH-ORF-Dokument.',
+    broken: 'Dieses Beispiel ist mit Absicht an einer Stelle falsch.',
+    reset: 'Zurücksetzen',
+  },
+  verdict: {
+    made: 'Alles erstellt: Questionnaire, Antworten, CH-ORF-Dokument und Brief.',
+    refused: {
+      questionnaire: (count) =>
+        count === 1 ? 'Kein Questionnaire: Eine Stelle wird abgelehnt.' : `Kein Questionnaire: ${String(count)} Stellen werden abgelehnt.`,
+      response: (count) =>
+        count === 1 ? 'Keine QuestionnaireResponse: Eine Antwort wird abgelehnt.' : `Keine QuestionnaireResponse: ${String(count)} Antworten werden abgelehnt.`,
+      document: (count) =>
+        count === 1 ? 'Kein CH-ORF-Dokument: Eine Angabe wird abgelehnt.' : `Kein CH-ORF-Dokument: ${String(count)} Angaben werden abgelehnt.`,
+      letter: (count) =>
+        count === 1 ? 'Kein Dokument des Briefs: Eine Angabe wird abgelehnt.' : `Kein Dokument des Briefs: ${String(count)} Angaben werden abgelehnt.`,
+    },
+    toPlace: 'Zur Stelle',
+    toNextPlace: 'Zur nächsten Stelle',
+  },
+  places: { form: 'Das Formular als Ganzes', context: 'Angaben zur Zuweisung', letter: 'Der Brief' },
+  list: {
+    heading: 'Die Felder',
+    field: 'Feld',
+    fromForm: 'Es gibt keinen Questionnaire. Die Liste zeigt darum die Felder des Formulars.',
+  },
+  why: {
+    version: 'Nichts hier liest diese Version der Formular-Spec.',
+    unmapped: 'Dafür gibt es im Questionnaire nichts Entsprechendes.',
+    required: 'Die Frage ist Pflicht und hat keine Antwort.',
+    bound: 'Die Antwort liegt ausserhalb dessen, was die Frage zulässt.',
+    grammar: 'Die Antwort hat nicht die Form, die ihr Typ verlangt.',
+    'check-digit': 'Die Prüfziffer passt nicht zu den übrigen Ziffern.',
+    mismatch: 'Das PDF sagt von sich etwas anderes, als von ihm erklärt wird.',
+    other: 'Das Paket lehnt diese Stelle ab.',
+  },
+  results: {
+    label: 'Ergebnis',
+    tabs: { questionnaire: 'Questionnaire', response: 'Antworten', document: 'CH-ORF-Dokument', letter: 'Brief' },
+    show: 'Ergebnis ansehen',
+    previous: 'Vorheriges Feld',
+    next: 'Nächstes Feld',
+    close: 'Schliessen',
+    placeInForm: 'Die Stelle im Formular',
+    translations: (count) => (count === 1 ? '1 Übersetzung' : `${String(count)} Übersetzungen`),
+    long: (letters) => `ganz zeigen (${letters} Zeichen)`,
+    copy: 'JSON kopieren',
+    copied: 'Kopiert',
+    notCopied: 'Kopieren geht hier nicht. Laden Sie die Datei herunter.',
+    fresh: (count) => (count === 1 ? 'Eine Zeile ist neu durch Ihre letzte Änderung.' : `${String(count)} Zeilen sind neu durch Ihre letzte Änderung.`),
   },
   resources: {
-    intro:
-      'Jede Ressource wird hier in Ihrem Browser erstellt, von dem Paket, das bei ihr steht. Ein Paket, das ablehnt, sagt auf Englisch, warum, und diese Seite zeigt seine Ablehnungen so, wie sie sind.',
-    show: 'JSON anzeigen',
     asJson: (resource) => `${resource} als JSON`,
     download: (file) => `${file} herunterladen`,
     madeBy: (maker) => `Erstellt von ${maker}.`,
@@ -33,16 +74,8 @@ export const de = {
     refusedBy: (maker) => `Abgelehnt von ${maker}:`,
     failed: 'Das Paket ist mit einem Fehler gescheitert, mit dem es nicht ablehnt, und nichts wurde erstellt.',
   },
-  questionnaire: {
-    heading: 'Der Questionnaire',
-    intro:
-      'Ein SDC-Questionnaire des Formulars: seine Items in den vier Sprachen des Formulars, sein Titel in der einen Sprache, in der das Formular ihn gibt. Er hängt nicht von den Antworten ab.',
-  },
+  questionnaire: { heading: 'Der Questionnaire' },
   readOut: {
-    heading: 'Was der Questionnaire sagt',
-    intro:
-      'Gelesen aus dem JSON darunter, der Ressource, die health-questionnaire geschrieben hat, nicht aus dem Formular: jedes Item in seiner Reihenfolge und Verschachtelung, sein Text in der Sprache dieser Seite, sein Typ, ob es Pflicht ist oder sich wiederholt, seine Optionen und wann es gezeigt wird. Der Rest steht nur im JSON, darunter, ob ein Item schreibgeschützt oder verborgen ist, seine Länge und Grenzen und wie oft es beantwortet werden darf. Das ist kein FHIR-Renderer und validiert nichts: Formancy Health macht aus formancy-Formularen Questionnaires und zeichnet keinen.',
-    title: 'Titel',
     type: 'Typ',
     types: {
       group: 'eine Gruppe von Items',
@@ -77,17 +110,16 @@ export const de = {
     toField: 'Zum Feld im Formular',
     toFieldOf: (field) => `Zum Feld im Formular: ${field}`,
     notShown: 'Das Formular zeigt dieses Feld gerade nicht.',
-    unread: 'Diese Seite kann den Questionnaire nicht auslesen; sein JSON steht darunter, so wie es geschrieben wurde.',
+    unread:
+      'Diese Seite kann den Questionnaire nicht auslesen. Sein JSON steht daneben, so wie es geschrieben wurde, und die Liste zeigt die Felder des Formulars.',
   },
   response: {
     heading: 'Die Antworten als QuestionnaireResponse',
-    intro: 'Die Antworten auf diesen Questionnaire, mit dem Profil von CH ORF für eine Antwort, so wie das CH-ORF-Dokument sie trägt.',
+    notMade: 'Nicht erstellt: Das Formular wird abgelehnt, und ohne Questionnaire gibt es keine Antworten darauf.',
   },
   document: {
     heading: 'Die Zuweisung als CH-ORF-Dokument',
-    intro:
-      'Die Zuweisung und ihre Antworten als CH-ORF-Dokument. Patientin, Autor und Auftrag sind erfunden und fest: Kein Feld fragt nach einer Kennung. Es trägt den Questionnaire über seinen Canonical, nicht darin, und kein PDF: Der Brief ist ein Dokument für sich.',
-    notMade: 'Nicht erstellt: Die Antworten werden abgelehnt, und ein CH-ORF-Dokument trägt sie.',
+    notMade: 'Nicht erstellt: Ein CH-ORF-Dokument trägt die QuestionnaireResponse, und die gibt es nicht.',
   },
   letter: {
     heading: 'Der Brief als Dokument',
@@ -98,9 +130,6 @@ export const de = {
     binary: 'In ein Binary daneben',
   },
   refused: {
-    heading: 'Absichtlich abgelehnt',
-    intro:
-      'Feste Eingaben, jede auf eine Weise kaputt und hier durch das Paket geführt, das sie ablehnt. Nichts darin haben Sie eingegeben, und jede Ablehnung ist die des Pakets.',
     cases: {
       version: {
         heading: 'Ein Formular in einer Spec-Version, die hier nichts liest',
@@ -124,6 +153,14 @@ export const de = {
   about: {
     heading: 'Über diese Demo',
     evaluation: 'Die Demo dient der Erprobung der Software, nicht der Versorgung von Patientinnen und Patienten.',
+    making: (formancy) =>
+      `Das Formular ist eine erfundene Zuweisung, gezeichnet von formancys React-Renderer ${formancy}. Aus ihm wird der Questionnaire: jedes Feld ein Item, sein Schlüssel dessen linkId. Jede Ressource wird hier in Ihrem Browser erstellt, von dem Paket, das bei ihr steht. Ein Paket, das ablehnt, sagt auf Englisch, warum: Diese Seite zeigt seine Ablehnung so, wie sie ist, und davor, was sie heisst.`,
+    reading:
+      'Die Felder sind aus dem JSON daneben gelesen, der Ressource, die health-questionnaire geschrieben hat, nicht aus dem Formular: jedes Item in seiner Reihenfolge und Verschachtelung, sein Text in der Sprache dieser Seite, sein Typ, ob es Pflicht ist oder sich wiederholt, seine Optionen und wann es gezeigt wird. Der Rest steht nur im JSON, darunter, ob ein Item schreibgeschützt oder verborgen ist, seine Länge und Grenzen und wie oft es beantwortet werden darf. Nur wo das Paket das Formular ablehnt, zeigt die Liste dessen eigene Felder. Das ist kein FHIR-Renderer und validiert nichts: Formancy Health macht aus formancy-Formularen Questionnaires und zeichnet keinen.',
+    questionnaire:
+      'Ein SDC-Questionnaire des Formulars: seine Items in den vier Sprachen des Formulars, sein Titel in der einen Sprache, in der das Formular ihn gibt. Er hängt nicht von den Antworten ab.',
+    document:
+      'Die Zuweisung und ihre Antworten als CH-ORF-Dokument. Patientin, Autor und Auftrag sind erfunden und fest: Kein Feld fragt nach einer Kennung. Es trägt den Questionnaire über seinen Canonical, nicht darin, und kein PDF: Der Brief ist ein Dokument für sich.',
     purpose: 'Formancy Health sagt in einem Satz auf Englisch, was es nicht ist; diese Seite zeigt ihn so, wie seine Regeln ihn festhalten:',
     conformance: (v) =>
       `Was das zeigt und was nicht: In der CI prüft der HL7 FHIR Validator ${v.validator} offline die Ressourcen, die dieser Code aus einem synthetischen Testkorpus erzeugt: den Questionnaire gegen SDC ${v.sdc} auf FHIR R4 ${v.r4}; die QuestionnaireResponse gegen ihren Questionnaire, SDC ${v.sdc} und das Profil von CH ORF ${v.chOrf} für eine Antwort, und das CH-ORF-Dokument gegen CH ORF ${v.chOrf} und CH Core ${v.chCore} mit CH Term ${v.chTerm}; die Dokument-Bundles des Briefs gegen FHIR R4 ${v.r4}. veraPDF ${v.verapdf} beurteilt das PDF des Briefs, aus seinen Dokument-Bundles dekodiert, als PDF/A-2b und ein einfaches PDF zur Kontrolle als nicht PDF/A-2b. Das Validator-Gate der CI schlägt fehl, wenn der Validator einen Fehler findet oder eine Warnung, die sein Register nicht mit Begründung zulässt. Die Beispielantworten, mit denen diese Seite beginnt, gehören zu diesem Korpus, ebenso jede Ressource, wie sie vor Ihrer ersten Änderung erscheint. Was Sie hier eingeben, wird nicht validiert: Diese Seite führt keinen Validator aus, und ein Dokument aus Ihren Eingaben kann vom Leitfaden abweichen. Offline prüft der Validator Codes nur gegen die Codesysteme, die diese Pakete enthalten: Ein Code aus LOINC oder SNOMED CT und ein Sprach-Tag werden nicht geprüft. Das ist keine Zertifizierung und keine Billigung durch HL7 oder HL7 Switzerland.`,

@@ -1,0 +1,73 @@
+/**
+ * What the page can open: the corpus's referral, and the same referral
+ * broken on purpose in exactly one way, so that a visitor sees what a
+ * refusal says and where it leads without breaking a form of their own
+ * (0012, 0038). Each goes through the page as the referral does: nothing is
+ * drawn for a broken one that is not drawn for a form that is whole.
+ * `examples.test.ts` holds each to exactly its rule at its path.
+ *
+ * The two identifiers are made up and nobody's: each has the wrong check
+ * digit, which makes it no AHV number and no GLN -- 7561234567890 and
+ * 9520000000012, the validator corpus's own broken ones
+ * (scripts/validator/ch-orf.mjs). The page never computes a valid one,
+ * which might be a person's.
+ *
+ * The letter is the plain render, declared PDF/A-2b by the producer a gate
+ * here proved: health-document admits the declaration and reads the bytes'
+ * own metadata, which says no PDF/A (0019).
+ */
+import type { FormSchema } from '@formancy/spec'
+import type { Sample } from './exports.js'
+
+/** The referral as the corpus holds it, and the five ways it is broken on purpose. */
+export const EXAMPLES = ['sample', 'version', 'unmapped', 'ahv', 'gln', 'not-pdfa'] as const
+export type ExampleId = (typeof EXAMPLES)[number]
+
+/** What is open: a referral, its form and its answers, and the letter that goes with it. */
+export interface Opened {
+  readonly id: ExampleId
+  readonly sample: Sample
+  /** The PDF the letter's document carries, declared PDF/A-2b. */
+  readonly letter: Uint8Array
+}
+
+/** The letter's two renders: the PDF/A-2b one, which the referral carries, and the plain one, which is none. */
+export interface Letters {
+  readonly pdf: Uint8Array
+  readonly plain: Uint8Array
+}
+
+/** An AHV number with the wrong check digit. */
+const WRONG_AHVN13 = '7561234567890'
+
+/** A GLN with the wrong check digit. */
+const WRONG_GLN = '9520000000012'
+
+const withForm = (sample: Sample, change: Partial<FormSchema>): Sample => ({ ...sample, form: { ...sample.form, ...change } })
+const withReferral = (sample: Sample, change: Partial<Sample['chOrfContext']>): Sample => ({ ...sample, chOrfContext: { ...sample.chOrfContext, ...change } })
+
+/** The referral `id` names, made of the corpus's. */
+export function open(id: ExampleId, sample: Sample, letters: Letters): Opened {
+  const { patient, author } = sample.chOrfContext
+  const whole: Opened = { id, sample, letter: letters.pdf }
+  switch (id) {
+    case 'sample':
+      return whole
+    // A spec version no formancy release reads: 0.15.0's spec reads 1 to 7.
+    case 'version':
+      return { ...whole, sample: withForm(sample, { specVersion: '8' as FormSchema['specVersion'] }) }
+    // A `!=` under `&&` (0007): the unanswered case of the `!=` would need
+    // an enableWhen nested in another, which SDC has not.
+    case 'unmapped':
+      return {
+        ...whole,
+        sample: withForm(sample, { logic: { rules: [{ target: 'interpreter_language', kind: 'visible', cel: "interpreter == true && language != 'de'" }] } }),
+      }
+    case 'ahv':
+      return { ...whole, sample: withReferral(sample, { patient: { ...patient, ahvn13: WRONG_AHVN13 } }) }
+    case 'gln':
+      return { ...whole, sample: withReferral(sample, { author: { ...author, practitioner: { ...author.practitioner, gln: WRONG_GLN } } }) }
+    case 'not-pdfa':
+      return { ...whole, letter: letters.plain }
+  }
+}

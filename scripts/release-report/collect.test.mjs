@@ -406,7 +406,7 @@ function withPictures(root, { written = true } = {}) {
       finishedAt: at(35),
       playwright: '1.64.1',
       browser: { name: 'chromium', version: '156.0.8078.4', headless: true },
-      walked: ['demo-form'],
+      walked: ['demo-fields'],
       problems: [],
     })
   }
@@ -421,7 +421,7 @@ describe('the pictures’ check', () => {
   test('is kept in the leg of the browser the pictures are taken in, and expected in no other', () => {
     const root = withPictures(withDemo(workspace(), ['chromium', 'firefox']))
     const chromium = collect({ root, job: 'browser', variant: 'chromium', ...machine })
-    expect(chromium.pictures.map((check) => [check.app, check.walked])).toEqual([['apps/demo', ['demo-form']]])
+    expect(chromium.pictures.map((check) => [check.app, check.walked])).toEqual([['apps/demo', ['demo-fields']]])
     expect(chromium.absent).toEqual([])
     expect(collect({ root, job: 'browser', variant: 'firefox', ...machine })).toMatchObject({ pictures: [], absent: [] })
   })

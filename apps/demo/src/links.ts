@@ -1,5 +1,6 @@
 /**
- * Every address the page links to, and nothing else: the repository, its
+ * Every address the page links to, and nothing else: formancy.ai, whose page
+ * this is one of; the repository, its
  * licence, the register of warnings the validator gate accepts,
  * formancy.ai's legal notice and privacy notice, which the footer links, and
  * the notices of what the page bundles, the one file of its own build it
@@ -10,6 +11,7 @@
 const REPOSITORY = 'https://github.com/sharkysan/formancy.ai-health'
 
 export const LINKS = Object.freeze({
+  home: 'https://formancy.ai/',
   repository: REPOSITORY,
   licence: `${REPOSITORY}/blob/main/LICENSE.md`,
   warnings: `${REPOSITORY}/blob/main/scripts/validator/warnings.json`,

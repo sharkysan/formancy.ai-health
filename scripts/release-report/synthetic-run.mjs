@@ -207,7 +207,7 @@ const browserGate = (browser) => ({
 })
 
 /** The scenes scripts/pictures/scenes.json gives the demo, as report.mjs's scenesOf reads them; two are enough to miss one. */
-const SCENES = { 'apps/demo': ['demo-form', 'demo-refused'] }
+const SCENES = { 'apps/demo': ['demo-fields', 'demo-refused'] }
 
 /**
  * The demo's README pictures' check, as scripts/pictures/session.mjs writes

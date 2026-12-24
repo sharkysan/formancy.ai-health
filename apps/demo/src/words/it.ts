@@ -29,21 +29,64 @@ export const it = {
     'error.maxLength': { one: 'Inserite al massimo {count} carattere.', other: 'Inserite al massimo {count} caratteri.' },
     'error.earliest': 'Al più presto: {earliest}.',
   },
+  home: 'A formancy.ai',
+  views: { label: 'Vista', fields: 'Campi', fill: 'Compila' },
+  example: { label: 'Esempio', sample: 'Richiesta di consulto' },
   form: {
     heading: 'Il modulo',
-    intro: (formancy) =>
-      `Una richiesta di consulto fittizia, disegnata dal renderer React di formancy ${formancy}. È questo modulo a diventare il Questionnaire tra le risorse: ogni campo un item, la sua chiave il linkId di questo. Modificate una risposta, e le risorse vengono rifatte da ciò che avete inserito.`,
-    sample:
-      'Le risposte dell’esempio, invariate: ogni risorsa mostrata è una voce del corpus sintetico che il controllo del validatore giudica in CI, byte per byte.',
-    changed: 'Modificato da voi: la QuestionnaireResponse e il documento CH ORF sono ciò che i pacchetti fanno delle vostre risposte, e nulla li ha validati.',
-    reset: 'Torna alle risposte dell’esempio',
-    made: 'La QuestionnaireResponse e il documento CH ORF sono fatti dalle vostre risposte.',
-    refused: (count) => `Le vostre risposte sono rifiutate (rifiuti: ${count}), quindi il documento CH ORF non è fatto.`,
+    sample: 'L’esempio, invariato: il controllo del validatore giudica in CI proprio queste risorse, byte per byte.',
+    changed: 'Modificati da voi e non validati: la QuestionnaireResponse e il documento CH ORF.',
+    broken: 'Questo esempio è sbagliato in un punto, di proposito.',
+    reset: 'Ripristina',
+  },
+  verdict: {
+    made: 'Tutto è fatto: il Questionnaire, le risposte, il documento CH ORF e la lettera.',
+    refused: {
+      questionnaire: (count) => (count === 1 ? 'Nessun Questionnaire: un punto è rifiutato.' : `Nessun Questionnaire: ${String(count)} punti sono rifiutati.`),
+      response: (count) =>
+        count === 1 ? 'Nessuna QuestionnaireResponse: una risposta è rifiutata.' : `Nessuna QuestionnaireResponse: ${String(count)} risposte sono rifiutate.`,
+      document: (count) =>
+        count === 1 ? 'Nessun documento CH ORF: un’indicazione è rifiutata.' : `Nessun documento CH ORF: ${String(count)} indicazioni sono rifiutate.`,
+      letter: (count) =>
+        count === 1
+          ? 'Nessun documento della lettera: un’indicazione è rifiutata.'
+          : `Nessun documento della lettera: ${String(count)} indicazioni sono rifiutate.`,
+    },
+    toPlace: 'Al punto',
+    toNextPlace: 'Al punto seguente',
+  },
+  places: { form: 'Il modulo nel suo insieme', context: 'Indicazioni sulla richiesta', letter: 'La lettera' },
+  list: {
+    heading: 'I campi',
+    field: 'Campo',
+    fromForm: 'Non c’è un Questionnaire: l’elenco mostra quindi i campi del modulo.',
+  },
+  why: {
+    version: 'Nulla qui legge questa versione della spec dei moduli.',
+    unmapped: 'Il Questionnaire non ha nulla che lo dica.',
+    required: 'La domanda è obbligatoria e non ha risposta.',
+    bound: 'La risposta è fuori da ciò che la domanda consente.',
+    grammar: 'La risposta non ha la forma che il suo tipo richiede.',
+    'check-digit': 'La cifra di controllo non corrisponde alle altre cifre.',
+    mismatch: 'Il PDF dice di sé altro da ciò che ne viene dichiarato.',
+    other: 'Il pacchetto rifiuta questo punto.',
+  },
+  results: {
+    label: 'Risultato',
+    tabs: { questionnaire: 'Questionnaire', response: 'Risposte', document: 'Documento CH ORF', letter: 'Lettera' },
+    show: 'Vedi il risultato',
+    previous: 'Campo precedente',
+    next: 'Campo seguente',
+    close: 'Chiudi',
+    placeInForm: 'Il punto nel modulo',
+    translations: (count) => (count === 1 ? '1 traduzione' : `${String(count)} traduzioni`),
+    long: (letters) => `mostra tutto (${letters} caratteri)`,
+    copy: 'Copia il JSON',
+    copied: 'Copiato',
+    notCopied: 'Qui la copia non funziona. Scaricate invece il file.',
+    fresh: (count) => (count === 1 ? 'Una riga è nuova dalla vostra ultima modifica.' : `${String(count)} righe sono nuove dalla vostra ultima modifica.`),
   },
   resources: {
-    intro:
-      'Ogni risorsa è fatta qui, nel vostro browser, dal pacchetto indicato con essa. Un pacchetto che rifiuta dice perché in inglese, e questa pagina mostra i suoi rifiuti così come sono.',
-    show: 'Mostra il JSON',
     asJson: (resource) => `${resource} in JSON`,
     download: (file) => `Scarica ${file}`,
     madeBy: (maker) => `Fatto da ${maker}.`,
@@ -51,16 +94,8 @@ export const it = {
     refusedBy: (maker) => `Rifiutato da ${maker}:`,
     failed: 'Il pacchetto è fallito con un errore che non è un suo rifiuto, e nulla è stato fatto.',
   },
-  questionnaire: {
-    heading: 'Il Questionnaire',
-    intro:
-      'Un Questionnaire SDC del modulo: i suoi item nelle quattro lingue del modulo, il titolo nell’unica lingua in cui il modulo lo dà. Non dipende dalle risposte.',
-  },
+  questionnaire: { heading: 'Il Questionnaire' },
   readOut: {
-    heading: 'Che cosa dice il Questionnaire',
-    intro:
-      'Letto dal JSON qui sotto, la risorsa scritta da health-questionnaire, non dal modulo: ogni item nel suo ordine e annidamento, il suo testo nella lingua di questa pagina, il suo tipo, se è obbligatorio o si ripete, le sue opzioni e quando è mostrato. Il resto sta solo nel JSON, tra cui se un item è di sola lettura o nascosto, la sua lunghezza, i suoi limiti e quante volte può ricevere una risposta. Questo non è un renderer FHIR e non valida nulla: Formancy Health fa Questionnaire dei moduli formancy, e non ne disegna nessuno.',
-    title: 'Titolo',
     type: 'Tipo',
     types: {
       group: 'un gruppo di item',
@@ -95,17 +130,15 @@ export const it = {
     toField: 'Al campo del modulo',
     toFieldOf: (field) => `Al campo del modulo: ${field}`,
     notShown: 'Il modulo non mostra questo campo per ora.',
-    unread: 'Questa pagina non riesce a leggere il Questionnaire; il suo JSON è qui sotto, così come è stato scritto.',
+    unread: 'Questa pagina non può leggere il Questionnaire. Il suo JSON è accanto, così come è stato scritto, e l’elenco mostra i campi del modulo.',
   },
   response: {
     heading: 'Le risposte, come QuestionnaireResponse',
-    intro: 'Le risposte a quel Questionnaire, con il profilo di risposta di CH ORF, così come il documento CH ORF le porta.',
+    notMade: 'Non fatto: il modulo è rifiutato, e senza Questionnaire non ci sono risposte a esso.',
   },
   document: {
     heading: 'La richiesta, come documento CH ORF',
-    intro:
-      'La richiesta e le sue risposte come documento CH ORF. La paziente, l’autore e l’incarico sono fittizi e fissi: nessun campo chiede un identificativo. Porta il Questionnaire tramite il suo canonical, non al suo interno, e nessun PDF: la lettera è un documento a sé.',
-    notMade: 'Non fatto: le risposte sono rifiutate, e un documento CH ORF le porta.',
+    notMade: 'Non fatto: un documento CH ORF porta la QuestionnaireResponse, e non ce n’è una.',
   },
   letter: {
     heading: 'La lettera, come documento',
@@ -116,9 +149,6 @@ export const it = {
     binary: 'In un Binary accanto',
   },
   refused: {
-    heading: 'Rifiutato apposta',
-    intro:
-      'Input fissi, ciascuno rotto in un solo modo ed eseguito qui dal pacchetto che lo rifiuta. Nulla vi è stato inserito da voi, e ogni rifiuto è quello del pacchetto.',
     cases: {
       version: {
         heading: 'Un modulo in una versione della spec che nulla qui legge',
@@ -142,6 +172,14 @@ export const it = {
   about: {
     heading: 'Su questa demo',
     evaluation: 'Questa demo serve a valutare il software, non a curare pazienti.',
+    making: (formancy) =>
+      `Il modulo è una richiesta di consulto fittizia, disegnata dal renderer React di formancy ${formancy}. È questo a diventare il Questionnaire: ogni campo un item, la sua chiave il linkId di questo. Ogni risorsa è fatta qui, nel vostro browser, dal pacchetto indicato con essa. Un pacchetto che rifiuta dice perché in inglese: questa pagina mostra il suo rifiuto così com’è e, prima, che cosa significa.`,
+    reading:
+      'I campi sono letti dal JSON accanto, la risorsa scritta da health-questionnaire, non dal modulo: ogni item nel suo ordine e annidamento, il suo testo nella lingua di questa pagina, il suo tipo, se è obbligatorio o si ripete, le sue opzioni e quando è mostrato. Il resto sta solo nel JSON, tra cui se un item è di sola lettura o nascosto, la sua lunghezza, i suoi limiti e quante volte può ricevere una risposta. Solo dove il pacchetto rifiuta il modulo, l’elenco mostra i campi di questo. Questo non è un renderer FHIR e non valida nulla: Formancy Health fa Questionnaire dei moduli formancy, e non ne disegna nessuno.',
+    questionnaire:
+      'Un Questionnaire SDC del modulo: i suoi item nelle quattro lingue del modulo, il titolo nell’unica lingua in cui il modulo lo dà. Non dipende dalle risposte.',
+    document:
+      'La richiesta e le sue risposte come documento CH ORF. La paziente, l’autore e l’incarico sono fittizi e fissi: nessun campo chiede un identificativo. Porta il Questionnaire tramite il suo canonical, non al suo interno, e nessun PDF: la lettera è un documento a sé.',
     purpose: 'Formancy Health dice in una frase, in inglese, che cosa non è; questa pagina la mostra come le sue regole la tengono:',
     conformance: (v) =>
       `Che cosa mostra, e che cosa no. In CI, il validatore HL7 FHIR ${v.validator} verifica offline le risorse che questo codice fa di un corpus di test sintetico: il Questionnaire contro SDC ${v.sdc} su FHIR R4 ${v.r4}; la QuestionnaireResponse contro il suo Questionnaire, SDC ${v.sdc} e il profilo di risposta di CH ORF ${v.chOrf}, e il documento CH ORF contro CH ORF ${v.chOrf} e CH Core ${v.chCore}, con CH Term ${v.chTerm}; i Bundle di documento della lettera contro FHIR R4 ${v.r4}. veraPDF ${v.verapdf} giudica il PDF della lettera, decodificato dai suoi Bundle di documento, conforme a PDF/A-2b, e un PDF semplice di controllo non conforme. Il controllo del validatore in CI fallisce se il validatore trova un errore, o un avviso che il suo registro non accetta con una ragione. Le risposte d’esempio da cui parte questa pagina sono in quel corpus, e così ogni risorsa, come appare prima della vostra prima modifica. Ciò che inserite qui non è validato: questa pagina non esegue alcun validatore, e un documento fatto dei vostri dati può non essere conforme. Offline, il validatore verifica i codici solo rispetto ai sistemi di codici che quei pacchetti contengono: un codice LOINC o SNOMED CT, e un tag di lingua, non sono verificati. Non è una certificazione, né un’approvazione di HL7 o di HL7 Switzerland.`,

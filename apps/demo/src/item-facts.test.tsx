@@ -4,15 +4,17 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'vitest'
 import { intake, intakeContext, minimal, minimalContext } from '../../../scripts/validator/forms.mjs'
 import { attempt } from './exports.js'
-import { ReadOutView } from './read-out-view.js'
+import { ItemFacts, Said } from './item-facts.js'
+import { readOut, type ReadItem } from './read-out.js'
 import { unnamed, violations } from './test-accessible.js'
-import { WORDS } from './words/index.js'
+import { WORDS, type Language } from './words/index.js'
 
 /**
- * The read-out as the page draws it, of Questionnaires the demo's own does
- * not reach: the corpus's intake, whose items nest and whose conditions
- * hold every operator R4 has, and which has no English; and the minimal
- * form's, which names no language. By role and accessible name, with axe;
+ * What an item says, as the page draws it beside the list, of Questionnaires
+ * the demo's own does not reach: the corpus's intake, whose items nest and
+ * whose conditions hold every operator R4 has, and which has no English; and
+ * the minimal form's, which names no language. Every item's facts are drawn
+ * here at once, each under its text, where the page draws one at a time. By role and accessible name, with axe;
  * a text in another language than the page's is known by its `lang`, and
  * a quotation by its `<q>`, which the accessibility tree does not give.
  */
@@ -29,6 +31,24 @@ const json = (form: unknown, context: unknown): string => {
 }
 
 afterEach(cleanup)
+
+const flat = (items: readonly ReadItem[]): ReadItem[] => items.flatMap((item) => [item, ...flat(item.items)])
+
+/** Every item's facts, each in a list item named by its text, or by its linkId where it has none. */
+function draw(json: string, language: Language): void {
+  const read = readOut(json, language)
+  if (!read.ok) throw new Error(`the read-out stopped at ${read.at}`)
+  render(
+    <ul>
+      {flat(read.items).map((item) => (
+        <li key={item.linkId} aria-label={item.text?.text ?? item.linkId}>
+          <p>{item.text === undefined ? null : <Said wording={item.text} />}</p>
+          <ItemFacts item={item} words={WORDS[language].readOut} />
+        </li>
+      ))}
+    </ul>,
+  )
+}
 
 /**
  * The facts of the item named `name`, a leaf, by term: its description
@@ -52,16 +72,9 @@ const conditions = (name: string): (string | null)[] =>
     .map((each) => each.textContent)
 
 describe("the corpus's intake, drawn", () => {
-  // Nested items drawn flat would hide which questions a group, or a
-  // repeating group, asks; a heading level per depth, and a list inside
-  // its group's item, say it.
-  test('nests each group’s items inside its own, a heading level deeper', async () => {
-    render(<ReadOutView json={json(intake, intakeContext)} language="en" words={en} targetOf={() => undefined} />)
-    const address = screen.getByRole('listitem', { name: 'Adresse' })
-    expect(within(address).getByRole('listitem', { name: 'Ort' })).toBeDefined()
-    expect(screen.getByRole('heading', { name: 'Angaben' }).tagName).toBe('H4')
-    expect(screen.getByRole('heading', { name: 'Adresse' }).tagName).toBe('H5')
-    expect(screen.getByRole('heading', { name: 'Ort' }).tagName).toBe('H6')
+  // axe, over every item type and every condition the corpus has.
+  test('is named and finds axe nothing to say', async () => {
+    draw(json(intake, intakeContext), 'en')
     expect([...(await violations()), ...unnamed()]).toEqual([])
   })
 
@@ -70,7 +83,7 @@ describe("the corpus's intake, drawn", () => {
   // how several conditions join. Said otherwise, a reader would take the
   // condition for another.
   test('says each condition in words, with how several join', () => {
-    render(<ReadOutView json={json(intake, intakeContext)} language="en" words={en} targetOf={() => undefined} />)
+    draw(json(intake, intakeContext), 'en')
     const weight = 'Gewicht in Kilogramm (weight)'
     expect(conditions('Bemerkung zum Gewicht')).toEqual([`${weight} ${en.readOut.numbers['>=']} 150`, `${weight} ${en.readOut.unanswered}`])
     expect(within(screen.getByRole('listitem', { name: 'Bemerkung zum Gewicht' })).getByText(en.readOut.joined.any)).toBeDefined()
@@ -88,7 +101,7 @@ describe("the corpus's intake, drawn", () => {
   // the condition names (0028). Drawn as an empty list, or not at all, the
   // page would say the question offers nothing.
   test('draws answers from a value set by its canonical, and a condition on it by its code', () => {
-    render(<ReadOutView json={json(intake, intakeContext)} language="en" words={en} targetOf={() => undefined} />)
+    draw(json(intake, intakeContext), 'en')
     const w = en.readOut
     const site = 'https://forms.synthetic.invalid/ValueSet/sites'
     expect(facts('Gewünschter Standort')).toMatchObject({ linkId: 'site', [w.options]: `${w.fromValueSet} ${site}` })
@@ -108,7 +121,7 @@ describe("the corpus's intake, drawn", () => {
       .replace('"answerBoolean":true}', '"answerBoolean":false}')
       .replace('"operator":"exists","answerBoolean":false', '"operator":"exists","answerBoolean":true')
       .replace(/"code":"BE","display":"Bern","_display":\{.*?\}\]\}\]\}/, '"code":"BE"')
-    render(<ReadOutView json={changed} language="en" words={en} targetOf={() => undefined} />)
+    draw(changed, 'en')
     expect(conditions('Bemerkung zum Gewicht')[1]).toBe(`Gewicht in Kilogramm (weight) ${en.readOut.answered}`)
     expect(conditions('Einzelheiten')).toEqual([`Einverstanden (consent) ${en.readOut.is} ${en.readOut.no}`, `Kanton (canton) ${en.readOut.is} BE`])
     const options = within(screen.getByRole('listitem', { name: 'Kanton' })).getByRole('list', { name: en.readOut.options })
@@ -116,13 +129,17 @@ describe("the corpus's intake, drawn", () => {
   })
 
   // The intake has no English: each text stands in its own Swiss German,
-  // marked so for a screen reader, and said to be; an item with no text is
-  // headed as having none, never by a text it does not have.
-  test('marks each untranslated text with its language and says so, and heads an item with no text as having none', () => {
-    render(<ReadOutView json={json(intake, intakeContext)} language="en" words={en} targetOf={() => undefined} />)
-    expect(screen.getByRole('heading', { name: 'Kanton' }).querySelector('[lang]')?.getAttribute('lang')).toBe('de-CH')
-    expect(within(screen.getByRole('listitem', { name: 'Kanton' })).getAllByText(`(${en.readOut.untranslated('de-CH')})`)).toHaveLength(4)
-    expect(screen.getByRole('heading', { name: en.readOut.noText })).toBeDefined()
+  // marked so for a screen reader, and said to be.
+  test('marks each untranslated option with its language and says so', () => {
+    draw(json(intake, intakeContext), 'en')
+    const canton = screen.getByRole('listitem', { name: 'Kanton' })
+    const options = within(canton).getByRole('list', { name: en.readOut.options })
+    expect(
+      within(options)
+        .getAllByRole('listitem')
+        .map((option) => option.querySelector('[lang]')?.getAttribute('lang')),
+    ).toEqual(['de-CH', 'de-CH', 'de-CH'])
+    expect(within(options).getAllByText(`(${en.readOut.untranslated('de-CH')})`)).toHaveLength(3)
   })
 
   // Each fact the read-out states is drawn as it is read: a type in words
@@ -130,7 +147,7 @@ describe("the corpus's intake, drawn", () => {
   // whether it repeats. Drawn as a no for every item, or without the code,
   // the page would say less than the resource, or other than it.
   test("states each item's type in words beside its R4 code, and whether it is required and whether it repeats", () => {
-    render(<ReadOutView json={json(intake, intakeContext)} language="en" words={en} targetOf={() => undefined} />)
+    draw(json(intake, intakeContext), 'en')
     const w = en.readOut
     expect(facts('Themen')).toMatchObject({ linkId: 'topics', [w.type]: `${w.types.choice} (choice)`, [w.required]: w.yes, [w.repeats]: w.yes })
     expect(facts('Ort')).toMatchObject({ linkId: 'city', [w.type]: `${w.types.string} (string)`, [w.required]: w.no, [w.repeats]: w.no })
@@ -142,7 +159,7 @@ describe("the corpus's intake, drawn", () => {
   // marked with its language inside its quotation, for a screen reader to
   // read it in.
   test("marks the language of a condition's question and of the option it names", () => {
-    render(<ReadOutView json={json(intake, intakeContext)} language="en" words={en} targetOf={() => undefined} />)
+    draw(json(intake, intakeContext), 'en')
     const [, canton] = within(within(screen.getByRole('listitem', { name: 'Einzelheiten' })).getByRole('list', { name: en.readOut.shownWhen })).getAllByRole(
       'listitem',
     )
@@ -154,21 +171,12 @@ describe("the corpus's intake, drawn", () => {
 })
 
 describe('what a Questionnaire may leave out, drawn', () => {
-  // A title is the resource's to give: one it does not have is not drawn,
-  // not even as an empty one, and its items are drawn all the same.
-  test('draws no title where the resource has none', () => {
-    const bytes = json(minimal, minimalContext).replace('"title":"Minimal",', '')
-    render(<ReadOutView json={bytes} language="en" words={en} targetOf={() => undefined} />)
-    expect(screen.queryByText(en.readOut.title)).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Reason' })).toBeDefined()
-  })
-
   // A condition on a question with no text, as a hidden field has none,
   // names the question by its linkId alone, never by a text or a quotation
   // it does not have.
   test("names a condition's question with no text by its linkId alone", () => {
     const bytes = json(intake, intakeContext).replace('"question":"history","operator":"!="', '"question":"campaign","operator":"!="')
-    render(<ReadOutView json={bytes} language="en" words={en} targetOf={() => undefined} />)
+    draw(bytes, 'en')
     expect(conditions('Einzelheiten zur Vorgeschichte')[0]).toBe(`(campaign) ${en.readOut.isNot} keine`)
     // The one quotation is the answer's.
     const [campaign] = within(
@@ -181,9 +189,12 @@ describe('what a Questionnaire may leave out, drawn', () => {
 describe('a Questionnaire that names no language, drawn', () => {
   // Without `language` the resource says nothing of what its texts are in:
   // marked as of no known language, never as the page's.
-  test('marks its texts as in a language it does not name, and says so', () => {
-    render(<ReadOutView json={json(minimal, minimalContext)} language="fr" words={WORDS.fr} targetOf={() => undefined} />)
-    expect(screen.getByRole('heading', { name: 'Reason' }).querySelector('[lang]')?.getAttribute('lang')).toBe('')
-    expect(screen.getAllByText(`(${WORDS.fr.readOut.unnamedLanguage})`, { normalizer: (text) => text }).length).toBeGreaterThan(1)
+  test('marks its texts as in a language it does not name', () => {
+    draw(json(minimal, minimalContext), 'fr')
+    expect(
+      within(screen.getByRole('listitem', { name: 'Reason' }))
+        .getByText('Reason')
+        .getAttribute('lang'),
+    ).toBe('')
   })
 })

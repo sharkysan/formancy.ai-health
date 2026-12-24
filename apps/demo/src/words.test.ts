@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { sampleOf } from './build/plugin.js'
+import { RESULTS } from './results.js'
 import { firstLanguage, LANGUAGES, WORDS, type Language, type Versions } from './words/index.js'
 
 /**
@@ -15,10 +16,10 @@ import { firstLanguage, LANGUAGES, WORDS, type Language, type Versions } from '.
  */
 const VERSIONS: Versions = { validator: '7.0.2', r4: '4.0.1', sdc: '4.0.0', chOrf: '3.0.2', chCore: '6.0.0', chTerm: '3.3.0', verapdf: '1.30.3' }
 
-/** Every text of `words`, as rendered. */
+/** Every text of `words`, as rendered: one that counts, for one and for several. */
 function texts(words: unknown): string[] {
   if (typeof words === 'string') return [words]
-  if (typeof words === 'function') return [String((words as (argument: unknown) => unknown)(VERSIONS))]
+  if (typeof words === 'function') return [VERSIONS, 1, 2].map((argument) => String((words as (argument: unknown) => unknown)(argument)))
   if (typeof words === 'object' && words !== null) return Object.values(words).flatMap(texts)
   return [String(words)]
 }
@@ -146,7 +147,7 @@ describe("the page's words", () => {
     }
   })
 
-  // The read-out is a reading of the resource below it, and the page says
+  // The list of fields is a reading of the resource beside it, and the page says
   // what it is not, reviewed in each language for its parts: it is read
   // from the JSON, not from the form; what it does not read is in the JSON
   // alone, a read-only or a hidden item's flag among it, which an item
@@ -156,7 +157,7 @@ describe("the page's words", () => {
   // that dropped one would claim more than the page does.
   const READ_OUT: Readonly<Record<Language, readonly string[]>> = {
     'de-CH': [
-      'aus dem JSON darunter',
+      'aus dem JSON daneben',
       'nicht aus dem Formular',
       'Der Rest steht nur im JSON',
       'schreibgeschützt',
@@ -166,7 +167,7 @@ describe("the page's words", () => {
       'zeichnet keinen',
     ],
     fr: [
-      'du JSON ci-dessous',
+      'du JSON à côté',
       'non du formulaire',
       'Le reste n’est que dans le JSON',
       'lecture seule',
@@ -176,7 +177,7 @@ describe("the page's words", () => {
       'n’en dessine aucun',
     ],
     it: [
-      'dal JSON qui sotto',
+      'dal JSON accanto',
       'non dal modulo',
       'Il resto sta solo nel JSON',
       'sola lettura',
@@ -186,7 +187,7 @@ describe("the page's words", () => {
       'non ne disegna nessuno',
     ],
     en: [
-      'from the JSON below',
+      'from the JSON beside them',
       'not from the form',
       'The rest is in the JSON alone',
       'read-only',
@@ -197,28 +198,62 @@ describe("the page's words", () => {
     ],
   }
   test.each(LANGUAGES)("hold the read-out's statements of what it is and is not, in %s", (language) => {
-    expect(READ_OUT[language].filter((part) => !WORDS[language].readOut.intro.includes(part))).toEqual([])
+    expect(READ_OUT[language].filter((part) => !WORDS[language].about.reading.includes(part))).toEqual([])
   })
 
   // The Questionnaire's title is a plain string in formancy's spec 0.15.0,
-  // written untranslated (0006), and the read-out says so of it: the step
-  // that said the Questionnaire was in four languages would say of the
-  // title what the read-out below it denies.
+  // written untranslated (0006), and the list says so of it: a page that
+  // said the Questionnaire was in four languages would say of the title
+  // what the list denies.
   const QUESTIONNAIRE: Readonly<Record<Language, readonly string[]>> = {
     'de-CH': ['seine Items in den vier Sprachen des Formulars', 'sein Titel in der einen Sprache'],
     fr: ['ses items dans les quatre langues du formulaire', 'son titre dans la seule langue'],
     it: ['i suoi item nelle quattro lingue del modulo', 'il titolo nell’unica lingua'],
     en: ['its items in the form’s four languages', 'its title in the one language'],
   }
-  test.each(LANGUAGES)("say in the Questionnaire's step that its items are in four languages and its title in one, in %s", (language) => {
-    expect(QUESTIONNAIRE[language].filter((part) => !WORDS[language].questionnaire.intro.includes(part))).toEqual([])
+  test.each(LANGUAGES)('say of the Questionnaire that its items are in four languages and its title in one, in %s', (language) => {
+    expect(QUESTIONNAIRE[language].filter((part) => !WORDS[language].about.questionnaire.includes(part))).toEqual([])
   })
 
-  // "Questionnaire ist kein Formular?": the form's own step says that the
+  // "Questionnaire ist kein Formular?": the page says of itself that the
   // form is what becomes the Questionnaire, item by item, its keys the
   // linkIds the read-out names, in every language.
-  test('say in the form’s step that the form becomes the Questionnaire, its keys the linkIds', () => {
-    for (const language of LANGUAGES) expect(WORDS[language].form.intro('0.15.0'), language).toMatch(/Questionnaire[^]*linkId/)
+  test('say that the form becomes the Questionnaire, its keys the linkIds', () => {
+    for (const language of LANGUAGES) expect(WORDS[language].about.making('0.15.0'), language).toMatch(/Questionnaire[^]*linkId/)
+  })
+
+  // The verdict is read before anything else, and counts: said of the wrong
+  // result, or of several where there is one, it sends a person looking for
+  // what is not there. A number past one is in the sentence.
+  test('say of each result that it is not made, and how often it is refused, differently for one and for several', () => {
+    for (const language of LANGUAGES) {
+      const { refused } = WORDS[language].verdict
+      const said = RESULTS.flatMap((result) => [refused[result](1), refused[result](3)])
+      expect(new Set(said).size, language).toBe(2 * RESULTS.length)
+      expect(
+        RESULTS.filter((result) => !refused[result](3).includes('3')),
+        language,
+      ).toEqual([])
+    }
+  })
+
+  // The first thing on the page that names the standard is its lead, with
+  // HL7's marks (0003): a word of the page's that stands above it and named
+  // it bare would be the first.
+  test('name the standard nowhere above the lead', () => {
+    for (const language of LANGUAGES) {
+      const { home, title, views, example, form, verdict, list, readOut, why, places } = WORDS[language]
+      expect(
+        texts([home, title, views, example, form, verdict, list, readOut, why, places]).filter((text) => /HL7|FHIR/.test(text)),
+        language,
+      ).toEqual([])
+    }
+  })
+
+  // French sets a space before a colon, a question mark and the like, and
+  // one that breaks leaves the mark alone at the head of the next line.
+  test('hold a French mark to its word by a space that does not break', () => {
+    expect(texts(WORDS.fr).filter((text) => / [:;?»]| !(?!=)|« /.test(text))).toEqual([])
   })
 
   // WCAG 2.2 SC 2.5.3, Label in Name: a way to a field is named by what it

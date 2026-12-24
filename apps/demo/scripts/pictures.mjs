@@ -10,17 +10,19 @@
 //
 // One session, in Chromium (scripts/browsers.mjs's PICTURES_BROWSER): the
 // acts run in their table's order, each starting where the last one left
-// the page, as a person would go -- the page as it opens; the question for
-// the specialist changed and the response's JSON opened; the question
-// cleared, which refuses the response; back to the sample's answers, and
-// the inputs refused on purpose; and the Questionnaire read out. Elements
-// are found by role and accessible name, in English, the language the
-// camera's locale opens the page in; the page's sections are regions named
-// by their headings.
+// the page, as a person would go -- the fields as the page opens, one of
+// them chosen; the question for the specialist changed; the question
+// cleared, which refuses the response; an example broken on purpose; and
+// the sample again, with the letter's document. Elements are found by role
+// and accessible name, in English, the language the camera's locale opens
+// the page in. Every picture is of one part, the page's work whole -- the
+// verdict, the list or the form, and the result beside it, as tall as the
+// window under the bar -- which has no role of its own, and is found by its
+// class.
 //
 // The width is past every breakpoint the page's stylesheets have, read
-// from them as the browser gate reads them (gate-page.mjs), so the form
-// stands beside the resources.
+// from them as the browser gate reads them (gate-page.mjs), so the result
+// stands beside the list and the form.
 //
 // `node scripts/pictures.mjs` from the repository's root runs it and then
 // writes README.md; `pnpm build` first.
@@ -41,83 +43,63 @@ const WITHIN = 30_000
 /** What the question for the specialist is changed to: synthetic, and short enough to stand on one line of the JSON shown. */
 const CHANGED = 'Geänderte synthetische Fragestellung'
 
-/** The status under the form while the answers are the sample's. */
-const SAMPLE = 'The sample’s answers, unchanged: every resource shown is an entry of the synthetic corpus that CI’s validator gate judges, byte for byte.'
-
-/** The page's sections, each a region named by its heading. */
-function sections(page) {
-  const region = (name) => page.getByRole('region', { name, exact: true })
-  return {
-    Form: region('The form'),
-    Questionnaire: region('The Questionnaire'),
-    Response: region('The answers, as a QuestionnaireResponse'),
-    Document: region('The referral, as a CH ORF document'),
-    Refused: region('Refused on purpose'),
-  }
-}
+/** The page's work, whole: the verdict, the list or the form, and the result beside it (0038). */
+const parts = (page) => ({ Workbench: page.locator('.work') })
 
 /**
  * The question for the specialist: its label, and the asterisk Blueprint
  * draws after a required field's as generated content, which the browser's
- * accessible name includes (gate-journey.mjs's `named`).
+ * accessible name includes (gate-visitor.mjs's `named`).
  */
 const question = (page) => page.getByRole('textbox', { name: /^Question for the specialist\*?$/ })
+
+const press = (page, name) => page.getByRole('button', { name, exact: true }).click()
 
 /** `text` as a pattern that matches it literally. */
 const literally = (text) => new RegExp(text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 
+/** Once the page's work says `text`: a state is waited for by what the page says of it, and the comparison says whether the rest is as it was. */
+const until = (page, text, what) => untilSnapshot(parts(page).Workbench, literally(text), { within: WITHIN, what })
+
 const acts = {
-  'demo-form': async (page) => {
-    const { Form } = sections(page)
-    await untilSnapshot(Form, literally(SAMPLE), { within: WITHIN, what: 'the sample’s status under the form' })
-    return { parts: { Form } }
+  'demo-fields': async (page) => {
+    await until(page, 'Everything is made', 'the sample’s resources made')
+    await press(page, 'Language to interpret')
+    await until(page, 'To the field in the form: Language to interpret', 'the item chosen beside the list')
+    return { parts: parts(page) }
   },
 
   'demo-changed': async (page) => {
-    const { Response, Document } = sections(page)
-    const field = question(page)
-    await field.fill(CHANGED)
-    await field.press('Tab')
-    // The caption: made again from the answers, no longer the corpus's entry.
-    await untilSnapshot(Response, /- paragraph: Made by @formancy\/health-questionnaire\.$/m, {
-      within: WITHIN,
-      what: 'the response made of the changed answers',
-    })
-    // The document too, though not pictured: it is made of the same answers,
-    // and a page still making it would be pictured in one moment of it.
-    await untilSnapshot(Document, /- paragraph: Made by @formancy\/health-ch\.$/m, { within: WITHIN, what: 'the CH ORF document made of the changed answers' })
-    await Response.getByText('Show the JSON', { exact: true }).click()
-    const json = Response.getByRole('region', { name: 'The answers, as a QuestionnaireResponse as JSON', exact: true })
-    await untilSnapshot(json, literally(CHANGED), { within: WITHIN, what: 'the changed answer in the response’s JSON' })
-    // The response alone, the README's hero: the JSON a vendor's application gets back.
-    return { parts: { Response } }
+    await press(page, 'Fill in')
+    await question(page).fill(CHANGED)
+    // Made again from the answers, no longer the corpus's entry, and its new line counted.
+    await until(page, 'is new from your last change', 'the response made of the changed answers')
+    return { parts: parts(page) }
   },
 
   'demo-refused': async (page) => {
-    const { Response, Document } = sections(page)
     const field = question(page)
     await field.fill('')
     await field.press('Tab')
-    await untilSnapshot(Response, /- paragraph: "Refused by @formancy\/health-questionnaire:"$/m, { within: WITHIN, what: 'the response refused' })
     // The state, not its words: a sentence reworded is the comparison's to say, with its diff.
-    await untilSnapshot(Document, /- paragraph: "Not made: /, { within: WITHIN, what: 'the CH ORF document not made' })
-    return { parts: { Response, Document } }
+    await until(page, 'No QuestionnaireResponse', 'the response refused')
+    await field.focus()
+    return { parts: parts(page) }
   },
 
   'demo-on-purpose': async (page) => {
-    const { Form, Refused } = sections(page)
-    // Back to the sample, as a person leaves the demo: the cases refused on
-    // purpose are fixed inputs, and do not change with the answers.
-    await Form.getByRole('button', { name: 'Back to the sample answers', exact: true }).click()
-    await untilSnapshot(Form, literally(SAMPLE), { within: WITHIN, what: 'the sample’s answers again' })
-    await untilSnapshot(Refused, /context\.patient\.ahvn13: its check digit/, { within: WITHIN, what: 'the AHV number refused' })
-    return { parts: { Refused } }
+    await page.getByRole('combobox', { name: 'Example', exact: true }).selectOption('unmapped')
+    await until(page, 'No Questionnaire:', 'the form refused')
+    return { parts: parts(page) }
   },
 
-  'demo-read-out': async (page) => {
-    const { Questionnaire } = sections(page)
-    await Questionnaire.getByRole('list', { name: 'What the Questionnaire says', exact: true }).waitFor()
-    return { parts: { Questionnaire } }
+  'demo-letter': async (page) => {
+    // Back to the sample, as a person leaves an example.
+    await page.getByRole('combobox', { name: 'Example', exact: true }).selectOption('sample')
+    await until(page, 'Everything is made', 'the sample’s resources again')
+    await press(page, 'Letter')
+    await until(page, 'Made by @formancy/health-document', 'the letter’s document')
+    return { parts: parts(page) }
   },
 }
 
@@ -143,7 +125,7 @@ try {
     browserType: playwright[PICTURES_BROWSER],
     playwright: createRequire(import.meta.url)('playwright/package.json').version,
     // Past every breakpoint (layoutOf), which the camera holds it to: the
-    // form beside the resources. A laptop's width, which the gate measures
+    // result beside the list and the form. A laptop's width, which the gate measures
     // too.
     width: 1440,
     layout: layoutOf(sheets),

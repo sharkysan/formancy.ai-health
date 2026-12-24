@@ -16,7 +16,9 @@
  * reads before they ship.
  */
 import type { FormWords } from '@formancy/core/words'
+import type { ExampleId } from '../examples.js'
 import type { ItemType } from '../read-out.js'
+import type { ResultId } from '../results.js'
 import { de } from './de.js'
 import { en } from './en.js'
 import { fr } from './fr.js'
@@ -41,8 +43,14 @@ export interface Versions {
 /** R4's orderings, said in words of a number or of a moment. */
 export type Ordering = '>' | '<' | '>=' | '<='
 
-/** The five inputs the page has refused on purpose. */
-export type OnPurpose = 'version' | 'unmapped' | 'ahv' | 'gln' | 'not-pdfa'
+/** The five ways the page opens the referral broken on purpose (src/examples.ts). */
+export type OnPurpose = Exclude<ExampleId, 'sample'>
+
+/** Something counted, said in the page's language: one of it, or several. */
+export type Counted = (count: number) => string
+
+/** The rules of a refusal the page has words of its own for; `other` for the rest. */
+export type Reached = 'version' | 'unmapped' | 'required' | 'bound' | 'grammar' | 'check-digit' | 'mismatch' | 'other'
 
 export interface Words {
   /** The language's name in itself, as the language select offers it. */
@@ -60,18 +68,59 @@ export interface Words {
    * every word the demo's form draws in the states a visitor reaches.
    */
   readonly formancy: FormWords
+  /** The way back to formancy.ai, at the head of the page. */
+  readonly home: string
+  /** What the page's main part shows: the list of fields, or the form to fill in. */
+  readonly views: { readonly label: string; readonly fields: string; readonly fill: string }
+  /** The choice of what is open; the referral broken on purpose is named by `refused`. */
+  readonly example: { readonly label: string; readonly sample: string }
+  /** The form, and what the page says of the answers it holds. */
   readonly form: {
     readonly heading: string
-    readonly intro: (formancy: string) => string
     readonly sample: string
     readonly changed: string
+    readonly broken: string
     readonly reset: string
+  }
+  /** The one thing said of everything made, at the head of the page (src/results.ts). */
+  readonly verdict: {
     readonly made: string
-    readonly refused: (count: string) => string
+    readonly refused: Readonly<Record<ResultId, Counted>>
+    readonly toPlace: string
+    readonly toNextPlace: string
+  }
+  /** What a refusal is about where no field is. */
+  readonly places: { readonly form: string; readonly context: string; readonly letter: string }
+  readonly list: {
+    readonly heading: string
+    readonly field: string
+    /** Said over the form's own fields, where there is no Questionnaire to read. */
+    readonly fromForm: string
+  }
+  /**
+   * What a refusal's rule means, said before the package's own words: for
+   * the rules the page's examples and a visitor's typing reach, and for any
+   * other, that the package refuses.
+   */
+  readonly why: Readonly<Record<Reached, string>>
+  /** What was made, beside the list or the form. */
+  readonly results: {
+    readonly label: string
+    readonly tabs: Readonly<Record<ResultId, string>>
+    /** The way to the result where the window is too narrow to hold it beside the list. */
+    readonly show: string
+    readonly previous: string
+    readonly next: string
+    readonly close: string
+    readonly placeInForm: string
+    readonly translations: Counted
+    readonly long: (letters: string) => string
+    readonly copy: string
+    readonly copied: string
+    readonly notCopied: string
+    readonly fresh: Counted
   }
   readonly resources: {
-    readonly intro: string
-    readonly show: string
     readonly asJson: (resource: string) => string
     readonly download: (file: string) => string
     readonly madeBy: (maker: string) => string
@@ -79,13 +128,9 @@ export interface Words {
     readonly refusedBy: (maker: string) => string
     readonly failed: string
   }
-  readonly questionnaire: { readonly heading: string; readonly intro: string }
+  readonly questionnaire: { readonly heading: string }
   /** The Questionnaire read out from its JSON, item by item (0013). */
   readonly readOut: {
-    readonly heading: string
-    /** What it is read from, and what it is not. */
-    readonly intro: string
-    readonly title: string
     readonly type: string
     /** Each item type the read-out reads, in words. */
     readonly types: Readonly<Record<ItemType, string>>
@@ -120,8 +165,8 @@ export interface Words {
     /** What the page says where the read-out stopped: the JSON alone stands. */
     readonly unread: string
   }
-  readonly response: { readonly heading: string; readonly intro: string }
-  readonly document: { readonly heading: string; readonly intro: string; readonly notMade: string }
+  readonly response: { readonly heading: string; readonly notMade: string }
+  readonly document: { readonly heading: string; readonly notMade: string }
   readonly letter: {
     readonly heading: string
     readonly intro: (report: string) => string
@@ -129,14 +174,19 @@ export interface Words {
     readonly data: string
     readonly binary: string
   }
+  /** Each way the referral is broken on purpose: its name, as it is chosen, and what is wrong in it. */
   readonly refused: {
-    readonly heading: string
-    readonly intro: string
     readonly cases: { readonly [Case in OnPurpose]: { readonly heading: string; readonly what: string } }
   }
   readonly about: {
     readonly heading: string
     readonly evaluation: string
+    /** The form, what becomes of it, and who makes and refuses each resource. */
+    readonly making: (formancy: string) => string
+    /** What the list of fields is read from, and what it is not (0013). */
+    readonly reading: string
+    readonly questionnaire: string
+    readonly document: string
     readonly purpose: string
     readonly conformance: (versions: Versions) => string
     readonly register: string

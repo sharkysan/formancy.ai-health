@@ -114,8 +114,8 @@ repository's, so it holds the same line from the other side
 Its sample is the corpus's, its people synthetic and its identifiers fixed,
 and no field asks for one; the page says that a real patient's data does
 not belong in it, and keeps and sends nothing of what is typed. Its
-refusals on purpose say no digit of the identifiers they refuse
-([`on-purpose.test.ts`](../../apps/demo/src/on-purpose.test.ts)), and an
+examples broken on purpose say no digit of the identifiers they are refused
+for ([`examples.test.ts`](../../apps/demo/src/examples.test.ts)), and an
 error the page catches is said on the page and logged nowhere, since it
 may quote what was typed. What a visitor pastes anyway is theirs, and the
 browser's own services and extensions are beyond the page.
