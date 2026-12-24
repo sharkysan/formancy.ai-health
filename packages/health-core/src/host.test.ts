@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { codeOf, known, needed, objectAt, optional, readItems, text, valueAt } from './host.js'
+import { codeOf, known, needed, objectAt, optional, readItems, string, text, valueAt } from './host.js'
 import { Refusals } from './refusals.js'
 import { date } from './strings.js'
 import { refusalOf } from './test-support.js'
@@ -106,6 +106,20 @@ describe('text', () => {
     const refusal = refusalOf(() => text(value, 'context.patient.name.family'))
     expect(refusal).toMatchObject({ rule: 'grammar', path: 'context.patient.name.family', type: 'string' })
     expect(refusal.message).not.toContain('Beispiel')
+  })
+})
+
+describe('string', () => {
+  // A form's text and an answer are what somebody wrote, and one of spaces
+  // is one: the package that maps it says whether it is an answer. Only the
+  // characters are held here, and a translation's refusal says in which
+  // language it is, or a host would look for it in every catalogue.
+  test('keeps a string of whitespace, and refuses what a resource cannot carry in the language it is in', () => {
+    expect(string(' \t\n', 'answers.reason')).toBe(' \t\n')
+    expect(refusalOf(() => string('Mo\ud83d', 'form.title'))).toMatchObject({ rule: 'grammar', path: 'form.title', type: 'string', language: undefined })
+    const refusal = refusalOf(() => string('Mo\u000btif', 'form.model.fields[0].label', 'fr'))
+    expect(refusal).toMatchObject({ rule: 'grammar', language: 'fr' })
+    expect(refusal.message).not.toMatch(/Mo|tif/)
   })
 })
 

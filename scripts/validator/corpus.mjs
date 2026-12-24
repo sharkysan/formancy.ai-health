@@ -208,6 +208,20 @@ function responseOutput(core, { toQuestionnaireResponse }) {
       }),
     },
     {
+      file: 'questionnaireresponse-control-character.json',
+      why: 'an answer holding a vertical tab, as a text pasted out of a word processor may, which no XML form of the resource can carry, and which the package refuses naming the field (0045); of half a surrogate pair, which it refuses too, the validator says nothing (measured)',
+      expect: [
+        {
+          severity: 'warning',
+          id: 'UNICODE_XML_BAD_CHARS',
+          expression: `QuestionnaireResponse.item[0].item[${String(familyName)}].answer[0].value.ofType(string)`,
+        },
+      ],
+      resource: broken(urgent, (resource) => {
+        about(resource)[familyName].answer = [{ valueString: 'Synthetisch\u000bgetrennt' }]
+      }),
+    },
+    {
       file: 'questionnaireresponse-answer-on-skipped-page.json',
       why: 'an answer on an item the other answers disable: the contact page the routine intake skips, whose phone number formancy keeps and the package leaves out',
       expect: [{ severity: 'error', id: 'Questionnaire_QR_Item_NotEnabled2', expression: 'QuestionnaireResponse.item[1]' }],

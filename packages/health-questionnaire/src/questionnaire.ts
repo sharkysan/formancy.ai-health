@@ -17,7 +17,7 @@
  * random source, so the same form and context give the same resource, and
  * `writeJson` the same bytes.
  */
-import { code, member, Refusals, uri, type Refusal } from '@formancy/health-core'
+import { code, member, Refusals, string, uri, type Refusal } from '@formancy/health-core'
 import type { FormSchema } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
 import { checkContext, type CheckedContext, type QuestionnaireContext } from './context.js'
@@ -135,6 +135,7 @@ export function mapForm(form: FormSchema, context: CheckedContext | undefined, r
   if (read === undefined || context === undefined) return undefined
   const url = `${context.base}/Questionnaire/${read.id}`
   const places = placesOf(read)
+  refusals.take(() => string(read.title, member(FORM, 'title')))
   const texts = new Texts(read, context.languages, refusals)
   const effects = ruleEffects(read, places, url, context.base, refusals)
   holdToFields(context.observations, places.all, (place) => itemTypeOf(place.field), refusals)

@@ -156,6 +156,8 @@ even when an administrator wrote them
   surrogate alone, U+FFFE and U+FFFF, stricter than R4, which says only
   that a string SHOULD not hold them, by the one rule a narrative's text is
   held to too ([`characters.ts`](../../packages/health-core/src/characters.ts)).
+  A form's texts and a person's answers are held to it by `string`, and
+  refused at their field ([0045](../decisions/0045-a-forms-texts-and-a-persons-answers-hold-only-characters-a-resource-can-carry.md)).
   A narrative is made here, never taken from a host, its titles escaped,
   since a host's XHTML would need a reader of R4's allowed markup ([0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
 - **What is not bounded**: a PDF's size, which nothing has measured a bound
