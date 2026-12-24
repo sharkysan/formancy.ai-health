@@ -129,14 +129,8 @@ export const linesDrawn = (region, className) =>
     }
   }, className)
 
-/**
- * Null where the element with the keyboard's focus and every label of it
- * stand whole inside the window, its layout viewport, with nothing drawn
- * over their middle -- the line at the head of the page stays in view while
- * the page scrolls under it -- or which do not and where. `labelled` false
- * asks of the control alone.
- */
-export const inTheWindow = (page, { labelled = true } = {}) =>
+/** Where the element with the keyboard's focus and, `labelled`, every label of it are not whole inside the window, its layout viewport, or are under something; null where they are. */
+const outOfTheWindow = (page, labelled) =>
   page.evaluate((withLabels) => {
     const control = document.activeElement
     const labels = withLabels ? [...(control?.labels ?? [])] : []
@@ -152,3 +146,20 @@ export const inTheWindow = (page, { labelled = true } = {}) =>
     })
     return out.length === 0 ? null : out.join(', ')
   }, labelled)
+
+/**
+ * Null once the element with the keyboard's focus and every label of it
+ * stand whole inside the window, with nothing drawn over their middle --
+ * the line at the head of the page stays in view while the page scrolls
+ * under it -- within a second, as `focused` waits, or which do not and
+ * where: a browser may scroll to what it focused in a later frame than it
+ * focuses it. `labelled` false asks of the control alone.
+ */
+export async function inTheWindow(page, { labelled = true } = {}) {
+  const deadline = Date.now() + 1_000
+  for (;;) {
+    const out = await outOfTheWindow(page, labelled)
+    if (out === null || Date.now() > deadline) return out
+    await page.waitForTimeout(50)
+  }
+}
