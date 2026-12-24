@@ -1,6 +1,6 @@
 # 0016 — Picture the demo in the README by a script, in Chromium alone: whole sections of states the page reaches, each caption held to the text those sections hold, by the guards, by a check in CI's browser job and by the release report
 
-- **Status:** accepted
+- **Status:** accepted; each picture of the page's work whole, the verdict, the list or the form and the result, in five states, by [0038](0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md)
 - **Date:** 2026-10-20
 - **Deciders:** Daniel Bacher
 - **Verified by:** the repository's guards, the pictures' check and the

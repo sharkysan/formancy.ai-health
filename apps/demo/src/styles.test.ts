@@ -53,9 +53,14 @@ function isColour(word: string): boolean {
  * The words and functions of `value` a colour could be: each hex, each
  * function by its name and arguments, each identifier. A `var()` is a
  * theme's variable and no colour of the page's, which the style would take
- * as one; its fallback, where it has one, is the page's own and is read.
+ * as one; its fallback, where it has one, is the page's own and is read. So
+ * would it an `attr()`, which is the text of an attribute the page writes.
  */
-const wordsOf = (value: string): string[] => value.replace(/var\(\s*--[\w-]+\s*,?/g, '(').match(/#[\da-f]+|[a-z-]+\([^()]*\)|[a-z][a-z-]*/gi) ?? []
+const wordsOf = (value: string): string[] =>
+  value
+    .replaceAll(/\battr\(\s*[\w-]+\s*\)/g, '')
+    .replace(/var\(\s*--[\w-]+\s*,?/g, '(')
+    .match(/#[\da-f]+|[a-z-]+\([^()]*\)|[a-z][a-z-]*/gi) ?? []
 
 /**
  * A colour function, by its name, wherever it stands in a value: one that
@@ -168,8 +173,8 @@ function stylesWritten(file: string, text: string): string[] {
 describe("the demo's stylesheets", () => {
   // A guard on the guard: a walk that found no stylesheet would hold
   // nothing to every rule below.
-  test('are read, the layout and the faces', () => {
-    expect(stylesheets.map(({ file }) => file)).toEqual(['styles/demo.css', 'styles/fonts.css'])
+  test('are read, the frame, its two parts and the faces', () => {
+    expect(stylesheets.map(({ file }) => file)).toEqual(['styles/demo.css', 'styles/fields.css', 'styles/fonts.css', 'styles/result.css'])
   })
 
   // A colour written here is a palette of the page's own, which drifts
@@ -196,6 +201,8 @@ describe("the demo's stylesheets", () => {
     ['light-dark of two theme variables', 'color: light-dark(var(--wb-ink), var(--wb-paper))', true],
     ['a theme variable as it is', 'color: var(--wb-signal)', false],
     ['a keyword', 'color: inherit', false],
+    ['an attribute’s text', 'content: attr(data-line)', false],
+    ['a colour beside an attribute’s text', 'content: attr(data-line) red', true],
   ])('find %s as a colour of the page, or not: %s', (_name, declaration, found) => {
     const [property = '', value = ''] = declaration.split(/:\s*/)
     expect(property !== '' && [...wordsOf(value).filter(isColour), ...(value.match(COLOUR_FUNCTION) ?? [])].length > 0).toBe(found)
@@ -288,6 +295,8 @@ describe('the stylesheets main.tsx imports', () => {
       ...WORN.map((file) => `@formancy/themes/${file}`),
       './styles/fonts.css',
       './styles/demo.css',
+      './styles/fields.css',
+      './styles/result.css',
     ])
   })
 

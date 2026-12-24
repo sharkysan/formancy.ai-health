@@ -1,0 +1,272 @@
+/*
+ * The result: the field chosen, what the Questionnaire says of it, the
+ * JSON at its lines, and what a person takes along (0038). Beside the list,
+ * or, below 56rem, over the page while it is looked at, which is the page's
+ * one motion. Colours as demo.css says.
+ */
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  background: var(--wb-panel);
+  border-inline-start: 1px solid var(--edge);
+}
+
+.detail > header {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.5rem 0.5rem 0.375rem 1rem;
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  min-inline-size: 0;
+}
+
+.name h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.name h2:focus {
+  outline: none;
+}
+
+.name code,
+.not-shown {
+  color: var(--muted);
+}
+
+.close {
+  display: none;
+}
+
+.detail .tabs {
+  flex: none;
+  padding-inline: 0.5rem;
+  overflow-x: auto;
+  border-block-end: 1px solid var(--edge);
+  scrollbar-width: none;
+}
+
+.made,
+.unmade,
+.letter {
+  padding: 0.5rem 1rem 0;
+}
+
+.made,
+.letter {
+  color: var(--muted);
+}
+
+.unmade {
+  color: var(--invalid);
+}
+
+.untranslated {
+  color: var(--muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.125rem 0.75rem;
+  padding: 0.5rem 1rem 0.25rem;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Options and conditions run on in a line, a comma between them, as a person would say them. */
+.facts ul {
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  display: inline;
+}
+
+.facts li:not(:last-child)::after {
+  content: ', ';
+}
+
+.json {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  margin: 0.5rem 0 0;
+  padding-block: 0.25rem 0.75rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-block-start: 1px solid var(--edge);
+  scrollbar-color: var(--edge-strong) var(--wb-panel);
+}
+
+.json:focus-visible {
+  outline-offset: -3px;
+}
+
+.line {
+  position: relative;
+  display: block;
+  padding-inline: 4rem 1rem;
+}
+
+.line::before {
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: 3.25rem;
+  text-align: end;
+  content: attr(data-line);
+}
+
+.line.chosen {
+  color: var(--text);
+  background: var(--wb-surface);
+}
+
+.line.fresh {
+  font-weight: 500;
+  color: var(--server);
+}
+
+.unfold {
+  min-block-size: 1.5rem;
+  padding: 0 0.5rem;
+  font-family: var(--wb-sans);
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--edge-strong);
+  border-radius: 5px;
+}
+
+.unfold:hover {
+  color: var(--text);
+  border-color: var(--client);
+}
+
+.refusals {
+  display: grid;
+  gap: 0.75rem;
+  max-block-size: 50%;
+  padding: 0.5rem 1rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.refusals p:first-child {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--invalid);
+}
+
+.refusals .icon {
+  margin-block-start: 2px;
+}
+
+.refusals [lang='en'] {
+  padding-inline-start: 1.5rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.letter {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+.letter fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.letter label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-block-size: 2rem;
+  color: var(--text);
+}
+
+.letter input {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  margin: 0;
+}
+
+.take {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  background: var(--wb-bench);
+  border-block-start: 1px solid var(--edge);
+}
+
+.brought {
+  flex-basis: 100%;
+  color: var(--server);
+}
+
+.said {
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------- where there is no room beside the list */
+
+@media (max-width: 56rem) {
+  .detail {
+    display: none;
+  }
+
+  .covered .detail {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    border: 0;
+    animation: come-up 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .close {
+    display: inline-flex;
+  }
+}
+
+@keyframes come-up {
+  from {
+    translate: 0 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .covered .detail {
+    animation: none;
+  }
+}

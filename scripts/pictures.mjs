@@ -5,7 +5,7 @@
 //
 //   node scripts/pictures.mjs                      retake every picture whose text changed, or that has no record or no file
 //   node scripts/pictures.mjs --all                retake every picture, on an empty record: the one way to a new look
-//   node scripts/pictures.mjs --scene demo-form    retake those scenes (repeatable)
+//   node scripts/pictures.mjs --scene demo-fields  retake those scenes (repeatable)
 //   node scripts/pictures.mjs --check              walk every scene and compare its text with the record; write nothing
 //   node scripts/pictures.mjs --review <dir>       also write each new picture, decoded to PNG, into <dir> outside the repository
 //

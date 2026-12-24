@@ -467,7 +467,7 @@ describe('the README pictures’ check', () => {
     // One that stopped says why, rather than every scene after the one it stopped at.
     expect(
       withDefect((inputs) => {
-        check(inputs).walked = ['demo-form']
+        check(inputs).walked = ['demo-fields']
         check(inputs).error = 'demo-refused: the response refused never came'
       }),
     ).toEqual(['the pictures’ check of apps/demo ended with an error: demo-refused: the response refused never came'])

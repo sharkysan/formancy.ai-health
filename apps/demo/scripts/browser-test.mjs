@@ -11,9 +11,10 @@
 //     and without;
 //   - the keyboard path: from the top of the page the first Tab reaches the
 //     skip link, on screen, and Enter on it puts the keyboard on <main>,
-//     where the next Tab reaches the form's first field; from there every
-//     field in its order and the submit control; and where each control
-//     the journey presses leaves the keyboard;
+//     where the next Tab reaches the list's first row; from there the
+//     arrows through every row; every field of the form in its order and
+//     its submit control; and where each control the journey presses leaves
+//     the keyboard, the result open over the page among them (0038);
 //   - axe's default rules and its target-size rule find nothing, and
 //     contrast and target size were measured, in each state the journey
 //     reaches, in each of the page's languages;
@@ -26,12 +27,14 @@
 //     it bundles it links to are the file its build wrote;
 //   - the journey (gate-journey.mjs): the resources the browser makes of
 //     the sample are the validator gate's corpus entries, byte for byte;
-//     the Questionnaire is read out item by item in the page's language,
-//     and each item's way to its field puts the keyboard there; a
-//     change reaches them and the page says so; a change of language keeps
-//     the answers; a required answer cleared is refused; the way back gives
-//     the sample's bytes again; and every download is the bytes shown, the
-//     letter's PDF the bytes its Bundles carry;
+//     the list names the Questionnaire's items in the page's language, each
+//     row brings its lines up in the JSON, and each item's way to its field
+//     puts the keyboard there; a change reaches the results, is marked in
+//     them, and the page says so; a change of language keeps the answers; a
+//     required answer cleared is refused; the way back gives the sample's
+//     bytes again; each example broken on purpose is refused for its rule;
+//     and every download is the bytes shown, the letter's PDF the bytes its
+//     Bundles carry;
 //   - what the page says of what is typed (gate-privacy.mjs): nothing it
 //     asked for came from elsewhere, nothing at all was asked for once it
 //     had settled, whatever was typed, no cookie was set, nothing was
@@ -97,6 +100,8 @@ async function measured(gate, page, state) {
   check(`${state}: no sideways scroll`, width.overflow > 0 ? `${String(width.overflow)}px of horizontal overflow` : null)
   check(`${state}: nothing past either edge`, width.past.length === 0 ? null : width.past.join('; '))
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined))
+  // From the top: further down a narrow window, the verdict stands over what goes by under it (0038), and axe decides neither.
+  await page.evaluate(() => window.scrollTo(0, 0))
   const result = await audit(page)
   gate.axe(result.axe)
   check(`${state}: axe's default rules and target size find nothing`, result.violations.length === 0 ? null : result.violations.join('; '))
@@ -263,6 +268,9 @@ async function pass(gate, { browser, name }, { url, headers }, { label, width, h
       languages: modules.words.LANGUAGES,
       files: modules.exports.FILES,
       pdfFile: modules.exports.PDF_FILE,
+      results: modules.results.RESULTS,
+      examples: modules.examples.EXAMPLES,
+      narrow: modules.narrow.NARROW,
       expected: modules.expected,
       measured: (state) => measured(gate, page, state),
     })
@@ -306,7 +314,14 @@ async function launch(name, options) {
 async function prepare() {
   await build({ root: app, logLevel: 'warn' })
   if (!existsSync(join(dist, 'index.html'))) throw new Error('vite build wrote no apps/demo/dist/index.html')
-  const modules = { words: await pageModule('words/index.ts'), exports: await pageModule('exports.ts'), links: await pageModule('links.ts') }
+  const modules = {
+    words: await pageModule('words/index.ts'),
+    exports: await pageModule('exports.ts'),
+    links: await pageModule('links.ts'),
+    results: await pageModule('results.ts'),
+    examples: await pageModule('examples.ts'),
+    narrow: await pageModule('narrow.ts'),
+  }
   const list = passes(modules.words.LANGUAGES)
   modules.expected = await corpusBytes()
   // Under the path formancy.ai serves the demo at, with the headers the

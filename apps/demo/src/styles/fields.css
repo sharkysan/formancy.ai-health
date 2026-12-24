@@ -1,0 +1,205 @@
+/*
+ * The list of fields, a row each, and the form on its paper: what stands in
+ * the wider part of the bench (0038). A row's condition goes first where
+ * there is less room, then whether it is required, then its linkId: each
+ * stands beside the list too. Colours as demo.css says.
+ */
+
+.note {
+  max-inline-size: 72ch;
+  padding: 0.625rem 1rem;
+}
+
+.note + .note {
+  padding-block-start: 0;
+}
+
+.about-page {
+  display: grid;
+  gap: 0.75rem;
+  max-inline-size: 72ch;
+  padding: 1.25rem 1rem 1.5rem;
+  color: var(--muted);
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  padding: 0.5rem 1rem;
+  text-align: start;
+}
+
+th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  block-size: 2rem;
+  padding: 0 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: start;
+  white-space: nowrap;
+  background: var(--wb-bench);
+}
+
+td {
+  block-size: 2rem;
+  padding: 0 0.75rem;
+  border-block-start: 1px solid var(--edge);
+}
+
+th:first-child,
+td:first-child {
+  padding-inline-start: 1rem;
+}
+
+/* A field in a group stands under it; deeper than four, at the fourth. */
+td.depth-1 {
+  padding-inline-start: 2.25rem;
+}
+
+td.depth-2 {
+  padding-inline-start: 3.5rem;
+}
+
+td.depth-3 {
+  padding-inline-start: 4.75rem;
+}
+
+td.depth-4 {
+  padding-inline-start: 6rem;
+}
+
+td:first-child {
+  white-space: nowrap;
+}
+
+/* The condition takes what is left, and is cut there: whole, it stands beside the list. */
+th.when,
+td.when {
+  inline-size: 100%;
+  max-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Where no condition stands, the field's name takes what is left. */
+.own th:first-child {
+  inline-size: 100%;
+}
+
+tbody tr {
+  cursor: pointer;
+  background: var(--wb-panel);
+}
+
+tbody tr:hover,
+tbody tr.chosen {
+  background: var(--wb-surface);
+}
+
+td button {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-block-size: 1.5rem;
+  padding: 0;
+  font-weight: 500;
+  text-align: start;
+  background: none;
+  border: 0;
+}
+
+.chosen td button {
+  font-weight: 600;
+  color: var(--client);
+}
+
+td code {
+  color: var(--muted);
+}
+
+tr.bad .icon,
+tr.bad td:first-child {
+  color: var(--invalid);
+}
+
+.why td:first-child {
+  block-size: auto;
+  padding: 0 0.75rem 0.5rem 2.5rem;
+  color: var(--invalid);
+  white-space: normal;
+  border-block-start: 0;
+}
+
+.pane > .banner {
+  max-inline-size: 38rem;
+  padding: 1rem 0 0;
+  margin-inline: auto;
+  color: var(--muted);
+}
+
+/* The form on its paper, Blueprint's ground, which its ink is drawn for: a rule that reads --fm-paper names the theme it is declared under. */
+.paper {
+  max-inline-size: 38rem;
+  padding: 1.5rem 1.75rem 1.75rem;
+  margin: 1rem auto 1.5rem;
+  border-radius: 6px;
+}
+
+.paper[data-formancy-theme='blueprint'] {
+  background: var(--fm-paper);
+}
+
+/* ---------------------------------------------------------- where there is less room */
+
+@media (max-width: 80rem) {
+  .when {
+    display: none;
+  }
+
+  /* With the condition gone, the field's name takes what is left. */
+  th:first-child {
+    inline-size: 100%;
+  }
+}
+
+@media (max-width: 64rem) {
+  .required {
+    display: none;
+  }
+}
+
+@media (max-width: 56rem) {
+  th {
+    position: static;
+  }
+
+  td:first-child {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 40rem) {
+  .key {
+    display: none;
+  }
+
+  td {
+    block-size: 2.75rem;
+  }
+
+  .paper {
+    padding: 1.25rem 1rem;
+    margin: 1rem 0 0;
+    border-radius: 0;
+  }
+
+  .pane > .banner {
+    padding-inline: 1rem;
+  }
+}

@@ -8,7 +8,7 @@
 // on its paper, as the admin's previews are; then the faces, from this
 // build. Each as @formancy/themes ships it at the release the manifest
 // pins, imported, never copied (0002, 0012, 0015): the page's own
-// stylesheet states no colour and declares no variable. styles.test.ts
+// stylesheets state no colour and declare no variable. styles.test.ts
 // holds the order and the rest, and the browser gate the room as the
 // browser computes it.
 import '@formancy/themes/workbench.css'
@@ -16,6 +16,8 @@ import '@formancy/themes/room.css'
 import '@formancy/themes/blueprint.css'
 import './styles/fonts.css'
 import './styles/demo.css'
+import './styles/fields.css'
+import './styles/result.css'
 import { fromBase64Binary } from '@formancy/health-core'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

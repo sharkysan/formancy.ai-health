@@ -306,18 +306,26 @@ a visitor opens formancy.ai/health/
    │     every face asked for at once; THIRD-PARTY-NOTICES.txt, if its link is followed
    ├─ 2. the build's modules: the corpus's sample, the letter's bytes, the facts
    ├─ 3. formancy's engine from the sample's answers, its capabilities constants
-   ├─ 4. made once: the Questionnaire, the letter's two Bundles, the inputs refused
-   │     on purpose, each by the package named beside it; the Questionnaire read
-   │     out of its own bytes, in the page's language                  (read-out.ts)
-   ├─ 5. an answer changed ─▶ engine.subscribe ─▶ the response and the CH ORF
-   │     document made again from engine.value(), or every refusal said, beside
-   │     the form in the window, or first under it where there is one column
-   ├─ 6. a language chosen ─▶ a new engine, from the answers the old one held,
+   ├─ 4. made of what is open: the Questionnaire, the response, the CH ORF
+   │     document and the letter's Bundle, each by the package named beside it,
+   │     and one verdict over them                          (exports.ts, results.ts)
+   │     the Questionnaire read out of its own bytes, in the page's language, a
+   │     row for each item                                   (read-out.ts, rows.ts)
+   ├─ 5. a row chosen ─▶ the lines of its item in the result beside the list, or
+   │     over it where the window has no room beside
+   ├─ 6. an answer changed ─▶ engine.subscribe ─▶ the response and the CH ORF
+   │     document made again from engine.value(), and the lines that are new
+   │     marked beside the form; or refused, the verdict saying so and leading
+   │     to the place
+   ├─ 7. an example broken on purpose opened ─▶ the same page over it: where the
+   │     form is refused, the list is of the form's own fields, and says so
+   ├─ 8. a language chosen ─▶ a new engine, from the answers the old one held,
    │     and the Questionnaire read out again in that language
-   ├─ 7. an item's way pressed ─▶ the control the engine names for its key
+   ├─ 9. an item's way pressed ─▶ the control the engine names for its key
    │     scrolled to the middle of the window, and the keyboard on it;
    │     nothing written in the address
-   ├─ 8. a download: the bytes shown, from memory, as a Blob's object URL
+   ├─ 10. the bytes shown taken along: from memory, as a Blob's object URL, or
+   │     on the clipboard when a person asks
    ▼
 closed or reloaded: the answers are gone, and none was sent
 ```
@@ -326,9 +334,11 @@ Every resource is made by
 [`exports.ts`](../../apps/demo/src/exports.ts), which the build runs on
 the sample too, holding what it makes to the corpus's entries before the
 page is written ([§5](05-building-blocks.md#formancyhealth-demo-private-the-demo)).
-What the answers make stands beside the form, and what step 4 made once
-under both
-([0032](../decisions/0032-what-the-answers-make-stands-beside-the-form-and-what-no-answer-changes-under-both.md)).
+One verdict stands over everything, and the result beside the list or the
+form, at the lines of the field chosen
+([0038](../decisions/0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md),
+which supersedes
+[0032](../decisions/0032-what-the-answers-make-stands-beside-the-form-and-what-no-answer-changes-under-both.md)).
 The read-out reads those bytes and never the form, so it says what the
 resource says
 ([0013](../decisions/0013-the-demo-reads-its-questionnaire-out-from-the-bytes-it-shows-and-renders-no-questionnaire.md)).
@@ -350,10 +360,10 @@ node scripts/pictures.mjs [--check]                   after pnpm build
    │     scripts/demo-headers.mjs's headers, on an origin nothing resolves,
    │     1440 px wide, en-US, past every breakpoint gate-page.mjs reads;
    │     with --check, every font file refused
-   ├─ 3. one act per scene, in order, by role and name: the page as it opens;
-   │     the question changed and the response's JSON shown; the question
-   │     cleared; back to the sample, the refusals on purpose; the read-out
-   ├─ 4. at each, every section's accessibility text read
+   ├─ 3. one act per scene, in order, by role and name: a field chosen as the
+   │     page opens; the question changed; the question cleared; an example
+   │     broken on purpose; the sample again, with the letter's document
+   ├─ 4. at each, the accessibility text of the page's work read, whole
    │       capture: whole sections clipped, refused if anything else is
    │       drawn in the clip, shot until it settles, encoded as WebP; each
    │       caption held to the new text before anything is written

@@ -1,36 +1,44 @@
 /*
  * The demo's layout, and nothing of its own colour (0002, 0012, 0015):
  * every colour is a variable @formancy/themes declares, read with var(),
- * and none is declared or written here. The page is in formancy.ai's room,
- * room.css: the dark --ground behind everything, --glass panels bounded by
- * --edge-strong, --text and --muted, --client, violet, for what a person
- * acts on -- a link, a button, a choice -- and --server, teal, for what the
- * system did: the focus ring, as the admin draws it, and what the page
- * says the packages made of the sample. --warn for answers a visitor
- * changed, --invalid for a refusal, --display, Archivo, for the headings.
- * The form stands on Blueprint's own paper, --fm-paper, as the admin's
- * previews stand on white: a person fills it in as it is drawn for them,
- * not in the room. src/styles.test.ts holds it, and the browser gate the
- * room as the browser computes it.
+ * and none is declared or written here, so that a release that moves the
+ * room moves the page with it. --client, violet, is for what a person acts
+ * on and what is chosen; --server, teal, for what the packages did and for
+ * the focus ring; --invalid for a refusal; --warn for answers a visitor
+ * changed. --wb-surface is the ground of what is chosen. The form stands on
+ * Blueprint's own paper, --fm-paper. src/styles.test.ts holds it, and the
+ * browser gate the room as the browser computes it.
  *
- * One column, and two above 64rem: the form on the left, and on the right
- * the resources its answers make, which stay in the window while the form
- * goes by, so a change shows its effect beside it. What no answer changes
- * stands under both, the page wide (0032). Prose keeps to 40rem, some 80
- * letters of the page's face, however wide its panel. Breakpoints in rem,
- * which the browser gate reads. No animation.
+ * A bench the height of the window (0038): the bar, the verdict over
+ * everything, the list or the form, and the result beside it, each going by
+ * inside its own frame; what the page says of itself stands under it. Below
+ * 56rem there is no beside: the list or the form is the page, and the
+ * result covers it while it is looked at. Text is fourteen pixels, a row
+ * thirty-two. Breakpoints in rem, which the browser gate reads; 56rem is
+ * narrow.ts's too. Here is the frame and what a person presses; the list
+ * and the form are fields.css's, and the result result.css's.
  */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
   font-family: var(--wb-sans);
-  line-height: 1.5;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
   color: var(--text);
   background: var(--ground);
+  accent-color: var(--client);
 }
 
-a {
-  color: var(--client);
+::selection {
+  color: var(--ground);
+  background: var(--client);
 }
 
 :focus-visible {
@@ -38,59 +46,57 @@ a {
   outline-offset: 2px;
 }
 
-code,
-pre {
-  font-family: var(--wb-mono);
+a {
+  color: var(--client);
+  text-underline-offset: 3px;
 }
 
 h1,
-h2 {
-  font-family: var(--display);
-  letter-spacing: -0.01em;
+h2,
+p,
+dl,
+dd,
+ul,
+fieldset {
+  margin: 0;
 }
 
-/* ---------------------------------------------------------- the head */
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+code,
+pre {
+  font-family: var(--wb-mono);
+  font-size: 0.8125rem;
+}
+
+.icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
 
 .skip {
   position: absolute;
   inset-inline-start: 1rem;
   inset-block-start: -10rem;
+  z-index: 3;
   padding: 0.5rem 1rem;
   background: var(--wb-surface);
   border: 1px solid var(--client);
-  border-radius: 999px;
+  border-radius: 7px;
 }
 
 .skip:focus {
-  inset-block-start: 0.75rem;
-}
-
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: var(--glass);
-  border-block-end: 1px solid var(--edge-strong);
-}
-
-.bar select {
-  min-height: 2.5rem;
-  padding-inline: 0.75rem;
-  font: inherit;
-  color: var(--text);
-  background: var(--wb-surface);
-  border: 1px solid var(--edge-strong);
-  border-radius: 999px;
-}
-
-main {
-  box-sizing: border-box;
-  max-width: 90rem;
-  margin-inline: auto;
-  padding: 1.5rem 1rem 2rem;
+  inset-block-start: 0.5rem;
 }
 
 /* Focused only by the skip link, which says where the keyboard went. */
@@ -98,422 +104,387 @@ main:focus {
   outline: none;
 }
 
-h1 {
-  margin: 0 0 0.75rem;
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
+/* ---------------------------------------------------------- what a person presses */
 
-/* What the page is, and what does not belong in it: over the columns, on their tracks. */
-.opening {
-  display: grid;
-  grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
-  gap: 1rem 1.5rem;
-  align-items: start;
-  margin-block-end: 1.5rem;
-}
-
-.opening p,
-.note {
-  max-width: 40rem;
-  margin: 0;
-}
-
-.banner {
-  box-sizing: border-box;
-  padding: 0.75rem 1rem;
-  background: var(--glass);
+.primary,
+.quiet,
+.tool,
+.download {
+  display: inline-flex;
+  flex: none;
+  gap: 0.375rem;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2rem;
+  padding: 0 0.75rem;
+  background: none;
   border: 1px solid var(--edge-strong);
-  border-inline-start: 4px solid var(--warn);
-  border-radius: 10px;
+  border-radius: 7px;
 }
 
-/* ---------------------------------------------------------- the steps */
-
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
-  gap: 1.5rem;
-  align-items: start;
-  margin-block-end: 1.5rem;
+.primary {
+  font-weight: 600;
+  color: var(--ground);
+  background: var(--client);
+  border-color: var(--client);
 }
 
-/*
- * The form is taller than most windows, and what its answers make is not,
- * until its JSON is opened: held at the top of the window, it is seen from
- * the form's last field as from its first. Opened, it is taller than the
- * form, the row grows with it, and it goes by with the page.
- */
-.resources {
-  position: sticky;
-  inset-block-start: 1.5rem;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-  min-width: 0;
+.primary:hover {
+  border-color: var(--text);
 }
 
-.step {
-  box-sizing: border-box;
-  min-width: 0;
-  margin-block-end: 1.5rem;
-  padding: 1rem 1.25rem;
-  background: var(--glass);
-  border: 1px solid var(--edge-strong);
-  border-radius: 16px;
+.quiet:hover,
+.tool:hover,
+.download:hover {
+  background: var(--wb-surface);
 }
 
-/* The space between two panels is the grid's where they stand in one. */
-.columns .step {
-  margin-block-end: 0;
+.tool {
+  inline-size: 2rem;
+  padding: 0;
+  color: var(--muted);
+  border: 0;
 }
 
-.step > p,
-.choosing p {
-  max-width: 40rem;
-  margin: 0 0 1rem;
+.download {
+  /* A file's name is long, and breaks rather than pass the edge. */
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  padding-block: 0.25rem;
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
-/* What a package made, the JSON of it and the file of it are one thing. */
-.step > details,
-.choosing details {
-  margin-block-end: 0.5rem;
-}
-
-/* A panel's padding is its edge on every side: the last thing in it adds none. */
-.step > :last-child,
-.choosing > div > :last-child,
-.case > :last-child {
-  margin-block-end: 0;
-}
-
-.step h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.25rem;
-  font-weight: 650;
-  line-height: 1.3;
-}
-
-.step h2:focus {
-  outline: none;
-}
-
-.step h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1rem;
-}
-
-/*
- * The form on its paper, Blueprint's ground, which its ink is drawn for:
- * --fm-paper is Blueprint's only where its theme is, so the rule that
- * reads it names the theme, and the paper's size is a rule of its own,
- * which the narrow layout below overrides.
- */
-.paper {
-  box-sizing: border-box;
-  padding: 1.5rem 1.625rem 1.75rem;
-  border-radius: 14px;
-}
-
-.paper[data-formancy-theme='blueprint'] {
-  background: var(--fm-paper);
-}
-
-/* After the last line drawn comes one said to a screen reader alone, so the line's own margin is above it. */
-.step > .status {
-  margin: 1rem 0 0;
+.link {
+  min-block-size: 1.5rem;
+  padding: 0;
   font-weight: 500;
+  color: var(--client);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
 }
 
-.step > .action {
-  margin-block-start: 1rem;
+.link:hover {
+  text-decoration-thickness: 2px;
 }
 
-.status:focus {
-  outline: none;
+/* One of several shown at a time: the one shown is said by its weight and the line under it. */
+.tabs {
+  display: flex;
+  align-self: stretch;
 }
 
-.status.sample,
-.made {
+.tabs button {
+  position: relative;
+  min-block-size: 2.25rem;
+  padding: 0 0.625rem;
+  color: var(--muted);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.tabs button[aria-pressed='true'] {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tabs button[aria-pressed='true']::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 2px;
+  content: '';
+  background: var(--client);
+}
+
+.tabs button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---------------------------------------------------------- the bar and the verdict */
+
+.bar {
+  display: flex;
+  gap: 0 0.75rem;
+  align-items: center;
+  min-block-size: 3rem;
+  padding-inline: 1rem 0.75rem;
+  background: var(--wb-panel);
+  border-block-end: 1px solid var(--edge);
+}
+
+.home {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  min-block-size: 2rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.home:hover {
+  color: var(--text);
+}
+
+h1 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.choose {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-inline-size: 0;
+  color: var(--muted);
+}
+
+.choose.example {
+  margin-inline-start: auto;
+}
+
+.choose select {
+  min-inline-size: 0;
+  max-inline-size: 16rem;
+  min-block-size: 2rem;
+  padding-inline: 0.5rem;
+  color: var(--text);
+  background: var(--ground);
+  border: 1px solid var(--edge-strong);
+  border-radius: 7px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 2.375rem;
+  padding: 0.25rem 1rem;
+  background: var(--wb-bench);
+  border-block-end: 1px solid var(--edge);
+}
+
+.verdict,
+.whose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+}
+
+.outcome {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 600;
   color: var(--server);
 }
 
-.status.changed {
-  color: var(--warn);
-}
-
-.refused,
-.failed,
-.refusals {
+.bad .outcome {
   color: var(--invalid);
 }
 
-.refusals {
-  padding-inline-start: 1.25rem;
-  overflow-wrap: anywhere;
-}
-
-.refusals code {
-  font-weight: 500;
-}
-
-.action {
-  min-height: 2.75rem;
-  padding: 0.5rem 1.25rem;
-  font: inherit;
-  font-weight: 500;
-  color: var(--client);
-  background: var(--wb-surface);
-  border: 1px solid var(--client);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-/* A download is a target of its own, not a word in a sentence. */
-.download {
-  display: inline-block;
-  min-height: 1.5rem;
-  padding-block: 0.25rem;
-  overflow-wrap: anywhere;
-}
-
-details summary {
-  min-height: 1.5rem;
-  padding-block: 0.25rem;
-  color: var(--client);
-  cursor: pointer;
-}
-
-/* The base64 of a PDF and a canonical wrap, and the region scrolls down, never sideways. */
-pre {
-  max-height: 32rem;
-  margin: 0.5rem 0 0;
-  padding: 0.75rem;
-  overflow-y: auto;
-  font-size: 0.8125rem;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  background: var(--wb-bench);
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-}
-
-.choice {
-  margin: 0 0 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--edge-strong);
-  border-radius: 10px;
-}
-
-.choice label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2rem;
-}
-
-.choice input {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  margin: 0;
-  accent-color: var(--client);
-}
-
-/* A choice of the page's own, and what it makes beside it, on the columns' tracks. */
-.choosing {
-  display: grid;
-  grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
-  gap: 1rem 1.5rem;
-  align-items: start;
-}
-
-/* The Questionnaire read out: a term beside what it says, nested items indented under their group. */
-.read-out {
-  margin-block: 0.75rem 1rem;
-}
-
-.read-out > p {
-  max-width: 40rem;
-}
-
-.read-out ol {
-  margin: 0.5rem 0 0;
-  padding-inline-start: 1.25rem;
-}
-
-.read-out ol > li {
-  margin-block-end: 0.75rem;
-}
-
-/* The form's items side by side as the panel's width allows, read along the rows as their numbers go; what is nested in one stays under it. */
-.read-out > ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  gap: 1.25rem 2.5rem;
-  margin-block-start: 1rem;
-}
-
-.read-out > ol > li {
-  min-width: 0;
-  margin-block-end: 0;
-}
-
-.read-out h4,
-.read-out h5,
-.read-out h6 {
-  margin: 0 0 0.25rem;
-  font-size: 1rem;
-}
-
-.read-out dl {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.125rem 0.75rem;
-  margin: 0 0 0.5rem;
-}
-
-.read-out dt {
+.answers {
   color: var(--muted);
 }
 
-.read-out dd {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
+/* ---------------------------------------------------------- the bench */
 
-.read-out dd ul {
-  margin: 0;
-  padding-inline-start: 1.25rem;
-}
-
-.read-out dd p,
-.read-out li > p {
-  margin: 0 0 0.25rem;
-}
-
-.untranslated,
-.not-shown {
-  color: var(--muted);
-}
-
-.untranslated {
-  font-size: 0.875rem;
-}
-
-.to-field {
-  min-height: 2rem;
-  padding: 0.25rem 0.875rem;
-  font: inherit;
-  color: var(--client);
-  background: var(--wb-surface);
-  border: 1px solid var(--client);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.cases {
+/* The verdict and the bench are what is left of the window under the bar, however many lines the verdict takes. */
+.work {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  gap: 1rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: calc(100dvh - 3rem);
+  min-block-size: 30rem;
 }
 
-.case {
-  min-width: 0;
-  padding: 0.75rem 1rem;
-  background: var(--wb-surface);
-  border: 1px solid var(--edge);
-  border-radius: 10px;
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(24rem, 38%);
+  min-block-size: 0;
 }
 
-/* The one panel of prose alone: two columns of it rather than one long one beside nothing. */
+.pane {
+  min-inline-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--edge-strong) var(--ground);
+  scroll-padding-block: 1.5rem;
+}
+
+/* ---------------------------------------------------------- what the page says of itself */
+
 .about {
+  max-inline-size: 90rem;
+  padding: 2rem 1rem;
+  margin-inline: auto;
   columns: 2;
-  column-gap: 1.5rem;
+  column-gap: 2.5rem;
 }
 
 .about h2 {
+  margin-block-end: 0.75rem;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 650;
   column-span: all;
 }
 
-.about blockquote {
-  max-width: 40rem;
-  margin: 0 0 1rem;
-  padding-inline-start: 1rem;
-  border-inline-start: 4px solid var(--edge-strong);
+.about p {
+  max-inline-size: 72ch;
+  margin-block-end: 0.875rem;
 }
 
-/* ---------------------------------------------------------- the foot */
+.about blockquote {
+  padding-inline-start: 1.5rem;
+  margin: 0;
+}
 
 .foot {
   padding: 1rem;
-  font-size: 0.875rem;
   color: var(--muted);
-  background: var(--glass);
-  border-block-start: 1px solid var(--edge-strong);
+  background: var(--wb-bench);
+  border-block-start: 1px solid var(--edge);
 }
 
 .foot p {
-  max-width: 60rem;
+  max-inline-size: 60rem;
+  margin-block-end: 0.75rem;
 }
 
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  margin: 0;
+  gap: 0.25rem 1.5rem;
   padding: 0;
   list-style: none;
 }
 
 .links a {
   display: inline-block;
-  min-height: 1.5rem;
-  padding-block: 0.25rem;
+  min-block-size: 1.5rem;
 }
 
-/* Said to a screen reader, and drawn nowhere: what the step's own lines already show. */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
+.failed {
+  padding: 1rem;
+  color: var(--invalid);
 }
 
-/* ---------------------------------------------------------- narrower */
+/* ---------------------------------------------------------- where there is less room */
+
+@media (max-width: 80rem) {
+  .choose span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 
 @media (max-width: 64rem) {
-  .opening,
-  .columns,
-  .choosing {
-    grid-template-columns: minmax(0, 1fr);
+  .home span {
+    display: none;
+  }
+
+  .choose select {
+    max-inline-size: 11rem;
+  }
+}
+
+@media (max-width: 56rem) {
+  .work,
+  .bench {
+    display: block;
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  /* The verdict stays in the window while the list or the form goes by, so that what a change did is seen; whose answers they are goes by with the page. */
+  .head {
+    display: contents;
+  }
+
+  .verdict {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    padding: 0.5rem 1rem;
+    background: var(--wb-bench);
+  }
+
+  .whose {
+    padding: 0 1rem 0.5rem;
+    background: var(--wb-bench);
+    border-block-end: 1px solid var(--edge);
+  }
+
+  /* What the keyboard goes to is scrolled clear of the verdict over it, and of the window's edge. */
+  html {
+    scroll-padding-block: 7rem 1.5rem;
+  }
+
+  /* The outcome and the way to the result share a line where there is one for both: what stays in view takes no more of it than it must. */
+  .outcome {
+    flex: 1 1 11rem;
+  }
+
+  .show {
+    margin-inline-start: auto;
   }
 
   .about {
     columns: 1;
   }
-
-  .resources {
-    position: static;
-  }
 }
 
 @media (max-width: 40rem) {
-  main {
-    padding-inline: 0.75rem;
+  .bar {
+    flex-wrap: wrap;
+    padding-block-start: 0.5rem;
   }
 
-  .step {
-    padding: 0.75rem;
+  h1 {
+    flex: 1;
   }
 
-  .paper {
-    padding: 1rem 0.75rem;
+  .bar .tabs {
+    order: 1;
+    inline-size: 100%;
+  }
+
+  .choose.example {
+    order: 2;
+    inline-size: 100%;
+    margin: 0.375rem 0;
+  }
+
+  .choose.example select {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  .primary,
+  .quiet,
+  .tool,
+  .download,
+  .choose select {
+    min-block-size: 2.75rem;
+  }
+
+  .tool {
+    inline-size: 2.75rem;
   }
 }

@@ -388,7 +388,7 @@
       ]
     },
     "0012": {
-      "reviewed": "sha256:c842282a2111217512d370f254d2eb9b5ac19b03042f44b333ce07c69906d1f0",
+      "reviewed": "sha256:ce82970eada6aaa2459d71a4e55c6559cfb1f24a1b6ab355c5fa18e7c270868d",
       "limitations": [
         {
           "area": "demo",
@@ -421,7 +421,7 @@
         },
         {
           "area": "demo",
-          "says": "The demo links no legal notice and no privacy statement, and whether formancy.ai/health/ owes either is the lawyer's question, not yet decided."
+          "says": "The demo links formancy.ai's legal notice and privacy notice and has none of its own, and whether those cover formancy.ai/health/ is the lawyer's question, not yet decided."
         },
         {
           "area": "demo",
@@ -435,7 +435,7 @@
       ]
     },
     "0013": {
-      "reviewed": "sha256:b2f7f009f5813be0059180420352f3f7724a1f85fc19ee32221853fafa146ad7",
+      "reviewed": "sha256:8f8fd7f019cbc0757c29153b2a1c50da162d725c4772dd777c5508e750ec5a5d",
       "limitations": [
         {
           "area": "demo",
@@ -492,7 +492,7 @@
       ]
     },
     "0016": {
-      "reviewed": "sha256:0425841fec4545cd6f98a5360038755ac01306309eef52ecfc2789dc7ef69c12",
+      "reviewed": "sha256:0c3f90a3898d7bd5f94701c8cdcdb6932fc8c99f5c7967844a844e75fe9354a3",
       "limitations": [
         {
           "area": "demo",
@@ -747,13 +747,8 @@
       ]
     },
     "0032": {
-      "reviewed": "sha256:422322143e77c14e3e35faf812f2ef8e63f40a7c14ad2d326fdec551e0978afd",
-      "limitations": [
-        {
-          "area": "demo",
-          "says": "On a window 1024 pixels wide or narrower the demo stands its resources under the form, not beside it: what a changed answer makes is said beside the form by one line, and seen by scrolling to the response, the first resource under it."
-        }
-      ]
+      "reviewed": "sha256:d6bfad5c100561ddc018c0dd4669bcbbd4aee664ed48418a938240dd02b74d75",
+      "none": "Superseded by 0038, whose entry says what the demo shows on a window with no room for the result beside the form."
     },
     "0033": {
       "reviewed": "sha256:5493e4746db9b24a7c8c48c59fafa5db90167f063c68971deabe0117c39fa73e",
@@ -777,6 +772,30 @@
         {
           "area": "release",
           "says": "What a release's SBOM says of a package beyond its name, its version and what it depends on, a licence or a hash among it, is the word of the tool that made it, and is held to nothing."
+        }
+      ]
+    },
+    "0038": {
+      "reviewed": "sha256:5cce306f77edb09520acc6621c7aed85d9fef4eead7c58c5575a67b53a725a44",
+      "limitations": [
+        {
+          "area": "demo",
+          "says": "Where the form is refused there is no Questionnaire, and the demo's list shows the form's own fields, with formancy's words for their types, as one sentence over it says.",
+          "heldBy": "apps/demo/src/field-list.test.tsx"
+        },
+        {
+          "area": "demo",
+          "says": "On a window 896 pixels wide or narrower the demo shows its result over the list or the form, not beside it: one line at the head of the page says what an answer made, and a press brings the result up.",
+          "heldBy": "apps/demo/src/journey.test.tsx"
+        },
+        {
+          "area": "demo",
+          "says": "The demo says what a refusal means in its own words, in four languages, for the rules its form and its examples reach; of any other rule it says only that the package refuses, and shows the package's own message, in English.",
+          "heldBy": "apps/demo/src/field-list.test.tsx"
+        },
+        {
+          "area": "demo",
+          "says": "The demo opens the corpus's referral and five examples broken on purpose, and no form of a visitor's own."
         }
       ]
     }

@@ -16,13 +16,17 @@ later.
   with npm, since Node 25 and later ship no corepack. No package's code
   changed.
   ([0031](docs/decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md))
-- **The demo shows what an answer changes beside the form.** The
-  QuestionnaireResponse and the CH ORF document stand next to it and stay
-  in the window while it is filled; the Questionnaire read out, which no
-  answer changes, stood between them and the form, and a refusal was made
-  where nobody filling the form could see it. It is now under both, with
-  the letter, the page wide. No word of the page changed.
-  ([0032](docs/decisions/0032-what-the-answers-make-stands-beside-the-form-and-what-no-answer-changes-under-both.md))
+- **The demo is a workbench, and no longer a page to scroll through.** One
+  line at its head says whether everything is made, or what is refused, and
+  leads there. Under it stand the form's fields in a list and the result
+  beside them, the JSON at the lines of the field chosen, so that nobody
+  searches a thousand lines for one item. The form is the list's other
+  view: what an answer changes is marked beside it. A result can be copied
+  as well as downloaded, and the examples broken on purpose are opened as a
+  form of one's own would be. On a phone the result comes up over the list.
+  It shows what it showed before, and keeps and sends nothing, as before.
+  ([0038](docs/decisions/0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md), which supersedes
+  [0032](docs/decisions/0032-what-the-answers-make-stands-beside-the-form-and-what-no-answer-changes-under-both.md))
 - **A release's signatures are written in sigstore's own bundle format.**
   The release signs the SBOM and the report with cosign 3.1.5, where 0.2.0
   was signed with 2.5.2, and cosign 3 writes each `.sigstore` file as

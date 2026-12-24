@@ -391,9 +391,10 @@ every search. The page should name https://formancy.ai/health/ as its
 canonical address and hold no `robots` meta, and hold the build's one
 script and no other: a second, from `/cdn-cgi/` or inline, is one
 Cloudflare added, which the policy refuses to run and `no-transform` asks
-it not to add. Then open the page, read the Questionnaire's read-out and
-press one item's way to its field, change an answer, download each file,
-open the PDF, and follow the footer's link to the notices.
+it not to add. Then open the page, choose a field in the list and press its
+way to the form, change an answer, open one of the examples broken on
+purpose, download each result and copy one, open the PDF, and follow the
+footer's link to the notices.
 
 By hand, from a clean checkout, with a Cloudflare login that can edit
 Workers on formancy.ai's zone:

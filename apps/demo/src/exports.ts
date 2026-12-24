@@ -12,7 +12,7 @@
  */
 import { writeJson, type FhirJson, type Refusal } from '@formancy/health-core'
 import { PROFILES, toChOrfDocument, type ChOrfContext } from '@formancy/health-ch'
-import { referralDocument, type Placement } from '@formancy/health-corpus/documents'
+import { referralDocument, referralDocumentReference, type Placement } from '@formancy/health-corpus/documents'
 import {
   toQuestionnaire,
   toQuestionnaireResponse,
@@ -121,10 +121,17 @@ export function answeredOf(sample: Sample, answers: unknown): Answered {
 /**
  * The letter's document Bundle, as health-corpus's documents make it with
  * health-document, its PDF where `placement` puts it, declared PDF/A-2b and
- * made by the producer a gate here proved (0019): `pdf` is the PDF/A-2b
- * render.
+ * made by the producer a gate here proved (0019). `pdf` is the PDF/A-2b
+ * render, or a PDF that is none, whose DocumentReference health-document
+ * refuses; health-corpus, which knows only the letters it renders, throws on
+ * a refusal, so the DocumentReference is asked for first.
  */
 export function letterOf(pdf: Uint8Array, placement: Placement): Outcome {
+  const attached = attempt(
+    () => referralDocumentReference(pdf, placement, 'PDF/A-2b'),
+    ({ documentReference }) => documentReference,
+  ).outcome
+  if (attached.kind !== 'made') return attached
   return attempt(
     () => referralDocument({ pdf, placement, profile: 'PDF/A-2b' }),
     ({ bundle }) => bundle,

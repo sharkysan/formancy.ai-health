@@ -1,6 +1,7 @@
 /**
- * What the page says about itself: what the demo is for, what the
- * validator's verdict covers and what it does not, the guides it names,
+ * What the page says about itself, under its work: what the demo is for,
+ * how what it shows is made and read, what the validator's verdict covers
+ * and what it does not, the guides it names,
  * the licence; and the footer, with HL7's and LOINC's notices and the link
  * to the notices of the third-party code and faces the page bundles.
  *
@@ -14,11 +15,22 @@ import type { Facts } from './facts.js'
 import { LINKS } from './links.js'
 import type { Words } from './words/index.js'
 
-export function About({ words, facts }: { readonly words: Words; readonly facts: Facts }) {
+interface NoticesProps {
+  readonly words: Words
+  readonly facts: Facts
+  /** Whether the result covers this part of the page, which then takes no keyboard. */
+  readonly covered: boolean
+}
+
+export function About({ words, facts, covered }: NoticesProps) {
   return (
-    <section className="step about" aria-labelledby="step-about">
-      <h2 id="step-about">{words.about.heading}</h2>
+    <section className="about" aria-labelledby="about" inert={covered}>
+      <h2 id="about">{words.about.heading}</h2>
       <p>{words.about.evaluation}</p>
+      <p>{words.about.making(facts.formancy)}</p>
+      <p>{words.about.reading}</p>
+      <p>{words.about.questionnaire}</p>
+      <p>{words.about.document}</p>
       <p>{words.about.purpose}</p>
       <blockquote lang="en">
         <p>{facts.purpose}</p>
@@ -35,9 +47,9 @@ export function About({ words, facts }: { readonly words: Words; readonly facts:
   )
 }
 
-export function Footer({ words, facts }: { readonly words: Words; readonly facts: Facts }) {
+export function Footer({ words, facts, covered }: NoticesProps) {
   return (
-    <footer className="foot">
+    <footer className="foot" inert={covered}>
       <p lang="en">{facts.notices.hl7}</p>
       <p lang="en">{facts.notices.loinc}</p>
       <ul className="links">

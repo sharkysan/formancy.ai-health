@@ -400,11 +400,16 @@ as far as a formancy release carries it, its colours from
 (0002), and pictured in the README by a script alone (0016). What holds
 it:
 
+- **Its shape** (0038): a workbench for a vendor's developer, one verdict
+  over everything, a list of the form's fields, and the result beside it at
+  the lines of the field chosen. What a visitor's own form would not go
+  through, an example does not either.
 - **Its suite**, in the `test` job, in jsdom: the first resources the
   corpus's entries byte for byte, the Questionnaire read out from the
-  bytes the page shows and never from the form (0013), the journey by
-  role and name with axe, the stylesheet with no colour or variable of its
-  own, and its words.
+  bytes the page shows and never from the form (0013), but where it is
+  refused, and the list says that its fields are the form's own (0038);
+  the journey by role and name with axe, the stylesheets with no colour or
+  variable of their own, and its words.
 - **Its browser gate**, `apps/demo/scripts/browser-test.mjs`, in CI's
   `browser` job, a leg each in the browsers `scripts/browsers.mjs` names,
   Chromium, Firefox and WebKit, WebKit on Linux alone (0014), read by the
@@ -422,8 +427,8 @@ it:
 - `scripts/notices.mjs` and `scripts/purpose.mjs` hold the one text of
   HL7's and LOINC's notices and the reading of this file's sentence of
   what the product is not, which the page shows as its build reads them.
-- **The README's pictures** (0016): every picture is whole sections of a
-  state the page reaches, taken by `node scripts/pictures.mjs` in
+- **The README's pictures** (0016): every picture is the page's work, whole
+  (0038), in a state the page reaches, taken by `node scripts/pictures.mjs` in
   Chromium from the built page, never by hand, on the synthetic referral
   alone, and a caption quotes only text those sections hold.
   `scripts/pictures/readme.test.mjs` in `pnpm test:repo` holds the
