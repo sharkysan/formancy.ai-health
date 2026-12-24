@@ -7,7 +7,7 @@
 import type { Refusal } from '@formancy/health-core'
 import type { Placement } from '@formancy/health-corpus/documents'
 import type { FormSchema } from '@formancy/spec'
-import { useEffect, useMemo, type ReactNode, type Ref } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Copy } from './copy.js'
 import { Download } from './download.js'
 import type { FieldTarget } from './engine.js'
@@ -17,11 +17,12 @@ import { Icon } from './icons.js'
 import { ItemFacts, Said, Untranslated } from './item-facts.js'
 import { JsonView } from './json-view.js'
 import { itemOf, linesOf, nearest } from './lines.js'
+import { Pane, type PaneProps } from './pane.js'
 import { MAKERS, RESULTS, type ResultId, type Results } from './results.js'
 import { placeOf, samePlace, type Place, type Row } from './rows.js'
 import type { Words } from './words/index.js'
 
-export interface DetailProps {
+export interface DetailProps extends PaneProps {
   readonly results: Results
   /** Those that can be made of what is open. */
   readonly offered: readonly ResultId[]
@@ -37,39 +38,27 @@ export interface DetailProps {
   readonly onField: () => void
   /** To what is said beside a form of the visitor's own, where that is what is chosen. */
   readonly onDetails: (() => void) | undefined
-  readonly onStep: (by: 1 | -1) => void
-  readonly onClose: () => void
   /** The lines the last change of an answer brought, of the result shown. */
   readonly fresh: ReadonlySet<number>
   /** The form as it is read, for the place a refusal is about. */
   readonly form: FormSchema
   readonly letter: { readonly pdf: Uint8Array; readonly report: string; readonly placement: Placement; readonly onPlacement: (placement: Placement) => void }
   readonly isCorpus: (file: string, outcome: Outcome) => boolean
-  readonly headingRef: Ref<HTMLHeadingElement>
-  /** Whether it stands over the rest of the page, in a window too narrow for both. */
-  readonly covering: boolean
-  /** Whether the field chosen was gone to from here, by a control that keeps the keyboard: then it is said. */
-  readonly stepped: boolean
-  readonly words: Words
 }
 
 export function Detail(props: DetailProps) {
-  const { results, offered, result, onResult, onClose, covering, words } = props
+  const { results, offered, result, onResult, chosen, row, words } = props
   const outcome = results[result]
-  // Heard from anywhere: a press on plain text puts the keyboard on what
-  // holds the result, and not in it.
-  useEffect(() => {
-    if (!covering) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      // One dialog over the other: Escape is the upper one's first.
-      if (event.key === 'Escape' && document.querySelector('dialog[open]') === null) onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [covering, onClose])
+  const label = row?.label
+  const name = row === undefined ? (chosen.kind === 'field' ? chosen.key : words.places[chosen.kind]) : (label?.text ?? row.key)
   return (
-    <section className="detail" aria-label={words[result].heading}>
-      <Head {...props} />
+    <Pane
+      {...props}
+      label={words[result].heading}
+      name={name}
+      heading={label === undefined ? name : <Said wording={label} />}
+      beside={<Beside {...props} name={name} />}
+    >
       <div className="tabs" role="group" aria-label={words.results.label}>
         {offered.map((each) => (
           <button key={each} type="button" aria-pressed={each === result} onClick={() => onResult(each)}>
@@ -80,50 +69,28 @@ export function Detail(props: DetailProps) {
       {result === 'letter' ? <Letter {...props.letter} words={words} /> : null}
       <Body {...props} outcome={outcome} />
       {outcome?.kind === 'made' ? <Take {...props} json={outcome.json} /> : null}
-    </section>
+    </Pane>
   )
 }
 
-/** The field chosen, the way to it in the form, and to its neighbours. */
-function Head({ row, chosen, target, onField, onDetails, onStep, onClose, headingRef, stepped, words }: DetailProps) {
-  const label = row?.label
-  const name = row === undefined ? (chosen.kind === 'field' ? chosen.key : words.places[chosen.kind]) : (label?.text ?? row.key)
+/** Beside the field's name: its linkId, the way to it in the form, or to what is said beside the form where that is chosen. */
+function Beside({ row, chosen, target, onField, onDetails, name, words }: DetailProps & { readonly name: string }) {
   return (
-    <header>
-      <div className="name">
-        <h2 tabIndex={-1} ref={headingRef}>
-          {label === undefined ? name : <Said wording={label} />}
-        </h2>
-        {row?.name === undefined ? null : <code>{row.name}</code>}
-        {chosen.kind !== 'details' || onDetails === undefined ? null : (
-          <button type="button" className="link" onClick={onDetails}>
-            {words.details.change}
-          </button>
-        )}
-        {target === undefined ? null : target.shown ? (
-          <button type="button" className="link" aria-label={words.readOut.toFieldOf(name)} onClick={onField}>
-            {words.readOut.toField}
-          </button>
-        ) : (
-          <span className="not-shown">{words.readOut.notShown}</span>
-        )}
-      </div>
-      {/* The control pressed keeps the keyboard, so a screen reader would not hear which field it brought. */}
-      <span className="heard" role="status">
-        {stepped ? name : ''}
-      </span>
-      <Tool name="previous" label={words.results.previous} onPress={() => onStep(-1)} />
-      <Tool name="next" label={words.results.next} onPress={() => onStep(1)} />
-      <Tool name="close" label={words.results.close} onPress={onClose} />
-    </header>
-  )
-}
-
-function Tool({ name, label, onPress }: { readonly name: 'previous' | 'next' | 'close'; readonly label: string; readonly onPress: () => void }) {
-  return (
-    <button type="button" className={`tool ${name}`} aria-label={label} title={label} onClick={onPress}>
-      <Icon name={name} />
-    </button>
+    <>
+      {row?.name === undefined ? null : <code>{row.name}</code>}
+      {chosen.kind !== 'details' || onDetails === undefined ? null : (
+        <button type="button" className="link" onClick={onDetails}>
+          {words.details.change}
+        </button>
+      )}
+      {target === undefined ? null : target.shown ? (
+        <button type="button" className="link" aria-label={words.readOut.toFieldOf(name)} onClick={onField}>
+          {words.readOut.toField}
+        </button>
+      ) : (
+        <span className="not-shown">{words.readOut.notShown}</span>
+      )}
+    </>
   )
 }
 

@@ -1,6 +1,6 @@
 # 0039 — Let a visitor open a form of their own in the demo, read in the page alone, bounded, judged by the packages and kept nowhere
 
-- **Status:** accepted
+- **Status:** accepted; the parts of a form bounded beside its letters and its fields, and what is said beside a form kept when it is opened again, compared with the version before it, by [0040](0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md)
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:** the demo's suite and its browser gate, which CI runs on
@@ -77,7 +77,8 @@ A file is another matter: it may be anything, and as large as anything.
 - **It is kept nowhere.** Not in storage, not in the address. The dialog says
   so before it is opened, and the page that reloading loses it.
 - **It is untrusted, and bounded.** A text longer than 250,000 letters,
-  deeper than 200 brackets or of more than 1,000 fields is not opened. What
+  deeper than 200 brackets, of more than 1,000 fields or of more than
+  10,000 objects and lists is not opened. What
   is JSON and holds a `model` is taken for a form; everything else wrong with
   it is the packages' to say.
   The page's own reading of a form for its list takes nothing for given: a

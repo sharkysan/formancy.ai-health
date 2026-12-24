@@ -1,0 +1,170 @@
+/**
+ * What the page does when a person goes from one of its parts to another,
+ * and where that leaves the keyboard (0038): between the list, the form and
+ * the comparison, to a place refused, to a field in the form, to the result
+ * and back, and to what was just opened.
+ */
+import type { Placement } from '@formancy/health-corpus/documents'
+import type { QuestionnaireContext } from '@formancy/health-questionnaire'
+import type { FormSchema } from '@formancy/spec'
+import { useEffect, useRef, useState } from 'react'
+import type { View } from './bar.js'
+import { placeOfRow } from './compare-list.js'
+import type { Comparing } from './comparing.js'
+import { targetOf, type FieldTarget } from './engine.js'
+import type { Opened, OpenedId } from './examples.js'
+import { firstPlace, type Made } from './made.js'
+import type { ResultId } from './results.js'
+import { eachOnce, placeId, samePlace, type Place } from './rows.js'
+import { TO_RESULT } from './verdict-line.js'
+import type { Work } from './work.js'
+
+/** Runs what is asked for once the page has been drawn again: the control the keyboard goes to may only stand then. */
+function useAfterDrawing(): (then: () => void) => void {
+  const [asked, setAsked] = useState<{ readonly then: () => void }>()
+  useEffect(() => {
+    asked?.then()
+  }, [asked])
+  return (then) => setAsked({ then })
+}
+
+/** The control scrolled to the middle of the window, then focused without the scroll a focus makes of its own, which left its label out of view (0013). */
+function toControl(id: string): void {
+  const control = document.getElementById(id)
+  control?.scrollIntoView({ block: 'center' })
+  control?.focus({ preventScroll: true })
+}
+
+/** What of the results is shown, and what is chosen in the list. */
+interface Showing {
+  readonly view: View
+  readonly result: ResultId
+  readonly chosen: Place
+  /** Whether the field chosen was gone to by the result's own controls, which keep the keyboard. */
+  readonly stepped: boolean
+  /** What is looked for in the list. */
+  readonly find: string
+}
+
+const field = (key: string | undefined): Place => ({ kind: 'field', key: key ?? '' })
+
+/** What the page does when a person goes from one of its parts to another, and where that leaves the keyboard. */
+interface Ways extends Showing {
+  /** The field the form drew for the row chosen, where there is one to lead to. */
+  readonly target: FieldTarget | undefined
+  readonly show: (change: Partial<Showing>) => void
+  readonly toView: (view: View) => void
+  readonly toNextPlace: () => void
+  readonly toField: () => void
+  readonly toResult: () => void
+  readonly toExample: (id: OpenedId) => void
+  readonly toOwn: (form: FormSchema) => void
+  readonly toDescribed: (context: QuestionnaireContext) => void
+  readonly reset: () => void
+  readonly step: (by: 1 | -1) => void
+  readonly close: () => void
+}
+
+interface WaysOver {
+  readonly work: Work
+  readonly made: Made
+  readonly placement: Placement
+  /** What is compared, worked out when it is asked for. */
+  readonly comparing: () => Comparing
+  /** Whether the window has no room for the result beside the list, so that it covers the page while it is looked at. */
+  readonly narrow: boolean
+  readonly onCovered: (covered: boolean) => void
+  readonly refs: { readonly answers: React.RefObject<HTMLElement | null>; readonly heading: React.RefObject<HTMLElement | null> }
+}
+
+/** The places the list of `view` has, in its order: those of the fields and what no field is about, or those that differ. */
+function placesIn(view: View, { refused, rows }: Made, comparing: () => Comparing): readonly Place[] {
+  if (view !== 'compare') return [...eachOnce(refused.map(({ place }) => place)).filter(({ kind }) => kind !== 'field'), ...rows.map(({ key }) => field(key))]
+  const compared = comparing()
+  return compared.kind === 'compared' ? compared.comparison.rows.map(placeOfRow) : []
+}
+
+export function useWays({ work, made, placement, comparing, narrow, onCovered, refs }: WaysOver): Ways {
+  const { engine } = work
+  const { rows, refused, verdict } = made
+  const [showing, setShowing] = useState<Showing>(() => ({ view: 'fields', result: 'questionnaire', chosen: field(rows[0]?.key), stepped: false, find: '' }))
+  const show = (change: Partial<Showing>) => setShowing((was) => ({ ...was, stepped: false, ...change }))
+  const after = useAfterDrawing()
+  const cameFrom = useRef<HTMLElement | null>(null)
+  const { view, result, chosen } = showing
+  const targetAt = (place: Place) => (place.kind === 'field' && engine !== undefined ? targetOf(engine, place.key) : undefined)
+  const target = targetAt(chosen)
+  /** To what was just opened: at the first place it is refused, or at its first field. */
+  const goTo = (next: Opened) => {
+    const first = firstPlace(next, placement)
+    show({ view: 'fields', result: first.result, chosen: first.place, find: '' })
+    return first
+  }
+  return {
+    ...showing,
+    target,
+    show,
+    toView: (next) => {
+      // What a change of an answer makes is the response; what the list reads is the Questionnaire.
+      const places = placesIn(next, made, comparing)
+      const kept = next === 'fill' || places.some((place) => samePlace(place, chosen)) ? chosen : (places[0] ?? chosen)
+      show({ view: next, result: next === 'fill' ? 'response' : 'questionnaire', chosen: kept })
+    },
+    toNextPlace: () => {
+      const places = eachOnce(refused.map(({ place }) => place))
+      const next = places[(places.findIndex((place) => samePlace(place, chosen)) + 1) % places.length]
+      if (next === undefined || verdict.kind !== 'refused') return
+      // In the form where the form draws the field; else at its row, where the refusal stands.
+      const control = view === 'fill' ? targetAt(next) : undefined
+      const drawn = control?.shown === true
+      show({ chosen: next, result: verdict.result, view: drawn ? 'fill' : 'fields', find: '' })
+      after(() => (drawn ? toControl(control.id) : document.getElementById(placeId(next))?.focus()))
+    },
+    toField: () => {
+      if (target === undefined) return
+      show({ view: 'fill', result: result === 'document' ? 'document' : 'response' })
+      onCovered(false)
+      after(() => toControl(target.id))
+    },
+    toResult: () => {
+      // The control pressed, where the browser gave it the keyboard: Safari does not, and leaves it on what holds the control.
+      const from = document.activeElement
+      cameFrom.current = from instanceof HTMLElement && from.tabIndex >= 0 ? from : null
+      onCovered(narrow)
+      after(() => refs.heading.current?.focus())
+    },
+    toExample: (id) => goTo(work.choose(id)),
+    toOwn: (form) => {
+      const { place } = goTo(work.openOwn(form))
+      // What opened it is gone, and the keyboard goes to where the form is read.
+      after(() => document.getElementById(placeId(place))?.focus())
+    },
+    toDescribed: (context) => {
+      const next = work.describe(context)
+      // Put right, what is said beside the form has no row any more, and nothing is to be read there.
+      const place = chosen.kind === 'details' ? firstPlace(next, placement).place : chosen
+      show({ chosen: place })
+      // The dialog gives the keyboard back to what opened it, which may have gone with that row.
+      after(() => {
+        if (document.activeElement === document.body) (document.getElementById(placeId(place)) ?? refs.heading.current)?.focus()
+      })
+    },
+    reset: () => {
+      work.reset()
+      // The control goes when the answers are the example's again, and the keyboard with it to the line that now says so.
+      after(() => refs.answers.current?.focus())
+    },
+    step: (by) => {
+      const places = placesIn(view, made, comparing)
+      const next = places[places.findIndex((place) => samePlace(place, chosen)) + by]
+      if (next !== undefined) show({ chosen: next, stepped: true, find: '' })
+    },
+    close: () => {
+      onCovered(false)
+      show({})
+      // In the list, to the row now chosen, which the steps may have moved on; over the form, to the control that brought the
+      // result up, or the way to it where the browser gave that no keyboard.
+      after(() => (view !== 'fill' ? document.getElementById(placeId(chosen)) : (cameFrom.current ?? document.getElementById(TO_RESULT)))?.focus())
+    },
+  }
+}

@@ -2,7 +2,8 @@
 // the page's referral (gate-journey.mjs): the dialog that takes it and the
 // keyboard in it, a file chosen, a file let go on the page, a text pasted,
 // what the packages make of it held to what they make in Node, a form the
-// package refuses, and what is said beside it. The checks of what the page
+// package refuses, what is said beside it, and two versions compared (0040).
+// The checks of what the page
 // asks for, keeps and is refused (gate-privacy.mjs) come after this, so that
 // they hold of a form opened as of an answer typed.
 //
@@ -11,11 +12,12 @@
 // lets a script move a person's file: how the window's own drag looks is a
 // person's to see.
 
+import { isDeepStrictEqual } from 'node:util'
 import * as core from '@formancy/health-core'
 import * as questionnaire from '@formancy/health-questionnaire'
 import { demoReferral } from '../../../scripts/validator/demo-referral.mjs'
 import { describeFocus } from './gate-page.mjs'
-import { enter, focused, putAway } from './gate-visitor.mjs'
+import { enter, focused, labelOf, linesDrawn, putAway } from './gate-visitor.mjs'
 
 /** The referral's form under another name: whole, and not the page's. */
 const OWN = { ...demoReferral, id: 'gate-own', title: 'Eigenes Formular' }
@@ -139,6 +141,54 @@ async function described({ check }, at) {
   check('what is said beside it reaches its Questionnaire', url === 'https://praxis.example/fhir/Questionnaire/gate-own' ? null : `its url is ${String(url)}`)
 }
 
+/** The rows of the comparison, each by its linkId and how it differs, in the page's words. */
+const differences = (page) =>
+  page
+    .getByRole('table')
+    .locator('tbody tr')
+    .evaluateAll((rows) => rows.map((row) => [row.querySelector('.key')?.textContent ?? '', row.querySelector('.how')?.textContent ?? '']))
+
+/** Two versions compared (0040): the page's own to begin with, then the visitor's form opened twice, the second time changed. */
+async function twoVersions({ check }, at, measured) {
+  const { page, w } = at
+  await page.getByRole('combobox', { name: w.example.label, exact: true }).selectOption('sample')
+  await enter(at.button(w.views.compare))
+  await page.getByText(w.compare.example, { exact: true }).waitFor()
+  await measured('two versions compared')
+  // The specialty has one option more: its line stands in the JSON, in view, beside the list or over it.
+  await enter(page.getByRole('table').getByRole('button', { name: labelOf(at.language, 'specialty.label'), exact: true }))
+  const json = page.getByRole('region', { name: w.compare.asJson, exact: true })
+  const came = await linesDrawn(json, 'came')
+  if (at.narrow) await measured('a difference over the list')
+  await putAway(at)
+  check(
+    'a field that differs brings up the lines that came, in view',
+    came.text.includes('ophthalmology') && came.inView ? null : `${String(came.count)} lines came${came.inView ? '' : ', out of view'}`,
+  )
+  const open = async (form) => {
+    await enter(at.button(w.open.button))
+    await page.getByRole('textbox', { name: w.open.paste, exact: true }).fill(JSON.stringify(form))
+    await enter(at.button(w.open.go))
+    await opened(page, form.title)
+  }
+  await open(OWN)
+  const [first, ...rest] = OWN.model.fields
+  await open({ ...OWN, title: 'Zweite Fassung', model: { fields: [{ ...first, required: false }, ...rest.slice(0, -1)] } })
+  await enter(at.button(w.views.compare))
+  const found = await differences(page)
+  const { kinds } = w.compare
+  const expected = [
+    ['', kinds.changed],
+    [first.key, kinds.changed],
+    [rest.at(-1).key, kinds.removed],
+  ]
+  check(
+    'a form opened again is compared with the version before it, field by field',
+    isDeepStrictEqual(found, expected) ? null : `it says ${JSON.stringify(found)}`,
+  )
+  await enter(at.button(w.views.fields))
+}
+
 /** The whole of it; the page is left on its own referral, as the checks after it expect. */
 export async function ownForm(gate, at, measured) {
   const { page, w } = at
@@ -148,6 +198,7 @@ export async function ownForm(gate, at, measured) {
   await fromFiles(gate, at)
   await refusedAndDescribed(gate, at, measured)
   await described(gate, at)
+  await twoVersions(gate, at, measured)
   await page.getByRole('combobox', { name: w.example.label, exact: true }).selectOption('sample')
   await page.getByText(w.verdict.made, { exact: true }).waitFor()
 }

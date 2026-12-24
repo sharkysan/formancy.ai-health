@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { intake } from '../../../scripts/validator/forms.mjs'
 import { sampleOf } from './build/plugin.js'
 import { answeredOwnOf, questionnaireOf, type Outcome } from './exports.js'
-import { DEEPEST, firstContext, LARGEST, MOST, ownFile, ownSample, readForm } from './own.js'
+import { DEEPEST, firstContext, LARGEST, MOST, nextContext, ownFile, ownSample, PARTS, readForm } from './own.js'
 import { rowsOf } from './rows.js'
 
 /** A form of a visitor's own, read and run through the packages as the page runs it. */
@@ -47,6 +47,14 @@ describe('a form read', () => {
     expect(readForm(grouped)).toEqual({ ok: false, why: 'long' })
   })
 
+  // So does whatever else a form holds thousands of, broken: options, rules.
+  test('is refused past the most parts the page takes, of whatever kind', () => {
+    const options = (count: number) => `{"model":{"fields":[{"options":[${'{},'.repeat(count)}{}]}]}}`
+    // Five parts stand around the options, and one ends them.
+    expect(readForm(options(PARTS - 6)).ok).toBe(true)
+    expect(readForm(options(PARTS - 5))).toEqual({ ok: false, why: 'long' })
+  })
+
   // JSON copied out of a program's text, its quotes escaped, has no string
   // that ends: a scan that looks for the end from each of them stood still
   // for half a minute.
@@ -69,6 +77,21 @@ describe('what the page says of it at first', () => {
       status: 'draft',
     })
     expect(firstContext({ model: {}, i18n: { messages: 3 } } as unknown as typeof sample.form).languages).toBeUndefined()
+  })
+
+  // A form changed in an editor and opened again is the same form: what its
+  // visitor said of it stands, or they would say it again for every change.
+  // A language the new version has texts in is asked for all the same, and
+  // one its visitor asked for of their own stays.
+  test('is kept for the same form opened again, its languages the new version’s unless they were changed', () => {
+    const form = sample.form
+    const more = { ...form, i18n: { ...form.i18n, messages: { ...form.i18n?.messages, rm: {} } } } as typeof form
+    const said = { base: 'https://praxis.example/fhir', version: '3', status: 'active' as const }
+    const before = (languages: readonly string[]) => ({ form, questionnaireContext: { ...said, languages } })
+    expect(nextContext(more, before(['fr', 'it', 'en']))).toEqual({ ...said, languages: ['fr', 'it', 'en', 'rm'] })
+    expect(nextContext(more, before(['fr']))).toEqual({ ...said, languages: ['fr'] })
+    expect(nextContext({ ...more, id: 'another' }, before(['fr']))).toEqual(firstContext(more))
+    expect(nextContext(form, undefined)).toEqual(firstContext(form))
   })
 
   // The synthetic referral's patient and practitioner are not whoever

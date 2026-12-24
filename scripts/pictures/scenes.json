@@ -7,7 +7,9 @@
     "caption": "The Questionnaire health-questionnaire made of the demo's form, a row for each item: its text, its linkId, its type, whether it is required and when it is shown. The list is read from the JSON beside it, never from the form, and the JSON stands at the lines of the row chosen. Its title is in German alone, as the form gives it, and the list says so: “(not translated into English in the Questionnaire: its own text, in de-CH)” ([0013](./docs/decisions/0013-the-demo-reads-its-questionnaire-out-from-the-bytes-it-shows-and-renders-no-questionnaire.md), [0038](./docs/decisions/0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md)).",
     "alt": "The demo on a dark page: a line saying everything is made; under it on the left the seven items of the Questionnaire in a table, the language to interpret chosen; and on the right that item's linkId, type and condition over its lines in the Questionnaire's JSON, with a way to its field in the form, a download and a button to copy the JSON.",
     "quotes": {
-      "(not translated into English in the Questionnaire: its own text, in de-CH)": ["Workbench"]
+      "(not translated into English in the Questionnaire: its own text, in de-CH)": [
+        "Workbench"
+      ]
     }
   },
   {
@@ -18,8 +20,12 @@
     "caption": "A synthetic Swiss referral in formancy's React renderer, its question for the specialist changed to “Geänderte synthetische Fragestellung”, and beside it the QuestionnaireResponse the browser made again from the answers, as FHIR R4 JSON, at the lines of that question: “One line is new from your last change.” Nothing has validated it: the page runs no validator ([0007](./docs/decisions/0007-a-formancy-submission-is-a-questionnaireresponse-of-the-same-mapping-refused-whole-where-an-answer-cannot-be-one.md), [0012](./docs/decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md), [0038](./docs/decisions/0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md)).",
     "alt": "The demo on a dark page: on the left the form on a white card, with the changed question, the specialty, the patient's language and the interpreter; on the right the answer to that question in the QuestionnaireResponse's JSON, its new line in teal, with a download and a button to copy the JSON.",
     "quotes": {
-      "Geänderte synthetische Fragestellung": ["Workbench"],
-      "One line is new from your last change.": ["Workbench"]
+      "Geänderte synthetische Fragestellung": [
+        "Workbench"
+      ],
+      "One line is new from your last change.": [
+        "Workbench"
+      ]
     }
   },
   {
@@ -30,8 +36,12 @@
     "caption": "The question for the specialist cleared, though the form requires it: “No QuestionnaireResponse: one answer is refused.” health-questionnaire refuses the whole response rather than leave the answer out, naming the item and never a value: “answers.question: its item is required, and a completed response holds no answer to it that R4 counts”. With no response there is no CH ORF document either ([0007](./docs/decisions/0007-a-formancy-submission-is-a-questionnaireresponse-of-the-same-mapping-refused-whole-where-an-answer-cannot-be-one.md)).",
     "alt": "The demo with the question empty: the line over everything saying that one answer is refused, with a way to the place; the form with its message at the empty question; and beside it why the answer is refused, in the page's words and in the package's.",
     "quotes": {
-      "No QuestionnaireResponse: one answer is refused.": ["Workbench"],
-      "answers.question: its item is required, and a completed response holds no answer to it that R4 counts": ["Workbench"]
+      "No QuestionnaireResponse: one answer is refused.": [
+        "Workbench"
+      ],
+      "answers.question: its item is required, and a completed response holds no answer to it that R4 counts": [
+        "Workbench"
+      ]
     }
   },
   {
@@ -42,7 +52,22 @@
     "caption": "One of the demo's five examples broken on purpose: a rule an SDC enableWhen cannot say, so the whole form is refused. The row it is about says why, “The Questionnaire has nothing that says this.”, and beside it stand the package's own words, which name where and never a value, and the rule's line in the form. The other four are a form in a spec version nothing here reads, an AHV number and a GLN whose check digits are wrong, which the HL7 FHIR validator only warns of, and a plain letter declared PDF/A-2b, which its own metadata contradicts ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md), [0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md), [0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md), [0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).",
     "alt": "The demo with the example chosen: the line over everything saying that one place is refused; the form's own fields in the list, the refusal under the language to interpret; and on the right the refusal over the form's JSON, at the line of the rule.",
     "quotes": {
-      "The Questionnaire has nothing that says this.": ["Workbench"]
+      "The Questionnaire has nothing that says this.": [
+        "Workbench"
+      ]
+    }
+  },
+  {
+    "id": "demo-compare",
+    "app": "demo",
+    "placement": "inline",
+    "title": "Two versions compared",
+    "caption": "The synthetic referral beside a draft it might have been: what is new, removed or changed, in the form's order, and the lines of the Questionnaire's JSON in which it is. “4 fields are the same.” A form of your own is compared with the version you opened before it ([0040](./docs/decisions/0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md)).",
+    "alt": "The demo's comparison: on the left the Questionnaire itself, the question, the specialty, the practice fax and the appointment, each new, removed or changed; on the right the specialty's JSON, the lines of its new option in teal, each with a plus sign.",
+    "quotes": {
+      "4 fields are the same.": [
+        "Workbench"
+      ]
     }
   },
   {
@@ -53,7 +78,9 @@
     "caption": "The corpus's synthetic letter, which Formancy Report rendered as PDF/A-2b, in a document Bundle of its own: “Made by @formancy/health-document. It is the corpus entry bundle-document-pdfa-2b-as-data.json, byte for byte.” Its bytes go in the DocumentReference's attachment or in a Binary beside it ([0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md), [0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).",
     "alt": "The demo with the letter's document shown on the right: a download of the PDF, the choice of where its bytes go, and the Bundle's JSON.",
     "quotes": {
-      "Made by @formancy/health-document. It is the corpus entry bundle-document-pdfa-2b-as-data.json, byte for byte.": ["Workbench"]
+      "Made by @formancy/health-document. It is the corpus entry bundle-document-pdfa-2b-as-data.json, byte for byte.": [
+        "Workbench"
+      ]
     }
   }
 ]

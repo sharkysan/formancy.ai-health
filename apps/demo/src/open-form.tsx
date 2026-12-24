@@ -26,6 +26,7 @@ export async function formIn(file: File): Promise<Taken> {
 }
 
 interface OpenFormProps {
+  readonly heading: string
   /** What was wrong with the last file or text, let go on the page or given here. */
   readonly why: Unopened | 'unread' | undefined
   readonly onTaken: (taken: Taken) => void
@@ -34,12 +35,12 @@ interface OpenFormProps {
   readonly words: Words
 }
 
-export function OpenForm({ why, onTaken, onFile, onClose, words }: OpenFormProps) {
+export function OpenForm({ heading, why, onTaken, onFile, onClose, words }: OpenFormProps) {
   const [pasted, setPasted] = useState('')
   const said = useId()
   const { open } = words
   return (
-    <Dialog heading={open.heading} close={words.results.close} onClose={onClose}>
+    <Dialog heading={heading} close={words.results.close} onClose={onClose}>
       <form
         className="opener"
         onSubmit={(event) => {

@@ -10,13 +10,15 @@ import { useMemo, useState, useSyncExternalStore } from 'react'
 import { engineFor } from './engine.js'
 import { open, type Letters, type Opened, type OpenedId } from './examples.js'
 import { questionnaireOf, type Sample } from './exports.js'
-import { firstContext, ownSample } from './own.js'
+import { nextContext, ownSample } from './own.js'
 import type { Language } from './words/index.js'
 
 export interface Work {
   readonly opened: Opened
   /** The visitor's own form, open or not, for as long as the page is: undefined before one was opened. */
   readonly own: Opened | undefined
+  /** The version of it opened before, to compare it with (0040): undefined where there was none. */
+  readonly before: Opened | undefined
   /** Undefined where formancy's engine does not run the form, which a visitor's own may be. */
   readonly engine: FormEngine | undefined
   /** A new number for a new engine, so the form is drawn afresh from it. */
@@ -24,8 +26,10 @@ export interface Work {
   readonly answers: unknown
   /** Opens an example, from its first answers, or the visitor's own form again, from the answers it was left with; what it holds, for the page to go to. */
   readonly choose: (id: OpenedId) => Opened
-  /** Opens a form of the visitor's own. */
+  /** Opens a form of the visitor's own; the one open until now is the version before it. */
   readonly openOwn: (form: FormSchema) => Opened
+  /** Opens an earlier version of it, to compare with, in place of the one there was. */
+  readonly openBefore: (form: FormSchema) => void
   /** Says something else beside the visitor's own form; the answers stay. */
   readonly describe: (context: QuestionnaireContext) => Opened
   /** The first answers of what is open again. */
@@ -35,6 +39,7 @@ export interface Work {
 interface State {
   readonly opened: Opened
   readonly own: Opened | undefined
+  readonly before: Opened | undefined
   /** The answers the visitor's own form was left with, for when they come back to it. */
   readonly left: unknown
   readonly engine: FormEngine | undefined
@@ -67,10 +72,11 @@ function useAnswers(engine: FormEngine | undefined, none: unknown): unknown {
 export function useWork(sample: Sample, letters: Letters, language: Language): Work {
   const [state, setState] = useState<State>(() => {
     const opened = open('sample', sample, letters)
-    return { opened, own: undefined, left: undefined, engine: engineOf(opened, language, opened.sample.answers), generation: 0, language }
+    return { opened, own: undefined, before: undefined, left: undefined, engine: engineOf(opened, language, opened.sample.answers), generation: 0, language }
   })
   const start = (opened: Opened, engine: FormEngine | undefined): Opened => {
     setState((was) => ({
+      ...was,
       opened,
       own: opened.id === 'own' ? opened : was.own,
       left: was.opened.id === 'own' && was.engine !== undefined ? was.engine.value() : was.left,
@@ -84,10 +90,11 @@ export function useWork(sample: Sample, letters: Letters, language: Language): W
   // another engine, started from the answers this one holds.
   if (state.language !== language) start(state.opened, engineOf(state.opened, language, state.engine?.value() ?? state.opened.sample.answers))
   const answers = useAnswers(state.engine, state.opened.sample.answers)
-  const { opened, own, left, engine, generation } = state
+  const { opened, own, before, left, engine, generation } = state
   return {
     opened,
     own,
+    before,
     engine,
     generation,
     answers,
@@ -96,11 +103,16 @@ export function useWork(sample: Sample, letters: Letters, language: Language): W
       return start(next, engineOf(next, language, id === 'own' ? (left ?? next.sample.answers) : next.sample.answers))
     },
     openOwn: (form) => {
-      const blank = ownOf(sample, form, firstContext(form), letters)
+      const blank = ownOf(sample, form, nextContext(form, own?.sample), letters)
       // Given no answers, formancy starts from the form's own defaults and what its rules compute: those are its first.
       const started = engineOf(blank, language, undefined)
       const first = started === undefined ? {} : (started.value() as Sample['answers'])
+      setState((was) => ({ ...was, before: was.own }))
       return start({ ...blank, sample: { ...blank.sample, answers: first } }, started)
+    },
+    openBefore: (form) => {
+      const earlier = ownOf(sample, form, nextContext(form, own?.sample), letters)
+      setState((was) => ({ ...was, before: earlier }))
     },
     describe: (context) => {
       const { form, answers: first } = opened.sample

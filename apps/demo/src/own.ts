@@ -30,13 +30,23 @@ export const DEEPEST = 200
  */
 export const MOST = 1_000
 
+/**
+ * The objects and lists of a form the page takes at most, of whatever kind:
+ * formancy's validator goes through all it has found wrong for each thing
+ * more it does, options and rules as fields (formancy.ai #443, in no
+ * release yet on 24 December 2026). Measured as above: 9,900 options that
+ * are empty objects hold the page for 1.0 s, as many rules for 1.2 s.
+ */
+export const PARTS = 10_000
+
 /** Why a text is no form the page can open: too long, too deep or of too many fields, no JSON, or JSON that holds no form's fields. */
 export type Unopened = 'long' | 'json' | 'form'
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** How deep the brackets of `json` stand, those in its strings aside: one step a letter, whatever stands in it. */
-function depthOf(json: string): number {
+/** How deep the brackets of `json` stand, and how many it opens, those in its strings aside: one step a letter, whatever stands in it. */
+function bracketsOf(json: string): { readonly deepest: number; readonly parts: number } {
+  let parts = 0
   let open = 0
   let deepest = 0
   let inString = false
@@ -46,10 +56,13 @@ function depthOf(json: string): number {
       if (letter === '\\') at += 1
       else if (letter === '"') inString = false
     } else if (letter === '"') inString = true
-    else if (letter === '{' || letter === '[') deepest = Math.max(deepest, (open += 1))
-    else if (letter === '}' || letter === ']') open -= 1
+    else if (letter === '{' || letter === '[') {
+      parts += 1
+      open += 1
+      deepest = Math.max(deepest, open)
+    } else if (letter === '}' || letter === ']') open -= 1
   }
-  return deepest
+  return { deepest, parts }
 }
 
 /** How many fields `fields` holds, those of its groups among them, whatever each is. */
@@ -66,7 +79,8 @@ export function readForm(text: string): { readonly ok: true; readonly form: Form
     return { ok: false, why: 'json' }
   }
   // Before anything walks down it.
-  if (depthOf(text) > DEEPEST) return { ok: false, why: 'long' }
+  const { deepest, parts } = bracketsOf(text)
+  if (deepest > DEEPEST || parts > PARTS) return { ok: false, why: 'long' }
   if (!isObject(form) || !isObject(form['model'])) return { ok: false, why: 'form' }
   return countOf(form['model']['fields']) > MOST ? { ok: false, why: 'long' } : { ok: true, form: form as unknown as FormSchema }
 }
@@ -82,6 +96,21 @@ export function firstContext(form: FormSchema): QuestionnaireContext {
   const messages = isObject(i18n) && isObject(i18n['messages']) ? Object.keys(i18n['messages']) : []
   const languages = messages.filter((language) => !isObject(i18n) || language !== i18n['defaultLocale'])
   return { base: 'https://forms.example.org/fhir', status: 'draft', ...(languages.length === 0 ? {} : { languages }) }
+}
+
+/**
+ * What the page says of `form` where `before` was open: of the same form
+ * again, by its id, what its visitor had said of it, so that a form changed
+ * and opened again is not described anew each time; its languages follow the
+ * form's, unless they had been changed.
+ */
+export function nextContext(form: FormSchema, before: Pick<Sample, 'form' | 'questionnaireContext'> | undefined): QuestionnaireContext {
+  const first = firstContext(form)
+  if (before === undefined || typeof form.id !== 'string' || before.form.id !== form.id) return first
+  const { languages: asked, ...said } = before.questionnaireContext
+  const theirs = firstContext(before.form).languages
+  const languages = JSON.stringify(asked) === JSON.stringify(theirs) ? first.languages : asked
+  return { ...said, ...(languages === undefined ? {} : { languages }) }
 }
 
 /**

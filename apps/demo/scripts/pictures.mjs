@@ -12,8 +12,9 @@
 // acts run in their table's order, each starting where the last one left
 // the page, as a person would go -- the fields as the page opens, one of
 // them chosen; the question for the specialist changed; the question
-// cleared, which refuses the response; an example broken on purpose; and
-// the sample again, with the letter's document. Elements are found by role
+// cleared, which refuses the response; an example broken on purpose; the
+// sample again, compared with the draft before it; and the letter's
+// document. Elements are found by role
 // and accessible name, in English, the language the camera's locale opens
 // the page in. Every picture is of one part, the page's work whole -- the
 // verdict, the list or the form, and the result beside it, as tall as the
@@ -93,10 +94,18 @@ const acts = {
     return { parts: parts(page) }
   },
 
-  'demo-letter': async (page) => {
+  'demo-compare': async (page) => {
     // Back to the sample, as a person leaves an example.
     await page.getByRole('combobox', { name: 'Example', exact: true }).selectOption('sample')
     await until(page, 'Everything is made', 'the sample’s resources again')
+    await press(page, 'Compare')
+    await press(page, 'Specialty')
+    await until(page, 'ophthalmology', 'the option that came')
+    return { parts: parts(page) }
+  },
+
+  'demo-letter': async (page) => {
+    await press(page, 'Fields')
     await press(page, 'Letter')
     await until(page, 'Made by @formancy/health-document', 'the letter’s document')
     return { parts: parts(page) }

@@ -109,7 +109,8 @@ export async function bring(at, result) {
 
 /** The result closed again, where it covers the page. */
 export async function putAway(at) {
-  if (at.narrow && (await tabs(at).isVisible())) await enter(at.button(at.w.results.close))
+  const close = at.button(at.w.results.close)
+  if (at.narrow && (await close.isVisible())) await enter(close)
 }
 
 /** The list or the form, by the control that shows it. */
