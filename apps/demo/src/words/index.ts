@@ -174,6 +174,7 @@ export interface Words {
     readonly nothing: string
     readonly nothingBeside: string
     readonly kinds: Readonly<Record<'added' | 'removed' | 'moved' | 'changed', string>>
+    /** The items that are the same: a field's help is one of its own, so they are not said to be fields. */
     readonly same: Counted
     /** Lines that are the same, folded. */
     readonly unchanged: Counted
@@ -193,6 +194,9 @@ export interface Words {
     readonly previous: string
     readonly next: string
     readonly close: string
+    /** The lines not drawn, before those that are and after them. */
+    readonly earlier: Counted
+    readonly later: Counted
     readonly more: Counted
     readonly placeInForm: string
     readonly translations: Counted

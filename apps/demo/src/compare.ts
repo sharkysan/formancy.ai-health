@@ -6,7 +6,7 @@
  * is none to them.
  */
 import { readJson, writeJson, type FhirJson } from '@formancy/health-core'
-import { diffOf } from './changed.js'
+import { inOrder } from './changed.js'
 import { readOut, type ReadItem, type Wording } from './read-out.js'
 
 /** One thing that differs: an item, or, where `key` is undefined, the Questionnaire apart from its items. */
@@ -34,23 +34,38 @@ type Members = Readonly<Record<string, FhirJson>>
 interface Item {
   readonly key: string
   readonly depth: number
-  /** The group it stands in, by its linkId: an item under another group has moved. */
-  readonly within: string
   /** Its members but the items it holds. */
   readonly own: Members
+  /** The group it stands in, by its linkId, and its place among those there. */
+  readonly within: string
+  readonly place: number
 }
+
+/** The items of one version, by their linkIds, which are each its item's alone (0006), and those of each group in their order. */
+interface Version {
+  readonly items: ReadonlyMap<string, Item>
+  readonly held: ReadonlyMap<string, readonly Item[]>
+}
+
+/** The Questionnaire itself, as what holds the items in no group: no item's linkId is empty. */
+const TOP = ''
 
 const isMembers = (value: FhirJson | undefined): value is Members => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 const without = (members: Members, name: string): Members => Object.fromEntries(Object.entries(members).filter(([each]) => each !== name))
 
-function itemsOf(items: FhirJson | undefined, depth = 0, within = ''): readonly Item[] {
-  if (!Array.isArray(items)) return []
-  return (items as readonly FhirJson[]).filter(isMembers).flatMap((item) => {
-    const { linkId } = item
-    const key = typeof linkId === 'string' ? linkId : ''
-    return [{ key, depth, within, own: without(item, 'item') }, ...itemsOf(item['item'], depth + 1, key)]
-  })
+function versionOf(questionnaire: Members): Version {
+  const items = new Map<string, Item>()
+  const held = new Map<string, readonly Item[]>()
+  const walk = (holder: Members, within: string, depth: number): void => {
+    const listed = Array.isArray(holder['item']) ? (holder['item'] as readonly FhirJson[]).filter(isMembers) : []
+    const here = listed.map(({ item: _, ...own }, place): Item => ({ key: typeof own['linkId'] === 'string' ? own['linkId'] : '', depth, own, within, place }))
+    held.set(within, here)
+    for (const each of here) items.set(each.key, each)
+    for (const [index, each] of listed.entries()) walk(each, here[index]?.key ?? '', depth + 1)
+  }
+  walk(questionnaire, TOP, 0)
+  return { items, held }
 }
 
 const membersThatDiffer = (before: Members, after: Members): readonly string[] =>
@@ -67,38 +82,55 @@ function textsOf(json: string, language: string): ReadonlyMap<string, Wording | 
   return new Map(read.ok ? entries(read.items) : [])
 }
 
+/**
+ * The items of the group `within` in both versions, in the order of the
+ * later one, each that is no longer there behind the one it stood behind;
+ * and which of those that stayed in it changed their place among them.
+ */
+function held(within: string, was: Version, is: Version): { readonly order: readonly Item[]; readonly moved: ReadonlySet<string> } {
+  const [old, now] = [was.held.get(within) ?? [], is.held.get(within) ?? []]
+  const stayed = now.filter(({ key }) => was.items.get(key)?.within === within)
+  const kept = inOrder(stayed.map(({ key }) => was.items.get(key)?.place ?? 0))
+  const moved = new Set(stayed.filter((_, index) => !kept.has(index)).map(({ key }) => key))
+  // What went stands behind the last one before it that is still here, and what went after that.
+  const behind = new Map<string, Item[]>()
+  let last = TOP
+  for (const each of old) {
+    if (is.items.get(each.key)?.within === within) last = each.key
+    else if (!is.items.has(each.key)) behind.set(last, [...(behind.get(last) ?? []), each])
+  }
+  return { order: [...(behind.get(TOP) ?? []), ...now.flatMap((each) => [each, ...(behind.get(each.key) ?? [])])], moved }
+}
+
 /** `before` and `after`, Questionnaires as writeJson wrote them, compared; each item's text in `language`, as the list of fields has it. */
 export function compare(before: string, after: string, language: string): Comparison {
-  const [was, is] = [readJson(before), readJson(after)] as readonly [FhirJson, FhirJson]
-  if (!isMembers(was) || !isMembers(is)) return { rows: [], same: 0 }
-  const [old, now] = [itemsOf(was['item']), itemsOf(is['item'])]
-  const [oldBy, nowBy] = [new Map(old.map((item) => [item.key, item])), new Map(now.map((item) => [item.key, item]))]
+  const [earlier, later] = [readJson(before), readJson(after)] as readonly [FhirJson, FhirJson]
+  if (!isMembers(earlier) || !isMembers(later)) return { rows: [], same: 0 }
   const [oldTexts, texts] = [textsOf(before, language), textsOf(after, language)]
+  const [was, is] = [versionOf(earlier), versionOf(later)]
   const rows: Compared[] = []
-  const whole = [without(was, 'item'), without(is, 'item')] as const
+  const whole = [without(earlier, 'item'), without(later, 'item')] as const
   const members = membersThatDiffer(...whole)
   if (members.length > 0)
     rows.push({ kind: 'changed', key: undefined, depth: 0, label: undefined, members, before: writeJson(whole[0]), after: writeJson(whole[1]) })
   let same = 0
-  // An item is where it was while its place among the others, and its group, are.
-  const place = ({ key, within }: Item): string => JSON.stringify([within, key])
-  for (const { kind, before: from, after: to } of diffOf(old.map(place), now.map(place))) {
-    const item = to === undefined ? old[from ?? 0] : now[to]
-    if (item === undefined) continue
-    const { key, depth } = item
-    const [earlier, later] = [oldBy.get(key), nowBy.get(key)]
-    // Gone from here and in the other version all the same, it is said where it is now.
-    if (kind === 'removed' && later !== undefined) continue
-    const label = (later === undefined ? oldTexts : texts).get(key)
-    const both = { before: earlier && writeJson(earlier.own), after: later && writeJson(later.own) }
-    if (earlier === undefined || later === undefined) {
-      rows.push({ kind: later === undefined ? 'removed' : 'added', key, depth, label, members: [], ...both })
-      continue
+  const walk = (within: string): void => {
+    const { order, moved } = held(within, was, is)
+    for (const { key, depth } of order) {
+      const [old, now] = [was.items.get(key), is.items.get(key)]
+      const both = { key, depth, before: old && writeJson(old.own), after: now && writeJson(now.own) }
+      if (old === undefined || now === undefined) {
+        const label = (now === undefined ? oldTexts : texts).get(key)
+        rows.push({ kind: now === undefined ? 'removed' : 'added', label, members: [], ...both })
+      } else {
+        const differ = membersThatDiffer(old.own, now.own)
+        const kind = moved.has(key) || old.within !== now.within ? 'moved' : differ.length > 0 ? 'changed' : undefined
+        if (kind === undefined) same += 1
+        else rows.push({ kind, label: texts.get(key), members: differ, ...both })
+      }
+      walk(key)
     }
-    const differ = membersThatDiffer(earlier.own, later.own)
-    if (kind === 'added') rows.push({ kind: 'moved', key, depth, label, members: differ, ...both })
-    else if (differ.length > 0) rows.push({ kind: 'changed', key, depth, label, members: differ, ...both })
-    else same += 1
   }
+  walk(TOP)
   return { rows, same }
 }

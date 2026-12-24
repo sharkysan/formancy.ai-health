@@ -7,6 +7,7 @@
  * and downloaded, folded or not.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Drawn } from './drawn.js'
 import { foldsOf, linesOf, within, type Fold, type Line } from './lines.js'
 import type { Words } from './words/index.js'
 
@@ -56,15 +57,15 @@ export function JsonView({ json, name, focus, asked, fresh = NONE, up, words }: 
   const chosen = useMemo(() => (focus === undefined ? -1 : lines.findIndex(({ path }) => within(path, focus))), [lines, focus])
   // What a person did last decides what is in view: a change shows what it
   // brought, once, as it comes; anything after it, the field chosen.
-  const seen = useRef(fresh)
+  const [goal, setGoal] = useState({ chosen, asked, fresh, first: chosen })
+  if (goal.chosen !== chosen || goal.asked !== asked || goal.fresh !== fresh)
+    setGoal({ chosen, asked, fresh, first: fresh !== goal.fresh && fresh.size > 0 ? Math.min(...fresh) : chosen })
   useEffect(() => {
     const region = pre.current
     if (region === null) return
-    const first = fresh !== seen.current && fresh.size > 0 ? Math.min(...fresh) : chosen
-    seen.current = fresh
-    const line = first < 0 ? null : region.querySelector<HTMLElement>(`[data-line="${String(Math.max(0, first - ABOVE) + 1)}"]`)
+    const line = goal.first < 0 ? null : region.querySelector<HTMLElement>(`[data-line="${String(Math.max(0, goal.first - ABOVE) + 1)}"]`)
     region.scrollTop = line === null ? 0 : line.offsetTop
-  }, [chosen, asked, fresh, up])
+  }, [goal, up])
   const unfold = (path: string) => {
     setOpened(new Set([...opened, path]))
     // The control goes with its fold, and the keyboard would go with it.
@@ -72,12 +73,14 @@ export function JsonView({ json, name, focus, asked, fresh = NONE, up, words }: 
   }
   return (
     <pre className="json" tabIndex={0} role="region" aria-label={name} data-json={json} ref={pre}>
-      {shown.map(({ at, line, fold }) => (
-        <span key={at} className={classOf(line, at, focus, fresh)} data-line={at + 1}>
-          {fold === undefined ? line.text : <Folded fold={fold} words={words} onOpen={() => unfold(fold.path)} />}
-          {'\n'}
-        </span>
-      ))}
+      <Drawn lines={shown} first={goal.first < 0 ? -1 : shown.findIndex(({ at, fold }) => at + (fold?.count ?? 1) > goal.first)} region={pre} words={words}>
+        {({ at, line, fold }) => (
+          <span className={classOf(line, at, focus, fresh)} data-line={at + 1}>
+            {fold === undefined ? line.text : <Folded fold={fold} words={words} onOpen={() => unfold(fold.path)} />}
+            {'\n'}
+          </span>
+        )}
+      </Drawn>
     </pre>
   )
 }

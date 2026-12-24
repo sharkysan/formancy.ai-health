@@ -11,9 +11,9 @@ import { Asked, useAsking } from './asking.js'
 import { Bar } from './bar.js'
 import { CompareDetail } from './compare-detail.js'
 import { CompareList, placeOfRow } from './compare-list.js'
-import { useComparing } from './comparing.js'
+import { comparing as comparingOf, useComparing } from './comparing.js'
 import { Detail } from './detail.js'
-import type { Letters } from './examples.js'
+import type { Letters, Opened } from './examples.js'
 import type { Sample } from './exports.js'
 import type { Facts } from './facts.js'
 import { FieldList } from './field-list.js'
@@ -48,13 +48,14 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
   const heading = useRef<HTMLHeadingElement>(null)
   const narrow = useNarrow()
   const comparing = useComparing(work, sample, language)
-  const ways = useWays({ work, made, placement, comparing, narrow, onCovered, refs: { answers: answersLine, heading } })
+  const compareWith = (before: Opened) => comparingOf(work.opened, before, sample, language)
+  const ways = useWays({ work, made, placement, comparing, compareWith, narrow, onCovered, refs: { answers: answersLine, heading } })
   useEffect(() => {
     if (!narrow) onCovered(false)
   }, [narrow, onCovered])
   const { view, result, chosen, show } = ways
   const { opened } = work
-  const asking = useAsking(ways.toOwn, work.openBefore)
+  const asking = useAsking(ways.toOwn, ways.toBefore)
   const onDetails = opened.id === 'own' ? asking.details : undefined
   const onPress = (place: Place) => {
     show({ chosen: place })

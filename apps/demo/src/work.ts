@@ -26,20 +26,27 @@ export interface Work {
   readonly answers: unknown
   /** Opens an example, from its first answers, or the visitor's own form again, from the answers it was left with; what it holds, for the page to go to. */
   readonly choose: (id: OpenedId) => Opened
-  /** Opens a form of the visitor's own; the one open until now is the version before it. */
+  /** Opens a form of the visitor's own; the same one opened before is the version before it. */
   readonly openOwn: (form: FormSchema) => Opened
   /** Opens an earlier version of it, to compare with, in place of the one there was. */
-  readonly openBefore: (form: FormSchema) => void
+  readonly openBefore: (form: FormSchema) => Opened
   /** Says something else beside the visitor's own form; the answers stay. */
   readonly describe: (context: QuestionnaireContext) => Opened
   /** The first answers of what is open again. */
   readonly reset: () => void
 }
 
+/** A form of the visitor's own as it was last opened, and the version of it before that. */
+interface Kept {
+  readonly now: Opened
+  readonly before: Opened | undefined
+}
+
 interface State {
   readonly opened: Opened
-  readonly own: Opened | undefined
-  readonly before: Opened | undefined
+  /** The visitor's own form, by its id, and every one there was: what was said beside each stands when it comes back. */
+  readonly own: string | undefined
+  readonly kept: ReadonlyMap<string, Kept>
   /** The answers the visitor's own form was left with, for when they come back to it. */
   readonly left: unknown
   readonly engine: FormEngine | undefined
@@ -69,16 +76,35 @@ function useAnswers(engine: FormEngine | undefined, none: unknown): unknown {
   return useSyncExternalStore(subscribe, () => (engine === undefined ? none : engine.value()))
 }
 
+/** A form's id, which is what makes a form opened again the same one. */
+const idOf = ({ sample }: Pick<Opened, 'sample'>): string => (typeof sample.form.id === 'string' ? sample.form.id : '')
+
+const madeOf = ({ questionnaire }: Opened): string | undefined => (questionnaire.kind === 'made' ? questionnaire.json : undefined)
+
+/**
+ * The version `next` is compared with: the one open before it, unless that
+ * was refused or is no other. A form opened with a mistake in it, or twice as
+ * it was, is not the version somebody wants to compare with.
+ */
+function versionBefore(next: Opened, kept: Kept | undefined): Opened | undefined {
+  if (kept === undefined) return undefined
+  const last = madeOf(kept.now)
+  return last === undefined || last === madeOf(next) ? (kept.before ?? kept.now) : kept.now
+}
+
 export function useWork(sample: Sample, letters: Letters, language: Language): Work {
   const [state, setState] = useState<State>(() => {
     const opened = open('sample', sample, letters)
-    return { opened, own: undefined, before: undefined, left: undefined, engine: engineOf(opened, language, opened.sample.answers), generation: 0, language }
+    return { opened, own: undefined, kept: new Map(), left: undefined, engine: engineOf(opened, language, opened.sample.answers), generation: 0, language }
+  })
+  const keep = (was: State, now: Opened, before: Opened | undefined): Pick<State, 'own' | 'kept'> => ({
+    own: idOf(now),
+    kept: new Map(was.kept).set(idOf(now), { now, before }),
   })
   const start = (opened: Opened, engine: FormEngine | undefined): Opened => {
     setState((was) => ({
       ...was,
       opened,
-      own: opened.id === 'own' ? opened : was.own,
       left: was.opened.id === 'own' && was.engine !== undefined ? was.engine.value() : was.left,
       engine,
       generation: was.generation + 1,
@@ -90,11 +116,13 @@ export function useWork(sample: Sample, letters: Letters, language: Language): W
   // another engine, started from the answers this one holds.
   if (state.language !== language) start(state.opened, engineOf(state.opened, language, state.engine?.value() ?? state.opened.sample.answers))
   const answers = useAnswers(state.engine, state.opened.sample.answers)
-  const { opened, own, before, left, engine, generation } = state
+  const { opened, kept, left, engine, generation } = state
+  const mine = state.own === undefined ? undefined : kept.get(state.own)
+  const own = mine?.now
   return {
     opened,
     own,
-    before,
+    before: mine?.before,
     engine,
     generation,
     answers,
@@ -103,22 +131,28 @@ export function useWork(sample: Sample, letters: Letters, language: Language): W
       return start(next, engineOf(next, language, id === 'own' ? (left ?? next.sample.answers) : next.sample.answers))
     },
     openOwn: (form) => {
-      const blank = ownOf(sample, form, nextContext(form, own?.sample), letters)
+      const before = kept.get(typeof form.id === 'string' ? form.id : '')
+      const blank = ownOf(sample, form, nextContext(form, before?.now.sample), letters)
       // Given no answers, formancy starts from the form's own defaults and what its rules compute: those are its first.
       const started = engineOf(blank, language, undefined)
       const first = started === undefined ? {} : (started.value() as Sample['answers'])
-      setState((was) => ({ ...was, before: was.own }))
-      return start({ ...blank, sample: { ...blank.sample, answers: first } }, started)
+      const next = { ...blank, sample: { ...blank.sample, answers: first } }
+      setState((was) => ({ ...was, ...keep(was, next, versionBefore(next, before)) }))
+      return start(next, started)
     },
     openBefore: (form) => {
       const earlier = ownOf(sample, form, nextContext(form, own?.sample), letters)
-      setState((was) => ({ ...was, before: earlier }))
+      if (own !== undefined) setState((was) => ({ ...was, ...keep(was, own, earlier) }))
+      return earlier
     },
     describe: (context) => {
       const { form, answers: first } = opened.sample
       const next = ownOf(sample, form, context, letters)
       const described = { ...next, sample: { ...next.sample, answers: first } }
-      setState((was) => ({ ...was, opened: described, own: described }))
+      // The version before stands under the same name: a base that changed for one alone would look like a change of every option.
+      const { before } = mine ?? {}
+      const renamed = before && ownOf(sample, before.sample.form, { ...before.sample.questionnaireContext, base: context.base }, letters)
+      setState((was) => ({ ...was, opened: described, ...keep(was, described, renamed) }))
       return described
     },
     reset: () => void start(opened, engineOf(opened, language, opened.sample.answers)),

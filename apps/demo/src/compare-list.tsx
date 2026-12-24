@@ -39,18 +39,23 @@ export function CompareList({ comparing, chosen, onChoose, onPress, onBefore, wo
         </button>
       </p>
     )
-  if (comparing.kind !== 'compared')
-    return (
-      <>
-        <p className="note">{comparing.kind === 'none' ? compare.none : compare.unmade[comparing.which]}</p>
-        {before}
-      </>
-    )
+  // The way to another version stands last whatever stands before it, so that the keyboard finds it again after the dialog.
+  return (
+    <>
+      <Differences comparing={comparing} chosen={chosen} onChoose={onChoose} onPress={onPress} isExample={onBefore === undefined} words={words} />
+      {before}
+    </>
+  )
+}
+
+function Differences({ comparing, chosen, onChoose, onPress, isExample, words }: Omit<CompareListProps, 'onBefore'> & { readonly isExample: boolean }) {
+  const { compare } = words
+  if (comparing.kind !== 'compared') return <p className="note">{comparing.kind === 'none' ? compare.none : compare.unmade[comparing.which]}</p>
   const { rows, same } = comparing.comparison
   const { onKeyDown, choice } = listed(rows.map(placeOfRow), chosen, onChoose, onPress)
   return (
     <>
-      {onBefore === undefined ? <p className="note">{compare.example}</p> : null}
+      {isExample ? <p className="note">{compare.example}</p> : null}
       {rows.length === 0 ? (
         <p className="note">{compare.nothing}</p>
       ) : (
@@ -98,7 +103,6 @@ export function CompareList({ comparing, chosen, onChoose, onPress, onBefore, wo
           </tbody>
         </table>
       )}
-      {before}
     </>
   )
 }

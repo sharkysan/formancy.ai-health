@@ -12,9 +12,8 @@ import type { Sample } from './exports.js'
  * The letters of a form the page takes at most, for as long as the page
  * stands still over them. Measured on 24 December 2026 in Chromium
  * 160.0.8195.19 on Windows 11, from the press to the page drawn: one field of
- * 7,000 options, 235,893 letters, whose JSON is the longest a form this long
- * was found to make, opens in 2.7 s, and 4,350 plain fields in 493,749
- * letters took 10.7 s.
+ * 7,000 options, 235,893 letters, opened in 2.7 s, and 4,350 plain fields in
+ * 493,749 letters in 10.7 s.
  */
 export const LARGEST = 250_000
 
@@ -38,6 +37,15 @@ export const MOST = 1_000
  * are empty objects hold the page for 1.0 s, as many rules for 1.2 s.
  */
 export const PARTS = 10_000
+
+/**
+ * The texts of a form the page takes at most, each counted in every language
+ * the form has: its Questionnaire has some fifteen lines for each of them.
+ * Measured as above: 1,990 options in ten languages, or 990 in twenty, open
+ * in 1.6 s and are compared, every text changed, in 2.9; three thousand in
+ * twenty took 8 to 11 s to open.
+ */
+export const WORDED = 20_000
 
 /** Why a text is no form the page can open: too long, too deep or of too many fields, no JSON, or JSON that holds no form's fields. */
 export type Unopened = 'long' | 'json' | 'form'
@@ -82,6 +90,9 @@ export function readForm(text: string): { readonly ok: true; readonly form: Form
   const { deepest, parts } = bracketsOf(text)
   if (deepest > DEEPEST || parts > PARTS) return { ok: false, why: 'long' }
   if (!isObject(form) || !isObject(form['model'])) return { ok: false, why: 'form' }
+  const { i18n } = form
+  const languages = isObject(i18n) && isObject(i18n['messages']) ? Object.keys(i18n['messages']).length : 1
+  if ((text.split('"$t"').length - 1) * languages > WORDED) return { ok: false, why: 'long' }
   return countOf(form['model']['fields']) > MOST ? { ok: false, why: 'long' } : { ok: true, form: form as unknown as FormSchema }
 }
 

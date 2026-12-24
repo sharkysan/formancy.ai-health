@@ -138,8 +138,7 @@ export const it = {
     nothing: 'I Questionnaire delle due versioni sono uguali.',
     nothingBeside: 'Una differenza sta qui non appena ce n’è una.',
     kinds: { added: 'Nuovo', removed: 'Tolto', moved: 'Spostato', changed: 'Modificato' },
-    same: (count) =>
-      count === 0 ? 'Nessun campo è rimasto uguale.' : count === 1 ? 'Un campo è rimasto uguale.' : `${String(count)} campi sono rimasti uguali.`,
+    same: (count) => (count === 0 ? 'Nessun item è rimasto uguale.' : count === 1 ? 'Un item è rimasto uguale.' : `${String(count)} item sono rimasti uguali.`),
     unchanged: (count) => (count === 1 ? '1 riga uguale' : `${String(count)} righe uguali`),
     asJson: 'La differenza come JSON',
     lines: (gone, come) => `Righe tolte: ${String(gone)}, nuove: ${String(come)}.`,
@@ -163,6 +162,8 @@ export const it = {
     previous: 'Campo precedente',
     next: 'Campo seguente',
     close: 'Chiudi',
+    earlier: (count) => (count === 1 ? '1 riga prima' : `${String(count)} righe prima`),
+    later: (count) => (count === 1 ? '1 riga dopo' : `${String(count)} righe dopo`),
     more: (count) => (count === 1 ? 'E un altro rifiuto.' : `E altri ${String(count)} rifiuti.`),
     placeInForm: 'Il punto nel modulo',
     translations: (count) => (count === 1 ? '1 traduzione' : `${String(count)} traduzioni`),

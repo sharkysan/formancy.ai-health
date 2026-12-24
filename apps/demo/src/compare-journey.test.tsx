@@ -103,6 +103,19 @@ describe('a field chosen that is the same in both', () => {
   })
 })
 
+describe('a field only the version before had', () => {
+  // The form has none of that name to fill in, and the response no lines of it.
+  test('is not what is chosen once the form is filled in', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.click(button(en.views.compare))
+    await user.click(button('Practice fax'))
+    await user.click(button(en.views.fill))
+    expect(screen.queryByRole('heading', { name: /fax/i })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Question for the specialist' })).toBeDefined()
+  })
+})
+
 describe('a form of the visitor’s own', () => {
   // The day's work: the form changed in an editor and opened again. What it
   // was is what was open, and nobody has to look for the older file.
@@ -137,6 +150,82 @@ describe('a form of the visitor’s own', () => {
     await user.click(button(en.views.compare))
     await paste(user, en.compare.openBefore, mine('Now', [name, born]))
     expect(screen.getByText(en.compare.nothing)).toBeDefined()
+  })
+
+  // Opened to compare with, a version changes what differs under what was
+  // chosen: kept, the pane would say that nothing does beside a list of what
+  // does, and the keyboard would be on a control that is gone.
+  test('goes to the first difference once an earlier version is opened, the keyboard with it', async () => {
+    const user = userEvent.setup()
+    open()
+    await paste(user, en.open.button, mine('Now', [name, born, note]))
+    await user.click(button(en.views.compare))
+    await paste(user, en.compare.openBefore, mine('Now', [name, born]))
+    expect(document.activeElement).toBe(button('Note'))
+    expect(button('Note').getAttribute('aria-current')).toBe('true')
+    expect(within(screen.getByRole('region', { name: en.compare.detail })).getByRole('heading', { name: 'Note' })).toBeDefined()
+    // Nothing differs, or nothing can be compared: the keyboard is on what asked for it.
+    for (const same of [mine('Now', [name, born, note]), mine('Now', [{ key: 'mark', type: 'signature', label: 'Mark' }])]) {
+      await paste(user, en.compare.openBefore, same)
+      expect(document.activeElement).toBe(button(en.compare.openBefore))
+    }
+  })
+
+  // The version somebody wants to compare with is the last that was another
+  // and was whole: a mistake opened and put right, or the same file opened
+  // twice, is none.
+  test('is compared with the last version that was another and made a Questionnaire', async () => {
+    const user = userEvent.setup()
+    open()
+    const second = mine('Now', [name, born])
+    await paste(user, en.open.button, mine('Now', [name]))
+    await paste(user, en.open.button, mine('Now', [name, { ...born, type: 'signature' }]))
+    await paste(user, en.open.button, second)
+    await user.click(button(en.views.compare))
+    expect(rows()).toEqual([['Born', en.compare.kinds.added, 'born', '']])
+    await paste(user, en.open.button, second)
+    await user.click(button(en.views.compare))
+    expect(rows()).toEqual([['Born', en.compare.kinds.added, 'born', '']])
+  })
+
+  // Another form is no version of this one: compared, every field of the one
+  // would be gone and every field of the other new. What was said beside
+  // each stands when it comes back.
+  test('is not compared with another form, and finds what was said beside it again', async () => {
+    const user = userEvent.setup()
+    open()
+    await paste(user, en.open.button, mine('Mine', [name]))
+    await user.click(button(en.details.change))
+    fireEvent.change(screen.getByRole('textbox', { name: en.details.base }), { target: { value: 'https://praxis.example/fhir' } })
+    await user.click(button(en.details.apply))
+    await paste(user, en.open.button, { ...mine('Other', [born]), id: 'other' })
+    await user.click(button(en.views.compare))
+    expect(screen.getByText(en.compare.none)).toBeDefined()
+    await paste(user, en.open.button, mine('Mine', [name, note]))
+    expect(screen.getByRole('region', { name: en.resources.asJson(en.questionnaire.heading) }).getAttribute('data-json')).toContain(
+      'https://praxis.example/fhir/Questionnaire/mine',
+    )
+    await user.click(button(en.views.compare))
+    expect(rows()).toEqual([['Note', en.compare.kinds.added, 'note', '']])
+  })
+
+  // The base is what both versions stand under: changed for one of them, it
+  // would read as a change of every list of options. A version is one's own.
+  test('is not said to differ in the base its visitor changed, but in its version', async () => {
+    const user = userEvent.setup()
+    open()
+    const pick = { key: 'pick', type: 'select', label: 'Pick', options: [{ value: 'a', label: 'A' }] }
+    await paste(user, en.open.button, mine('Now', [pick]))
+    await paste(user, en.open.button, mine('Now', [pick, note]))
+    await user.click(button(en.details.change))
+    fireEvent.change(screen.getByRole('textbox', { name: en.details.base }), { target: { value: 'https://praxis.example/fhir' } })
+    fireEvent.change(screen.getByRole('textbox', { name: en.details.version }), { target: { value: '2' } })
+    await user.click(button(en.details.apply))
+    await user.click(button(en.views.compare))
+    expect(rows().map(([field, , , members]) => [field, members])).toEqual([
+      [en.compare.whole, expect.stringContaining(en.compare.members.version)],
+      ['Note', ''],
+    ])
   })
 
   // Where one of the two is refused there is nothing to compare, and which

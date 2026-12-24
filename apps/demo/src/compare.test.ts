@@ -67,19 +67,79 @@ describe('two versions of a form', () => {
   })
 })
 
+/** An item as the packages write one, by its linkId; a group where it holds others. */
+interface Item {
+  readonly linkId: string
+  readonly type: string
+  readonly text: string
+  readonly item?: readonly Item[]
+}
+const item = (linkId: string, held?: readonly Item[], text = linkId): Item => ({
+  linkId,
+  type: held === undefined ? 'string' : 'group',
+  text,
+  ...(held === undefined ? {} : { item: held }),
+})
+const of = (...items: readonly Item[]): string => JSON.stringify({ resourceType: 'Questionnaire', status: 'draft', item: items })
+const between = (before: string, after: string) => {
+  const { rows, same } = compare(before, after, 'en')
+  return { said: said({ rows }), same }
+}
+
 describe('a field in a group', () => {
   // The packages write a group as an item that holds others: a change in one
   // of them is that one's, and not the group's.
-  const group = (city: object) =>
-    JSON.stringify({
-      resourceType: 'Questionnaire',
-      status: 'draft',
-      item: [{ linkId: 'address', type: 'group', text: 'Address', item: [{ linkId: 'city', type: 'string', ...city }] }],
-    })
   test('is compared for itself, and stands under its group', () => {
-    const { rows, same } = compare(group({ text: 'City' }), group({ text: 'Town' }), 'en')
+    const { rows, same } = compare(of(item('address', [item('city')])), of(item('address', [item('city', undefined, 'Town')])), 'en')
     expect(rows.map(({ key, depth, members }) => [key, depth, members])).toEqual([['city', 1, ['text']]])
     expect(same).toBe(1)
+  })
+
+  // Taken out of its group, a field is asked elsewhere, though it follows the
+  // same one as before.
+  test('has moved when it left its group, or came into another', () => {
+    const inside = of(item('g', [item('x'), item('y')]), item('z'))
+    const outside = of(item('g', [item('x')]), item('y'), item('z'))
+    expect(between(inside, outside)).toEqual({ said: ['moved y'], same: 3 })
+    expect(between(outside, inside)).toEqual({ said: ['moved y'], same: 3 })
+    const apart = of(item('g', [item('w'), item('x')]), item('h', [item('y')]))
+    expect(between(apart, of(item('g', [item('w')]), item('h', [item('y'), item('x')])))).toEqual({ said: ['moved x'], same: 4 })
+  })
+
+  // A group that moved took its fields along: they stand where they stood in
+  // it, and each said to have moved would hide the one that did.
+  test('has not moved where its group did', () => {
+    const five = ['a', 'b', 'c', 'd', 'e'].map((each) => item(each))
+    const group = item('g', [item('x'), item('y'), item('z')])
+    expect(between(of(group, ...five), of(...five, group))).toEqual({ said: ['moved g'], same: 8 })
+    const [one, two] = [item('one', [item('x')]), item('two', [item('y')])]
+    const { said: swapped, same } = between(of(one, two), of(two, one))
+    expect(swapped).toHaveLength(1)
+    expect(swapped[0]).toMatch(/^moved (?:one|two)$/)
+    expect(same).toBe(3)
+  })
+
+  // Come out of a group, it has no place among the others to have kept: taken
+  // for one, it would make one of them the field that moved.
+  test('leaves those it came among where they were', () => {
+    const { said: found, same } = between(of(item('g', [item('x')]), item('a'), item('b')), of(item('a'), item('x'), item('b')))
+    expect(found).toEqual(['removed g', 'moved x'])
+    expect(same).toBe(2)
+  })
+
+  test('went with its group, or stayed behind it', () => {
+    expect(between(of(item('g', [item('x'), item('y')]), item('z')), of(item('y'), item('z'))).said).toEqual(['removed g', 'removed x', 'moved y'])
+  })
+})
+
+describe('a long form', () => {
+  // The number of fields is no reason to say of any that it moved, came or
+  // went when it did not.
+  test('is compared as exactly as a short one, however many items it has', () => {
+    const many = Array.from({ length: 2_000 }, (_, at) => item(`f${String(at)}`, at % 2 === 0 ? undefined : [item(`f${String(at)}.help`)]))
+    const { said: found, same } = between(of(...many), of(...many.slice(1), item('new')))
+    expect(found).toEqual(['removed f0', 'added new'])
+    expect(same).toBe(2_999)
   })
 })
 

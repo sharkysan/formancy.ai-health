@@ -62,10 +62,10 @@
     "app": "demo",
     "placement": "inline",
     "title": "Two versions compared",
-    "caption": "The synthetic referral beside a draft it might have been: what is new, removed or changed, in the form's order, and the lines of the Questionnaire's JSON in which it is. “4 fields are the same.” A form of your own is compared with the version you opened before it ([0040](./docs/decisions/0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md)).",
+    "caption": "The synthetic referral beside a draft it might have been: what is new, removed or changed, in the form's order, and the lines of the Questionnaire's JSON in which it is. “4 items are the same.” A form of your own is compared with the version you opened before it ([0040](./docs/decisions/0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md)).",
     "alt": "The demo's comparison: on the left the Questionnaire itself, the question, the specialty, the practice fax and the appointment, each new, removed or changed; on the right the specialty's JSON, the lines of its new option in teal, each with a plus sign.",
     "quotes": {
-      "4 fields are the same.": [
+      "4 items are the same.": [
         "Workbench"
       ]
     }

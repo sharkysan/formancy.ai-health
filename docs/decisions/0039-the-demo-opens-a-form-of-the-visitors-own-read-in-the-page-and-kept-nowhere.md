@@ -77,8 +77,9 @@ A file is another matter: it may be anything, and as large as anything.
 - **It is kept nowhere.** Not in storage, not in the address. The dialog says
   so before it is opened, and the page that reloading loses it.
 - **It is untrusted, and bounded.** A text longer than 250,000 letters,
-  deeper than 200 brackets, of more than 1,000 fields or of more than
-  10,000 objects and lists is not opened. What
+  deeper than 200 brackets, of more than 1,000 fields, of more than
+  10,000 objects and lists, or of more than 20,000 texts, each counted in
+  every language it has, is not opened. What
   is JSON and holds a `model` is taken for a form; everything else wrong with
   it is the packages' to say.
   The page's own reading of a form for its list takes nothing for given: a

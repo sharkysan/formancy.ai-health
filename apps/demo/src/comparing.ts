@@ -17,7 +17,8 @@ export type Comparing =
   | { readonly kind: 'unmade'; readonly which: 'before' | 'after' }
   | { readonly kind: 'compared'; readonly comparison: Comparison }
 
-function comparing(opened: Opened, before: Opened | undefined, sample: Sample, language: Language): Comparing {
+/** `opened` compared with `before`, or, where it is an example, with the referral's draft. */
+export function comparing(opened: Opened, before: Opened | undefined, sample: Sample, language: Language): Comparing {
   const after = opened.questionnaire
   const earlier = opened.id === 'own' ? before?.questionnaire : questionnaireOf(earlierOf(sample))
   if (earlier === undefined) return { kind: 'none' }

@@ -32,7 +32,17 @@
   open, a fold that opens one line, the keyboard left nowhere on a
   phone, another form described as this one, languages that do not
   follow the form's, and the bound on parts taken away. One survived, a
-  field chosen that is the same in both, and was given a case.
+  field chosen that is the same in both, and was given a case. A review
+  with fresh eyes, before it was merged, found ten defects the suite and
+  the gate had not asked about, among them that past a thousand lines
+  everything between the two ends was said to have gone and come -- a
+  list of twenty-six cantons in four languages with one taken out read
+  as 1,290 lines -- that a long list in many languages held the page for
+  up to two minutes, that a group that moved was said to have moved each
+  of its fields, that a field moved between two groups was told only by
+  a fault no test caught, and that the version before was whatever form
+  had been open. Each has a case now, and each mending, taken back,
+  fails its case.
 
   **Not mechanically enforced:** that the members' words are the ones a
   developer expects.
@@ -56,14 +66,19 @@ again: the version before is the one that was open.
   R4's members that differ, in the page's words where it has one. The
   Questionnaire apart from its items is a row of its own. What is the same is
   counted and not listed.
-- **An item in a group is compared for itself.** A group is not said to have
-  changed because a field in it did.
+- **An item in a group is compared for itself,** and its place among those of
+  its group: a group is not said to have changed because a field in it did,
+  nor a field to have moved because its group did.
 - **Beside the list stands the chosen item's JSON**, the lines that went and
   those that came marked by sign, colour and element, and what is the same
-  between them folded into how many lines it is.
-- **A form opened again is compared with the version open before it,** and
-  what the visitor had said beside it stands, where the form has the same id.
-  An earlier version can be opened in that one's place.
+  between them folded into how many lines it is. As many lines are drawn as
+  a person scrolls through, and more when they are asked for, here and in
+  every result.
+- **A form opened again is compared with the version before it:** the last of
+  the same id that was another and made a Questionnaire, so that a mistake
+  opened and put right, or the same file opened twice, is not one. What the
+  visitor had said beside it stands, and stands for both versions where it is
+  the base. An earlier version can be opened in that one's place.
 - **The referral has a draft before it,** made up, with one of each kind of
   change but a move, so that the page shows what a comparison is before
   anybody brings two forms.
@@ -84,8 +99,11 @@ and sees what the change is to a receiver: usually a handful of lines.
   else says that the two are the same question.
 - **A refused form is compared with nothing,** though the reader may want to
   see what made it refused: its refusals say that.
-- **The version before is one version.** The page keeps the last two of one
-  visit, and none after it (0039).
+- **The version before is one version.** The page keeps the last two of each
+  form for one visit, and none after it (0039).
+- **A long list in many languages is not opened at all:** past 20,000 texts,
+  each counted in every language, the page would stand still for longer than
+  anybody waits.
 
 **What it forecloses.** A comparison of the forms themselves, whose
 differences are formancy's to name: `diffSchemas` of `@formancy/spec` does.

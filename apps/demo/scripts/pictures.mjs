@@ -83,8 +83,8 @@ const acts = {
     await field.fill('')
     await field.press('Tab')
     // The state, not its words: a sentence reworded is the comparison's to say, with its diff.
+    // The field is left alone from here: gone back to, formancy says its letters again, a moment later.
     await until(page, 'No QuestionnaireResponse', 'the response refused')
-    await field.focus()
     return { parts: parts(page) }
   },
 

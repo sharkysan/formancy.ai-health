@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { intake } from '../../../scripts/validator/forms.mjs'
 import { sampleOf } from './build/plugin.js'
 import { answeredOwnOf, questionnaireOf, type Outcome } from './exports.js'
-import { DEEPEST, firstContext, LARGEST, MOST, nextContext, ownFile, ownSample, PARTS, readForm } from './own.js'
+import { DEEPEST, firstContext, LARGEST, MOST, nextContext, ownFile, ownSample, PARTS, readForm, WORDED } from './own.js'
 import { rowsOf } from './rows.js'
 
 /** A form of a visitor's own, read and run through the packages as the page runs it. */
@@ -53,6 +53,20 @@ describe('a form read', () => {
     // Five parts stand around the options, and one ends them.
     expect(readForm(options(PARTS - 6)).ok).toBe(true)
     expect(readForm(options(PARTS - 5))).toEqual({ ok: false, why: 'long' })
+  })
+
+  // A text is some fifteen lines of the Questionnaire in each language: a list
+  // of a few thousand options in twenty languages is a short form and an
+  // endless resource.
+  test('is refused past the most texts the page takes in all its languages together', () => {
+    const texts = (count: number, languages: number) =>
+      JSON.stringify({
+        i18n: { messages: Object.fromEntries(Array.from({ length: languages }, (_, at) => [`l${String(at)}`, {}])) },
+        model: { fields: [{ options: Array.from({ length: count }, () => ({ label: { $t: 'a' } })) }] },
+      })
+    expect(readForm(texts(WORDED / 10, 10)).ok).toBe(true)
+    expect(readForm(texts(WORDED / 10 + 1, 10))).toEqual({ ok: false, why: 'long' })
+    expect(readForm(texts(WORDED / 10 + 1, 1)).ok).toBe(true)
   })
 
   // JSON copied out of a program's text, its quotes escaped, has no string

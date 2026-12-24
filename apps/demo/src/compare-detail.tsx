@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { diffOf, type Step } from './changed.js'
 import type { Compared } from './compare.js'
+import { Drawn } from './drawn.js'
 import { Said } from './item-facts.js'
 import { linesOf } from './lines.js'
 import { Pane, type PaneProps } from './pane.js'
@@ -56,6 +57,7 @@ function Lines({ row, words, up }: { readonly row: Compared; readonly words: Pan
   const [was, is] = useMemo(() => [textsOf(row.before), textsOf(row.after)], [row])
   const steps = useMemo(() => diffOf(was, is), [was, is])
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set())
+  const shown = useMemo(() => shownOf(steps, open), [steps, open])
   const pre = useRef<HTMLPreElement>(null)
   // To the first line that differs, with two above it, as the result goes to a field's.
   useEffect(() => {
@@ -71,26 +73,28 @@ function Lines({ row, words, up }: { readonly row: Compared; readonly words: Pan
         {words.compare.kinds[row.kind]}. {words.compare.lines(count('removed'), count('added'))}
       </p>
       <pre className="json diff" tabIndex={0} role="region" aria-label={words.compare.asJson} ref={pre}>
-        {shownOf(steps, open).map((shown) =>
-          'step' in shown ? (
-            <Line key={`${String(shown.step.before)} ${String(shown.step.after)}`} step={shown.step} was={was} is={is} />
-          ) : (
-            <span key={`from ${String(shown.from)}`} className="line">
-              <button
-                type="button"
-                className="unfold"
-                onClick={() => {
-                  setOpen(new Set([...open, shown.from]))
-                  // The control goes with its fold, and the keyboard would go with it.
-                  pre.current?.focus({ preventScroll: true })
-                }}
-              >
-                {words.compare.unchanged(shown.count)}
-              </button>
-              {'\n'}
-            </span>
-          ),
-        )}
+        <Drawn lines={shown} first={shown.findIndex((each) => 'step' in each && each.step.kind !== 'same')} region={pre} words={words}>
+          {(each) =>
+            'step' in each ? (
+              <Line step={each.step} was={was} is={is} />
+            ) : (
+              <span className="line">
+                <button
+                  type="button"
+                  className="unfold"
+                  onClick={() => {
+                    setOpen(new Set([...open, each.from]))
+                    // The control goes with its fold, and the keyboard would go with it.
+                    pre.current?.focus({ preventScroll: true })
+                  }}
+                >
+                  {words.compare.unchanged(each.count)}
+                </button>
+                {'\n'}
+              </span>
+            )
+          }
+        </Drawn>
       </pre>
     </>
   )

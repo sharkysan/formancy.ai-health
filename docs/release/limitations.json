@@ -796,7 +796,7 @@
       ]
     },
     "0039": {
-      "reviewed": "sha256:f5153f39e94a9504dbf2143196b338e554dbf9a4f3437bba07e1fd8ae642b344",
+      "reviewed": "sha256:e39b3e9f5e15a86e6fd15ca9671f23a2f6ae2cf9a65bcb3b0c72dad3e459cf73",
       "limitations": [
         {
           "area": "demo",
@@ -810,7 +810,7 @@
         },
         {
           "area": "demo",
-          "says": "The demo opens no form longer than 250,000 letters, nested deeper than 200 brackets, of more than 1,000 fields or of more than 10,000 objects and lists.",
+          "says": "The demo opens no form longer than 250,000 letters, nested deeper than 200 brackets, of more than 1,000 fields, of more than 10,000 objects and lists, or of more than 20,000 texts, each counted in every language it has.",
           "heldBy": "apps/demo/src/own.test.ts"
         },
         {
@@ -824,7 +824,7 @@
       ]
     },
     "0040": {
-      "reviewed": "sha256:3e18d3404cf19a84b05333b541102c14cb2cab29ede005da82cecc3659d73339",
+      "reviewed": "sha256:283463677312c3be18c766537da480eeae6a303d4b74b9abb75d87725c28a386",
       "limitations": [
         {
           "area": "demo",
@@ -833,7 +833,7 @@
         },
         {
           "area": "demo",
-          "says": "The demo compares a form with the version opened before it in the same visit, or with one opened to compare with, and only where the package makes a Questionnaire of both.",
+          "says": "The demo compares a form with the last other version of it opened before in the same visit, by the form's id, or with one opened to compare with, and only where the package makes a Questionnaire of both.",
           "heldBy": "apps/demo/src/compare-journey.test.tsx"
         }
       ]

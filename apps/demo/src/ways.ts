@@ -53,6 +53,7 @@ interface Ways extends Showing {
   /** The field the form drew for the row chosen, where there is one to lead to. */
   readonly target: FieldTarget | undefined
   readonly show: (change: Partial<Showing>) => void
+  readonly toBefore: (form: FormSchema) => void
   readonly toView: (view: View) => void
   readonly toNextPlace: () => void
   readonly toField: () => void
@@ -71,6 +72,8 @@ interface WaysOver {
   readonly placement: Placement
   /** What is compared, worked out when it is asked for. */
   readonly comparing: () => Comparing
+  /** What is open, compared with another version than the one it is. */
+  readonly compareWith: (before: Opened) => Comparing
   /** Whether the window has no room for the result beside the list, so that it covers the page while it is looked at. */
   readonly narrow: boolean
   readonly onCovered: (covered: boolean) => void
@@ -84,7 +87,7 @@ function placesIn(view: View, { refused, rows }: Made, comparing: () => Comparin
   return compared.kind === 'compared' ? compared.comparison.rows.map(placeOfRow) : []
 }
 
-export function useWays({ work, made, placement, comparing, narrow, onCovered, refs }: WaysOver): Ways {
+export function useWays({ work, made, placement, comparing, compareWith, narrow, onCovered, refs }: WaysOver): Ways {
   const { engine } = work
   const { rows, refused, verdict } = made
   const [showing, setShowing] = useState<Showing>(() => ({ view: 'fields', result: 'questionnaire', chosen: field(rows[0]?.key), stepped: false, find: '' }))
@@ -104,10 +107,18 @@ export function useWays({ work, made, placement, comparing, narrow, onCovered, r
     ...showing,
     target,
     show,
+    toBefore: (form) => {
+      const compared = compareWith(work.openBefore(form))
+      const [first] = compared.kind === 'compared' ? compared.comparison.rows.map(placeOfRow) : []
+      show({ chosen: first ?? { kind: 'form' } })
+      // To the first difference; where there is none, the dialog has given the keyboard back to what opened it.
+      after(() => (first === undefined ? undefined : document.getElementById(placeId(first))?.focus()))
+    },
     toView: (next) => {
       // What a change of an answer makes is the response; what the list reads is the Questionnaire.
       const places = placesIn(next, made, comparing)
-      const kept = next === 'fill' || places.some((place) => samePlace(place, chosen)) ? chosen : (places[0] ?? chosen)
+      // A field the version before had, or one that is the same in both, is in no other list.
+      const kept = places.some((place) => samePlace(place, chosen)) ? chosen : (places[0] ?? chosen)
       show({ view: next, result: next === 'fill' ? 'response' : 'questionnaire', chosen: kept })
     },
     toNextPlace: () => {

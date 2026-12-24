@@ -124,7 +124,7 @@ export const fr = {
     nothingBeside: 'Une différence se trouve ici dès qu’il y en a une.',
     kinds: { added: 'Nouveau', removed: 'Retiré', moved: 'Déplacé', changed: 'Modifié' },
     same: (count) =>
-      count === 0 ? 'Aucun champ n’est resté le même.' : count === 1 ? 'Un champ est resté le même.' : `${String(count)} champs sont restés les mêmes.`,
+      count === 0 ? 'Aucun item n’est resté le même.' : count === 1 ? 'Un item est resté le même.' : `${String(count)} items sont restés les mêmes.`,
     unchanged: (count) => (count === 1 ? '1 ligne identique' : `${String(count)} lignes identiques`),
     asJson: 'La différence en JSON',
     lines: (gone, come) => `Lignes retirées : ${String(gone)}, nouvelles : ${String(come)}.`,
@@ -148,6 +148,8 @@ export const fr = {
     previous: 'Champ précédent',
     next: 'Champ suivant',
     close: 'Fermer',
+    earlier: (count) => (count === 1 ? '1 ligne avant' : `${String(count)} lignes avant`),
+    later: (count) => (count === 1 ? '1 ligne après' : `${String(count)} lignes après`),
     more: (count) => (count === 1 ? 'Et un refus de plus.' : `Et ${String(count)} refus de plus.`),
     placeInForm: 'L’endroit dans le formulaire',
     translations: (count) => (count === 1 ? '1 traduction' : `${String(count)} traductions`),

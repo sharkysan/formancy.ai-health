@@ -1,7 +1,8 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { Copy } from './copy.js'
+import { DRAWN } from './drawn.js'
 import { JsonView } from './json-view.js'
 import { WORDS } from './words/index.js'
 
@@ -87,6 +88,35 @@ describe('a resource shown', () => {
     render(<JsonView json={translated} name="JSON" fresh={new Set([13])} up={false} words={en} />)
     expect(screen.queryByRole('button')).toBeNull()
     expect(lines('fresh')).toEqual(['14'])
+  })
+})
+
+describe('a resource of very many lines', () => {
+  const json = JSON.stringify({ item: Array.from({ length: 2_000 }, (_, at) => ({ linkId: `f${String(at)}` })) })
+  const drawn = () => [...document.querySelectorAll('[data-line]')].map((line) => Number(line.getAttribute('data-line')))
+  // By its text: named by its role, each of some thousand lines would be asked for its own.
+  const press = (name: RegExp) => fireEvent.click(screen.getByText(name, { selector: 'button' }))
+
+  // All of them drawn, a browser stands still: a stretch is, around what is
+  // chosen, wherever that is, and the bytes the region holds are all of them.
+  test('is drawn in a stretch around the field chosen, and more of it when asked', () => {
+    const view = (focus: string) => <JsonView json={json} name="JSON" focus={focus} up={false} words={en} />
+    const { rerender } = render(view('item[1500]'))
+    const region = document.querySelector('pre')
+    expect(drawn()).toHaveLength(DRAWN)
+    expect(lines('chosen')).toHaveLength(3)
+    expect(region?.getAttribute('data-json')).toBe(json)
+    press(/lines before$/)
+    expect(drawn()).toHaveLength(2 * DRAWN)
+    expect(document.activeElement).toBe(region)
+    press(/lines after$/)
+    // Its last line, and every line once, in its order.
+    const [from = 0] = drawn()
+    expect(drawn()).toEqual(Array.from({ length: 6_004 - from + 1 }, (_, at) => from + at))
+    expect(screen.queryByText(/lines? after$/)).toBeNull()
+    rerender(view('item[1]'))
+    expect(drawn()[0]).toBe(1)
+    expect(lines('chosen')).toHaveLength(3)
   })
 })
 
