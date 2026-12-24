@@ -17,7 +17,7 @@
  * own metadata, which says no PDF/A (0019).
  */
 import type { FormSchema } from '@formancy/spec'
-import type { Sample } from './exports.js'
+import { questionnaireOf, type Outcome, type Sample } from './exports.js'
 
 /** The referral as the corpus holds it, and the five ways it is broken on purpose. */
 export const EXAMPLES = ['sample', 'version', 'unmapped', 'ahv', 'gln', 'not-pdfa'] as const
@@ -32,6 +32,8 @@ export interface Opened {
   readonly sample: Sample
   /** The PDF the letter's document carries, declared PDF/A-2b. */
   readonly letter: Uint8Array
+  /** What the package makes of its form, made as it is opened: no answer changes it. */
+  readonly questionnaire: Outcome
 }
 
 /** The letter's two renders: the PDF/A-2b one, which the referral carries, and the plain one, which is none. */
@@ -49,10 +51,15 @@ const WRONG_GLN = '9520000000012'
 const withForm = (sample: Sample, change: Partial<FormSchema>): Sample => ({ ...sample, form: { ...sample.form, ...change } })
 const withReferral = (sample: Sample, change: Partial<Sample['chOrfContext']>): Sample => ({ ...sample, chOrfContext: { ...sample.chOrfContext, ...change } })
 
-/** The referral `id` names, made of the corpus's. */
+/** The referral `id` names, made of the corpus's, and its Questionnaire. */
 export function open(id: ExampleId, sample: Sample, letters: Letters): Opened {
+  const opened = changed(id, sample, letters)
+  return { ...opened, questionnaire: questionnaireOf(opened.sample) }
+}
+
+function changed(id: ExampleId, sample: Sample, letters: Letters): Omit<Opened, 'questionnaire'> {
   const { patient, author } = sample.chOrfContext
-  const whole: Opened = { id, sample, letter: letters.pdf }
+  const whole = { id, sample, letter: letters.pdf }
   switch (id) {
     case 'sample':
       return whole

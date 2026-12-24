@@ -5,13 +5,15 @@
  */
 import type { QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { DetailsForm } from './details-form.js'
-import { OpenForm, useLetGo, type Taken } from './open-form.js'
+import { formIn, OpenForm, useLetGo, type Taken } from './open-form.js'
 import type { Words } from './words/index.js'
 
 export interface Asking {
   readonly of: 'form' | 'details' | undefined
+  /** A new number each time something is asked for: a dialog closed may be told so only once the next is open. */
+  readonly time: number
   /** What was wrong with the last file or text given. */
   readonly why: Extract<Taken, { readonly ok: false }>['why'] | undefined
   /** Whether a file is held over the page. */
@@ -19,27 +21,43 @@ export interface Asking {
   readonly form: () => void
   readonly details: () => void
   readonly taken: (taken: Taken) => void
+  /** Reads a file, unless something else is done before it is read. */
+  readonly read: (file: File) => void
+  /** Something else is done: a file still being read is not waited for. */
+  readonly moveOn: () => void
   readonly done: () => void
 }
 
-const NOTHING = { of: undefined, why: undefined } as const
+const NOTHING = { of: undefined, why: undefined, time: 0 } as const
 
 /** What is asked for just now, and the ways to ask; `toOwn` is told of a form once one is read. */
 export function useAsking(toOwn: (form: FormSchema) => void): Asking {
-  const [asked, setAsked] = useState<Pick<Asking, 'of' | 'why'>>(NOTHING)
-  const done = useCallback(() => setAsked(NOTHING), [])
+  const [asked, setAsked] = useState<Pick<Asking, 'of' | 'why' | 'time'>>(NOTHING)
+  const latest = useRef(0)
+  const moveOn = useCallback(() => void (latest.current += 1), [])
+  const done = useCallback(() => {
+    moveOn()
+    setAsked(({ time }) => ({ ...NOTHING, time }))
+  }, [moveOn])
   const taken = (given: Taken) => {
-    if (!given.ok) return setAsked({ of: 'form', why: given.why })
+    if (!given.ok) return setAsked(({ of, time }) => ({ of: 'form', why: given.why, time: of === 'form' ? time : time + 1 }))
     done()
     toOwn(given.form)
   }
-  const over = useLetGo(taken)
+  const read = (file: File) => {
+    moveOn()
+    const mine = latest.current
+    void formIn(file).then((given) => (mine === latest.current ? taken(given) : undefined))
+  }
+  const over = useLetGo(read)
   return {
     ...asked,
     over,
-    form: () => setAsked({ of: 'form', why: undefined }),
-    details: () => setAsked({ of: 'details', why: undefined }),
+    form: () => setAsked(({ time }) => ({ of: 'form', why: undefined, time: time + 1 })),
+    details: () => setAsked(({ time }) => ({ of: 'details', why: undefined, time: time + 1 })),
     taken,
+    read,
+    moveOn,
     done,
   }
 }
@@ -55,9 +73,12 @@ interface AskedProps {
 export function Asked({ asking, context, onContext, words }: AskedProps) {
   return (
     <>
-      {asking.of === 'form' ? <OpenForm why={asking.why} onTaken={asking.taken} onClose={asking.done} words={words} /> : null}
+      {asking.of === 'form' ? (
+        <OpenForm key={asking.time} why={asking.why} onTaken={asking.taken} onFile={asking.read} onClose={asking.done} words={words} />
+      ) : null}
       {asking.of === 'details' ? (
         <DetailsForm
+          key={asking.time}
           context={context}
           onContext={(next) => {
             onContext(next)

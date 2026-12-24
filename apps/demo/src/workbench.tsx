@@ -5,6 +5,7 @@
  * the field chosen (0038).
  */
 import type { Placement } from '@formancy/health-corpus/documents'
+import type { QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Asked, useAsking } from './asking.js'
@@ -61,6 +62,8 @@ interface Showing {
   readonly chosen: Place
   /** Whether the field chosen was gone to by the result's own controls, which keep the keyboard. */
   readonly stepped: boolean
+  /** What is looked for in the list. */
+  readonly find: string
 }
 
 const field = (key: string | undefined): Place => ({ kind: 'field', key: key ?? '' })
@@ -75,6 +78,7 @@ interface Ways extends Showing {
   readonly toResult: () => void
   readonly toExample: (id: OpenedId) => void
   readonly toOwn: (form: FormSchema) => void
+  readonly toDescribed: (context: QuestionnaireContext) => void
   readonly reset: () => void
   readonly step: (by: 1 | -1) => void
   readonly close: () => void
@@ -93,7 +97,7 @@ interface WaysOver {
 function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): Ways {
   const { engine } = work
   const { rows, refused, verdict } = made
-  const [showing, setShowing] = useState<Showing>(() => ({ view: 'fields', result: 'questionnaire', chosen: field(rows[0]?.key), stepped: false }))
+  const [showing, setShowing] = useState<Showing>(() => ({ view: 'fields', result: 'questionnaire', chosen: field(rows[0]?.key), stepped: false, find: '' }))
   const show = (change: Partial<Showing>) => setShowing((was) => ({ ...was, stepped: false, ...change }))
   const after = useAfterDrawing()
   const cameFrom = useRef<HTMLElement | null>(null)
@@ -103,7 +107,7 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
   /** To what was just opened: at the first place it is refused, or at its first field. */
   const goTo = (next: Opened) => {
     const first = firstPlace(next, placement)
-    show({ view: 'fields', result: first.result, chosen: first.place })
+    show({ view: 'fields', result: first.result, chosen: first.place, find: '' })
     return first
   }
   return {
@@ -117,7 +121,7 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
       // In the form where the form draws the field; else at its row, where the refusal stands.
       const control = view === 'fill' ? targetAt(next) : undefined
       const drawn = control?.shown === true
-      show({ chosen: next, result: verdict.result, view: drawn ? 'fill' : 'fields' })
+      show({ chosen: next, result: verdict.result, view: drawn ? 'fill' : 'fields', find: '' })
       after(() => (drawn ? toControl(control.id) : document.getElementById(placeId(next))?.focus()))
     },
     toField: () => {
@@ -139,6 +143,16 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
       // What opened it is gone, and the keyboard goes to where the form is read.
       after(() => document.getElementById(placeId(place))?.focus())
     },
+    toDescribed: (context) => {
+      const next = work.describe(context)
+      // Put right, what is said beside the form has no row any more, and nothing is to be read there.
+      const place = chosen.kind === 'details' ? firstPlace(next, placement).place : chosen
+      show({ chosen: place })
+      // The dialog gives the keyboard back to what opened it, which may have gone with that row.
+      after(() => {
+        if (document.activeElement === document.body) (document.getElementById(placeId(place)) ?? refs.heading.current)?.focus()
+      })
+    },
     reset: () => {
       work.reset()
       // The control goes when the answers are the example's again, and the keyboard with it to the line that now says so.
@@ -147,7 +161,7 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
     step: (by) => {
       const places = [...eachOnce(refused.map(({ place }) => place)).filter(({ kind }) => kind !== 'field'), ...rows.map(({ key }) => field(key))]
       const next = places[places.findIndex((place) => samePlace(place, chosen)) + by]
-      if (next !== undefined) show({ chosen: next, stepped: true })
+      if (next !== undefined) show({ chosen: next, stepped: true, find: '' })
     },
     close: () => {
       onCovered(false)
@@ -176,12 +190,15 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
   const onDetails = opened.id === 'own' ? asking.details : undefined
   return (
     <>
-      <Asked asking={asking} context={opened.sample.questionnaireContext} onContext={work.describe} words={words} />
+      <Asked asking={asking} context={opened.sample.questionnaireContext} onContext={ways.toDescribed} words={words} />
       <Bar
         example={opened.id}
-        own={work.own === undefined ? undefined : titleOf(work.own)}
+        own={work.own === undefined ? undefined : titleOf(work.own) || words.form.heading}
         onOpen={asking.form}
-        onExample={ways.toExample}
+        onExample={(id) => {
+          asking.moveOn()
+          ways.toExample(id)
+        }}
         view={view}
         // What a change of an answer makes is the response; what the list reads is the Questionnaire.
         onView={(next) => show({ view: next, result: next === 'fill' ? 'response' : 'questionnaire' })}
@@ -212,7 +229,9 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 <>
                   <FieldList
                     {...made}
-                    title={opened.sample.form.title}
+                    title={titleOf(opened) || words.form.heading}
+                    find={ways.find}
+                    onFind={(find) => show({ find })}
                     chosen={chosen}
                     onChoose={(place) => show({ chosen: place })}
                     onPress={(place) => {

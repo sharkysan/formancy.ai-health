@@ -40,6 +40,7 @@ const pressed: Place[] = []
 
 function List({ refused = [], made = true }: { readonly refused?: readonly Placed[]; readonly made?: boolean }) {
   const read = made ? questionnaire : undefined
+  const [find, setFind] = useState('')
   const [chosen, setChosen] = useState<Place>({ kind: 'field', key: rows[0]?.key ?? '' })
   return (
     <FieldList
@@ -53,6 +54,8 @@ function List({ refused = [], made = true }: { readonly refused?: readonly Place
         pressed.push(place)
         setChosen(place)
       }}
+      find={find}
+      onFind={setFind}
       example="sample"
       words={en}
     />

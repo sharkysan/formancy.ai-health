@@ -168,6 +168,8 @@ describe('a failure the page did not expect', () => {
         chosen={{ kind: 'field', key: 'question' }}
         onChoose={() => undefined}
         onPress={() => undefined}
+        find=""
+        onFind={() => undefined}
         example="sample"
         words={en}
       />,

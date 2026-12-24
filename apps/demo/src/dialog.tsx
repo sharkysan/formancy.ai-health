@@ -29,7 +29,15 @@ export function Dialog({ heading, close, onClose, children }: DialogProps) {
     }
   }, [])
   return (
-    <dialog className="dialog" aria-labelledby={name} ref={dialog} onClose={onClose}>
+    <dialog
+      className="dialog"
+      aria-labelledby={name}
+      ref={dialog}
+      // The browser says so a task after it closed one, and React opens one twice as it develops a page: closed is what is closed now.
+      onClose={() => {
+        if (dialog.current?.open !== true) onClose()
+      }}
+    >
       <header>
         <h2 id={name}>{heading}</h2>
         <button type="button" className="tool" aria-label={close} title={close} onClick={onClose}>

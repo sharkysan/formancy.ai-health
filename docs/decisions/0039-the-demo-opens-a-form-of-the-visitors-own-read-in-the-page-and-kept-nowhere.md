@@ -37,7 +37,19 @@
   again, the search blind to accents and case, the missing language
   unnamed, the keyboard left where the dialog was, and the way back to
   the details gone. One survived, the renderer's own failure kept for
-  the next form, and was given a case.
+  the next form, and was given a case. A review with fresh eyes, before
+  it was merged, found nine defects neither the suite nor the gate had
+  asked about, and CI's gate a tenth: a key with a space in it, or a
+  title in several languages, stopped the whole page, since formancy's
+  engine starts over a form its validator refuses and throws later; a
+  search kept from one form hid the fields of the next; a form's
+  defaults were not applied, so answers were counted as missing that no
+  application would miss; the bound on letters did not bound the time; a
+  file still being read took the place of what its reader had gone on
+  to; the way back from a dialog could lead nowhere; a name with a
+  bracket in it could hang the page; and a dialog opened again at once
+  was closed by what the browser said of the one before. Each has a case
+  now, and each mending, taken back, fails its case.
 
   **Not mechanically enforced:** that the words of a refusal help whoever
   reads them, and how the window looks while a file is held over it.
@@ -62,19 +74,24 @@ A file is another matter: it may be anything, and as large as anything.
   let go anywhere on the page. It is read by the page's script in the
   browser. The policy is 0012's, unchanged: no connection, so there is
   nowhere to send it.
-- **It is kept nowhere.** Not in storage, not in the address. Reloading the
-  page loses it, and the dialog says so before it is opened.
-- **It is untrusted, and bounded.** A text longer than 250,000 letters or
-  deeper than 200 brackets is not read. What is JSON and holds a `model` is
-  taken for a form; everything else wrong with it is the packages' to say.
+- **It is kept nowhere.** Not in storage, not in the address. The dialog says
+  so before it is opened, and the page that reloading loses it.
+- **It is untrusted, and bounded.** A text longer than 250,000 letters,
+  deeper than 200 brackets or of more than 1,000 fields is not opened. What
+  is JSON and holds a `model` is taken for a form; everything else wrong with
+  it is the packages' to say.
   The page's own reading of a form for its list takes nothing for given: a
   field that is no object, has no key, or has another's, still has a row.
+  formancy's engine is started only over a form its validator does not
+  refuse: over another it starts, and throws later.
 - **What a Questionnaire needs and a form does not say is the visitor's to
   say:** the base of its canonical, its version, its status and its further
   languages, as the call would hand them over. At first the page says a
   draft with no version, under a name of the domain reserved for examples,
   in every language the form has texts in, so that a translation that is
   missing is found without asking.
+- **The first answers are formancy's own:** the defaults the form states and
+  what its rules compute, as an application that opens it has them.
 - **Two results, not four:** the Questionnaire and the response. A CH ORF
   document needs a patient, an author and an order, and the page's synthetic
   ones are not this form's; the letter is another document altogether.
@@ -83,7 +100,7 @@ A file is another matter: it may be anything, and as large as anything.
   none is missing it is `completed`. A form just opened has no answers, and
   shown as refused for each it requires, it would look broken.
 - **The form stays in the choice beside the examples** for as long as the
-  page is open.
+  page is open, with the answers it was left with.
 
 ## Consequences
 
@@ -101,17 +118,19 @@ gate holds the bytes to what they write in Node.
   or keep them. It cannot tell one from the other.
 - **Nothing here is validated.** The validator gate judges the corpus. The
   page says so beside every form of a visitor's own.
-- **A form the engine does not run is not drawn,** though the package may
-  make its Questionnaire, or say more of what is wrong with it. One whose
+- **A form formancy refuses, or its engine does not run, is not drawn,** even
+  where all but one field of it could be. One whose
   rules read the clock runs on the page's fixed day, 17 October 2026, since
   the page reads no clock (0012).
 - **A list whose options come from a named source cannot be answered:**
   nothing here answers for the source, and formancy says so in its place.
-- **The largest form is a guess at what somebody has.** One of 2,000
-  fields, 225,912 letters, opens in 1.75 seconds, and one of twice that
-  in more than ten, the page standing still for as long: measured on 24
-  December 2026 in Chromium 160.0.8195.19 on Windows 11. A form past the
-  bound has to be exported where the packages are installed.
+- **The largest form is a guess at what somebody has.** Within the
+  bounds the page stands still for up to three seconds: a thousand plain
+  fields open in 1.2, a thousand of a type formancy does not know in
+  2.8, since its validator goes through every field for each, and one
+  field of 7,000 options in 2.7; measured on 24 December 2026 in
+  Chromium 160.0.8195.19 on Windows 11. A form past the bounds has to be
+  exported where the packages are installed.
 - **In Italian, formancy's own words for what the demo's form does not draw
   are English,** since formancy 0.15.0 ships none (0020).
 

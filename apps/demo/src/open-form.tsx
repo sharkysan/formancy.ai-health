@@ -29,11 +29,12 @@ interface OpenFormProps {
   /** What was wrong with the last file or text, let go on the page or given here. */
   readonly why: Unopened | 'unread' | undefined
   readonly onTaken: (taken: Taken) => void
+  readonly onFile: (file: File) => void
   readonly onClose: () => void
   readonly words: Words
 }
 
-export function OpenForm({ why, onTaken, onClose, words }: OpenFormProps) {
+export function OpenForm({ why, onTaken, onFile, onClose, words }: OpenFormProps) {
   const [pasted, setPasted] = useState('')
   const said = useId()
   const { open } = words
@@ -59,7 +60,7 @@ export function OpenForm({ why, onTaken, onClose, words }: OpenFormProps) {
               const [file] = event.target.files ?? []
               // The same file chosen again, changed in an editor meanwhile, is a change all the same.
               event.target.value = ''
-              if (file !== undefined) void formIn(file).then(onTaken)
+              if (file !== undefined) onFile(file)
             }}
           />
         </label>
@@ -88,8 +89,8 @@ export function OpenForm({ why, onTaken, onClose, words }: OpenFormProps) {
   )
 }
 
-/** A file let go anywhere on the page, read as a form; and whether one is held over it. Without this the browser would leave the page for the file. */
-export function useLetGo(onTaken: (taken: Taken) => void): boolean {
+/** A file let go anywhere on the page; and whether one is held over it. Without this the browser would leave the page for the file. */
+export function useLetGo(onFile: (file: File) => void): boolean {
   const [over, setOver] = useState(false)
   useEffect(() => {
     const holdsFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') === true
@@ -107,7 +108,7 @@ export function useLetGo(onTaken: (taken: Taken) => void): boolean {
       event.preventDefault()
       setOver(false)
       const [file] = event.dataTransfer?.files ?? []
-      if (file !== undefined) void formIn(file).then(onTaken)
+      if (file !== undefined) onFile(file)
     }
     document.addEventListener('dragover', onOver)
     document.addEventListener('dragleave', onLeave)
@@ -117,6 +118,6 @@ export function useLetGo(onTaken: (taken: Taken) => void): boolean {
       document.removeEventListener('dragleave', onLeave)
       document.removeEventListener('drop', onDrop)
     }
-  }, [onTaken])
+  }, [onFile])
   return over
 }

@@ -1,7 +1,8 @@
 import { fromBase64Binary } from '@formancy/health-core'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
-import { afterEach, describe, expect, test } from 'vitest'
+import { StrictMode } from 'react'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import facts from 'virtual:formancy-health-demo/facts'
 import letter from 'virtual:formancy-health-demo/letter'
 import sample from 'virtual:formancy-health-demo/sample'
@@ -165,8 +166,128 @@ describe('a form of one’s own', () => {
     expect(site?.querySelector('select, input')).toBeNull()
   })
 
+  // Whatever a file holds where a form's member should be, the page stands:
+  // it says what the package says, or that formancy cannot draw it. Each
+  // member of the form in turn, given each kind of value JSON has, and the
+  // list and the form drawn over it; one that stopped the page would show
+  // the sentence for that, in place of everything.
+  const ODD: readonly unknown[] = [null, true, 7, '', 'a b', 'constructor', [], [7], {}, { $t: 'question.label' }, { __proto__: null, toString: 1 }]
+  const MEMBERS = [
+    'id',
+    'title',
+    'specVersion',
+    'model',
+    'logic',
+    'i18n',
+    'fields',
+    'key',
+    'type',
+    'label',
+    'required',
+    'options',
+    'option',
+    'rules',
+    'target',
+    'cel',
+    'messages',
+    'locale',
+  ]
+  const broken = (member: string, value: unknown): unknown => {
+    const { model, logic, i18n, ...rest } = structuredClone(mine) as unknown as Record<string, Record<string, unknown>>
+    const fields = model?.['fields'] as Record<string, unknown>[]
+    const rules = logic?.['rules'] as Record<string, unknown>[]
+    const form: Record<string, unknown> = { ...rest, model, logic, i18n }
+    if (member === 'fields') model!['fields'] = value
+    else if (['key', 'type', 'label', 'required', 'options'].includes(member)) fields[1]![member] = value
+    else if (member === 'option') (fields[1]!['options'] as unknown[])[0] = value
+    else if (member === 'rules') logic!['rules'] = value
+    else if (member === 'target' || member === 'cel') rules[0]![member] = value
+    else if (member === 'messages') i18n!['messages'] = value
+    else if (member === 'locale') i18n!['defaultLocale'] = value
+    else form[member] = value
+    return form
+  }
+  test.each(MEMBERS)('with anything at all for its %s, does not stop the page', (member) => {
+    for (const value of ODD) {
+      const said = `${member}: ${JSON.stringify(value)}`
+      const { unmount } = open()
+      fireEvent.click(button(en.open.button))
+      fireEvent.change(screen.getByRole('textbox', { name: en.open.paste }), { target: { value: JSON.stringify(broken(member, value)) } })
+      fireEvent.click(button(en.open.go))
+      expect(screen.queryByText(en.broken), said).toBeNull()
+      // What is no form at all stays in the dialog, which says so.
+      if (screen.queryByRole('dialog') === null) {
+        fireEvent.click(button(en.views.fill))
+        expect(screen.queryByText(en.broken), `${said}, drawn`).toBeNull()
+      }
+      unmount()
+    }
+  })
+
+  // formancy fills in a form's defaults when it opens one, and so does a
+  // vendor's application: without them the page would count an answer as
+  // missing that no application would, and offer a way back to where it is.
+  test('starts from the defaults it states, and offers no way back to them until one is changed', async () => {
+    const user = userEvent.setup()
+    open()
+    const fields = [
+      { key: 'urgency', type: 'select', label: 'Urgency', required: true, default: 'b', options: ['a', 'b'].map((value) => ({ value, label: value })) },
+      { key: 'why', type: 'text', label: 'Why', required: true },
+    ]
+    await paste(user, { specVersion: '7', id: 'defaults', title: 'Defaults', model: { fields } })
+    expect(verdict()).toEqual([en.verdict.own.missing(1)])
+    expect(screen.queryByRole('button', { name: en.form.reset })).toBeNull()
+    await user.click(button(en.views.fill))
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Urgency' }).selectedOptions[0]?.textContent).toBe('b')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Urgency' }), 'a')
+    await user.click(button(en.form.reset))
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Urgency' }).selectedOptions[0]?.textContent).toBe('b')
+  })
+
+  // A search is of the list it was typed over: kept for the next form it
+  // would hide that one's fields, with no box to clear where the form is short.
+  test('is listed whole, whatever was looked for in the one before it, and a refusal is led to through a search', async () => {
+    const user = userEvent.setup()
+    open()
+    const many = Array.from({ length: 30 }, (_, at) => ({ key: `f${String(at)}`, type: at === 3 ? 'signature' : 'text', label: `Frage ${String(at)}` }))
+    await paste(user, { specVersion: '7', id: 'many', title: 'Many', model: { fields: many } })
+    await user.type(screen.getByRole('searchbox', { name: en.list.find }), 'frage 29')
+    expect(within(screen.getByRole('table')).getAllByRole('button')).toHaveLength(1)
+    await user.click(button(en.verdict.toPlace))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Frage 3', description: en.why.unmapped }))
+    await user.type(screen.getByRole('searchbox', { name: en.list.find }), 'frage 29')
+    await user.selectOptions(screen.getByRole('combobox', { name: en.example.label }), 'sample')
+    expect(within(screen.getByRole('table')).getAllByRole('button')).toHaveLength(sample.form.model.fields.length)
+  })
+
+  // A file on a slow drive is read long after the person gave it up: opened
+  // then, it would take the place of what they went on to.
+  test('is not opened once its reader has moved on', async () => {
+    const user = userEvent.setup()
+    open()
+    const slow = file(JSON.stringify(mine))
+    let read: (text: string) => void = () => undefined
+    Object.defineProperty(slow, 'text', { value: () => new Promise<string>((resolve) => (read = resolve)) })
+    await user.click(button(en.open.button))
+    await user.upload(screen.getByLabelText(new RegExp(en.open.file)), slow)
+    await user.keyboard('{Escape}')
+    await act(async () => {
+      read(JSON.stringify(mine))
+      await Promise.resolve()
+    })
+    expect(verdict()).toEqual([en.verdict.made])
+    // Let go on the page, and an example chosen meanwhile.
+    fireEvent.drop(document.body, { dataTransfer: { types: ['Files'], files: [slow] } })
+    await user.selectOptions(screen.getByRole('combobox', { name: en.example.label }), 'gln')
+    await act(async () => {
+      read(JSON.stringify(mine))
+      await Promise.resolve()
+    })
+    expect(verdict()).toEqual([en.verdict.refused.document(1)])
+  })
+
   // Gone to an example to compare, a person's own form is a choice away and
-  // not a file to look for again.
+  // not a file to look for again, and neither are the answers they gave it.
   test('stays in the choice beside the examples', async () => {
     const user = userEvent.setup()
     open()
@@ -177,6 +298,53 @@ describe('a form of one’s own', () => {
     expect(verdict()).toEqual([en.verdict.refused.document(1)])
     await user.selectOptions(choice(), 'own')
     expect(json(en.questionnaire.heading)).toMatchObject({ title: 'Mein Formular' })
+    await user.click(button(en.views.fill))
+    await user.type(screen.getByRole('textbox', { name: label('question') }), 'x')
+    await user.selectOptions(choice(), 'sample')
+    await user.selectOptions(choice(), 'own')
+    expect(verdict()).toEqual([en.verdict.own.missing(1)])
+  })
+})
+
+describe('a dialog', () => {
+  /** The browser as it is: a dialog closed is hidden at once, and says so a task later. */
+  function lateToSay(): () => void {
+    const late: HTMLDialogElement[] = []
+    vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
+      if (!this.open) return
+      this.open = false
+      late.push(this)
+    })
+    return () => act(() => late.splice(0).forEach((dialog) => dialog.dispatchEvent(new Event('close'))))
+  }
+  afterEach(() => vi.restoreAllMocks())
+
+  // Closed and opened again before the browser had said so, it was closed by
+  // what the browser said of the one before it: found by CI's gate, one time
+  // in eight, on 24 December 2026.
+  test('opened again before the browser says the last one closed, stays open', async () => {
+    const say = lateToSay()
+    open()
+    fireEvent.click(button(en.open.button))
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    screen.getByRole<HTMLDialogElement>('dialog', { hidden: true }).close()
+    fireEvent.click(button(en.open.button))
+    say()
+    expect(screen.getByRole<HTMLDialogElement>('dialog').open).toBe(true)
+  })
+
+  // React runs an effect, its cleanup and the effect again as it develops a
+  // page: the closing in between is not the visitor's.
+  test('stays open under React’s strict mode, as `pnpm dev` runs the page', () => {
+    const say = lateToSay()
+    render(
+      <StrictMode>
+        <Demo sample={sample} pdf={pdf} plain={plain} facts={facts} language="en" />
+      </StrictMode>,
+    )
+    fireEvent.click(button(en.open.button))
+    say()
+    expect(screen.getByRole<HTMLDialogElement>('dialog').open).toBe(true)
   })
 })
 
@@ -228,5 +396,26 @@ describe('what is said beside it', () => {
     await user.clear(field(en.details.languages))
     await user.click(button(en.details.apply))
     expect(verdict()).toEqual([en.verdict.own.missing(1)])
+  })
+
+  // The row of what is said beside the form goes when nothing of it is
+  // refused any more: a keyboard sent back to it would be nowhere.
+  test('put right in a narrow window, leaves the keyboard on a row that is there', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    const user = userEvent.setup()
+    open()
+    await paste(user, mine)
+    await user.click(button(en.details.change))
+    await user.clear(field(en.details.languages))
+    await user.type(field(en.details.languages), 'de_CH')
+    await user.click(button(en.details.apply))
+    await user.click(screen.getByRole('button', { name: en.places.details }))
+    await user.click(within(screen.getByRole('region', { name: en.questionnaire.heading })).getByRole('button', { name: en.details.change }))
+    await user.clear(field(en.details.languages))
+    await user.click(button(en.details.apply))
+    await user.click(button(en.results.close))
+    // In no language but the form's own now, the page's list is in German.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Fragestellung an die Fachperson/ }))
+    vi.unstubAllGlobals()
   })
 })

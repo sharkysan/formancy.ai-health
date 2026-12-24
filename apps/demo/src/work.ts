@@ -9,7 +9,7 @@ import type { FormSchema } from '@formancy/spec'
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { engineFor } from './engine.js'
 import { open, type Letters, type Opened, type OpenedId } from './examples.js'
-import type { Sample } from './exports.js'
+import { questionnaireOf, type Sample } from './exports.js'
 import { firstContext, ownSample } from './own.js'
 import type { Language } from './words/index.js'
 
@@ -22,7 +22,7 @@ export interface Work {
   /** A new number for a new engine, so the form is drawn afresh from it. */
   readonly generation: number
   readonly answers: unknown
-  /** Opens an example, or the visitor's own form again, from its first answers; what it holds, for the page to go to. */
+  /** Opens an example, from its first answers, or the visitor's own form again, from the answers it was left with; what it holds, for the page to go to. */
   readonly choose: (id: OpenedId) => Opened
   /** Opens a form of the visitor's own. */
   readonly openOwn: (form: FormSchema) => Opened
@@ -35,15 +35,24 @@ export interface Work {
 interface State {
   readonly opened: Opened
   readonly own: Opened | undefined
+  /** The answers the visitor's own form was left with, for when they come back to it. */
+  readonly left: unknown
   readonly engine: FormEngine | undefined
   readonly generation: number
   readonly language: Language
 }
 
-/** The engine over what is open, or none: formancy's refuses a form it cannot run by throwing, and what is wrong with it is the packages' to say. */
-function engineOf(opened: Opened, language: Language, answers: unknown): FormEngine | undefined {
+/**
+ * The engine over what is open, or none. formancy's takes a form its own
+ * validator refuses, and throws later, wherever the page asks it something:
+ * none is started over a form the package refused as formancy's own, or as
+ * of a version nothing here reads. What it cannot start, it says by a throw.
+ */
+function engineOf({ sample, questionnaire }: Opened, language: Language, answers: unknown): FormEngine | undefined {
+  if (questionnaire.kind === 'failed') return undefined
+  if (questionnaire.kind === 'refused' && questionnaire.refusals.some(({ rule }) => rule === 'invalid' || rule === 'version')) return undefined
   try {
-    return engineFor(opened.sample.form, language, answers)
+    return engineFor(sample.form, language, answers)
   } catch {
     return undefined
   }
@@ -58,13 +67,14 @@ function useAnswers(engine: FormEngine | undefined, none: unknown): unknown {
 export function useWork(sample: Sample, letters: Letters, language: Language): Work {
   const [state, setState] = useState<State>(() => {
     const opened = open('sample', sample, letters)
-    return { opened, own: undefined, engine: engineOf(opened, language, opened.sample.answers), generation: 0, language }
+    return { opened, own: undefined, left: undefined, engine: engineOf(opened, language, opened.sample.answers), generation: 0, language }
   })
-  const start = (opened: Opened, answers: unknown): Opened => {
+  const start = (opened: Opened, engine: FormEngine | undefined): Opened => {
     setState((was) => ({
       opened,
       own: opened.id === 'own' ? opened : was.own,
-      engine: engineOf(opened, language, answers),
+      left: was.opened.id === 'own' && was.engine !== undefined ? was.engine.value() : was.left,
+      engine,
       generation: was.generation + 1,
       language,
     }))
@@ -72,9 +82,9 @@ export function useWork(sample: Sample, letters: Letters, language: Language): W
   }
   // The engine's language is fixed for its life: another language is
   // another engine, started from the answers this one holds.
-  if (state.language !== language) start(state.opened, state.engine?.value() ?? state.opened.sample.answers)
+  if (state.language !== language) start(state.opened, engineOf(state.opened, language, state.engine?.value() ?? state.opened.sample.answers))
   const answers = useAnswers(state.engine, state.opened.sample.answers)
-  const { opened, own, engine, generation } = state
+  const { opened, own, left, engine, generation } = state
   return {
     opened,
     own,
@@ -82,17 +92,31 @@ export function useWork(sample: Sample, letters: Letters, language: Language): W
     generation,
     answers,
     choose: (id) => {
-      const next = id === 'own' ? own : open(id, sample, letters)
-      return start(next ?? opened, (next ?? opened).sample.answers)
+      const next = id === 'own' ? (own ?? opened) : open(id, sample, letters)
+      return start(next, engineOf(next, language, id === 'own' ? (left ?? next.sample.answers) : next.sample.answers))
     },
-    openOwn: (form) => start({ id: 'own', sample: ownSample(sample, form, firstContext(form)), letter: letters.pdf }, {}),
+    openOwn: (form) => {
+      const blank = ownOf(sample, form, firstContext(form), letters)
+      // Given no answers, formancy starts from the form's own defaults and what its rules compute: those are its first.
+      const started = engineOf(blank, language, undefined)
+      const first = started === undefined ? {} : (started.value() as Sample['answers'])
+      return start({ ...blank, sample: { ...blank.sample, answers: first } }, started)
+    },
     describe: (context) => {
-      const next = { ...opened, sample: ownSample(sample, opened.sample.form, context) }
-      setState((was) => ({ ...was, opened: next, own: next }))
-      return next
+      const { form, answers: first } = opened.sample
+      const next = ownOf(sample, form, context, letters)
+      const described = { ...next, sample: { ...next.sample, answers: first } }
+      setState((was) => ({ ...was, opened: described, own: described }))
+      return described
     },
-    reset: () => void start(opened, opened.sample.answers),
+    reset: () => void start(opened, engineOf(opened, language, opened.sample.answers)),
   }
+}
+
+/** A form of the visitor's own in the referral's place, with no answers yet, and its Questionnaire. */
+function ownOf(sample: Sample, form: FormSchema, context: QuestionnaireContext, letters: Letters): Opened {
+  const own = ownSample(sample, form, context)
+  return { id: 'own', sample: own, letter: letters.pdf, questionnaire: questionnaireOf(own) }
 }
 
 /** An example's name, or the visitor's own form's: the title it gives itself, where it gives one. */

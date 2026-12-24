@@ -796,7 +796,7 @@
       ]
     },
     "0039": {
-      "reviewed": "sha256:ea7bbc599a2b3aef50558a89a942047769eae4e9046ed7307e5b596bfba0a946",
+      "reviewed": "sha256:9cfaca1b375db0898096f80162c57dd69d6ab99d355aae96f0c14c4dd1c33769",
       "limitations": [
         {
           "area": "demo",
@@ -810,12 +810,12 @@
         },
         {
           "area": "demo",
-          "says": "The demo reads no form longer than 250,000 letters or nested deeper than 200 brackets.",
+          "says": "The demo opens no form longer than 250,000 letters, nested deeper than 200 brackets or of more than 1,000 fields.",
           "heldBy": "apps/demo/src/own.test.ts"
         },
         {
           "area": "demo",
-          "says": "The demo does not draw a form formancy's engine does not run, runs a rule that reads the day on 17 October 2026, and has no list whose options come from a source a form names."
+          "says": "The demo does not draw a form formancy refuses or its engine does not run, runs a rule that reads the day on 17 October 2026, and has no list whose options come from a source a form names."
         },
         {
           "area": "demo",

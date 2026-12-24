@@ -67,7 +67,7 @@ export default defineConfig({
     // the Italian words for formancy's counts and errors are 0.5 kB. On
     // 2026-12-24 the workbench (0038) makes it 948.41 kB, all of what it
     // adds the page's own: no dependency came with it. A visitor's own form
-    // (0039) makes it 966.98 kB the same day, its words in four languages
+    // (0039) makes it 968.35 kB the same day, its words in four languages
     // among it, again with no new dependency. The limit leaves about 5 kB
     // over the last measurement, so a dependency that grows still warns.
     chunkSizeWarningLimit: 972,

@@ -7,7 +7,7 @@
  */
 import type { Refusal } from '@formancy/health-core'
 import { foldForMatch } from '@formancy/spec'
-import { useId, useMemo, useState, type KeyboardEvent } from 'react'
+import { useId, useMemo, type KeyboardEvent } from 'react'
 import type { OpenedId } from './examples.js'
 import { Icon } from './icons.js'
 import { Condition, Said, Untranslated } from './item-facts.js'
@@ -37,6 +37,9 @@ interface FieldListProps {
   readonly onChoose: (place: Place) => void
   /** A row pressed, by a pointer or the keyboard. */
   readonly onPress: (place: Place) => void
+  /** What is looked for in it, where it is long enough to have a search. */
+  readonly find: string
+  readonly onFind: (find: string) => void
   readonly example: OpenedId
   readonly words: Words
 }
@@ -57,8 +60,7 @@ function byPlace(refused: readonly Placed[]): ReadonlyMap<string, readonly Place
   return found
 }
 
-export function FieldList({ rows: all, read, title, refused, chosen, onChoose, onPress, example, words }: FieldListProps) {
-  const [find, setFind] = useState('')
+export function FieldList({ rows: all, read, title, refused, chosen, onChoose, onPress, find, onFind, example, words }: FieldListProps) {
   // As formancy matches a list's options: whatever its case and its accents.
   const wanted = foldForMatch(find.trim())
   const rows = wanted === '' ? all : all.filter(({ label, name }) => foldForMatch(`${label?.text ?? ''} ${name ?? ''}`).includes(wanted))
@@ -88,7 +90,7 @@ export function FieldList({ rows: all, read, title, refused, chosen, onChoose, o
       {all.length <= SEARCHED ? null : (
         <label className="find">
           <span>{words.list.find}</span>
-          <input type="search" autoComplete="off" value={find} onChange={(event) => setFind(event.target.value)} />
+          <input type="search" autoComplete="off" value={find} onChange={(event) => onFind(event.target.value)} />
         </label>
       )}
       <table className={conditions ? undefined : 'own'}>

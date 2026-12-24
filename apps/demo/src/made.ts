@@ -8,7 +8,7 @@ import type { Placement } from '@formancy/health-corpus/documents'
 import { useMemo, useState } from 'react'
 import { newLines } from './changed.js'
 import type { Letters, Opened } from './examples.js'
-import { answeredOf, answeredOwnOf, byFile, firstOf, letterOf, questionnaireOf, type Outcome, type Sample } from './exports.js'
+import { answeredOf, answeredOwnOf, byFile, firstOf, letterOf, type Outcome, type Sample } from './exports.js'
 import type { Facts } from './facts.js'
 import type { Placed } from './field-list.js'
 import { linesOf } from './lines.js'
@@ -49,12 +49,8 @@ const answeredIn = (opened: Opened, answers: unknown): { readonly response: Outc
   opened.id === 'own' ? answeredOwnOf(opened.sample, answers) : answeredOf(opened.sample, answers)
 
 /** What is made of `opened` with `answers`: no response where the form is refused, since it would be refused for the form again. */
-function resultsOf(
-  opened: Opened,
-  answers: unknown,
-  placement: Placement,
-  questionnaire = questionnaireOf(opened.sample),
-): { readonly results: Results; readonly missing: number } {
+function resultsOf(opened: Opened, answers: unknown, placement: Placement): { readonly results: Results; readonly missing: number } {
+  const { questionnaire } = opened
   const answered = questionnaire.kind === 'made' ? answeredIn(opened, answers) : undefined
   const letter = opened.id === 'own' ? undefined : letterOf(opened.letter, placement)
   return { results: { questionnaire, response: answered?.response, document: answered?.document, letter }, missing: answered?.missing ?? 0 }
@@ -98,9 +94,9 @@ export function useMade(
   language: Language,
 ): Made {
   const { opened, answers, generation } = work
+  const { questionnaire } = opened
   const { form } = opened.sample
-  const questionnaire = useMemo(() => questionnaireOf(opened.sample), [opened])
-  const { results, missing } = useMemo(() => resultsOf(opened, answers, placement, questionnaire), [opened, answers, placement, questionnaire])
+  const { results, missing } = useMemo(() => resultsOf(opened, answers, placement), [opened, answers, placement])
   const read = useMemo(() => (questionnaire.kind === 'made' ? readOut(questionnaire.json, language) : undefined), [questionnaire, language])
   const rows = useMemo(() => rowsOf(read, form, language), [read, form, language])
   // The answers are changed while they make another response than the example's own do.

@@ -9,43 +9,66 @@ import type { FormSchema } from '@formancy/spec'
 import type { Sample } from './exports.js'
 
 /**
- * The letters of a form the page takes at most. Measured on 24 December 2026
- * in Chromium 160.0.8195.19 on Windows 11, from the press to the page drawn:
- * a form of 2,000 fields, 225,912 letters, opened in 1.75 s, and one of
- * 4,350, 493,749 letters, in 10.7 s, for all of which the page stands still.
+ * The letters of a form the page takes at most, for as long as the page
+ * stands still over them. Measured on 24 December 2026 in Chromium
+ * 160.0.8195.19 on Windows 11, from the press to the page drawn: one field of
+ * 7,000 options, 235,893 letters, whose JSON is the longest a form this long
+ * was found to make, opens in 2.7 s, and 4,350 plain fields in 493,749
+ * letters took 10.7 s.
  */
 export const LARGEST = 250_000
 
 /** How many brackets may stand open at once in it: a hundred groups, each in the one before. */
 export const DEEPEST = 200
 
-/** Why a text is no form the page can open: too long or too deep, no JSON, or JSON that holds no form's fields. */
+/**
+ * The fields of a form the page takes at most, those in groups counted:
+ * formancy's validator goes through all of them for each whose type it does
+ * not know, and the list has a row for each. Measured as above: a thousand
+ * plain ones open in 1.2 s, and a thousand of an unknown type in 2.8 s, of
+ * which the validator takes the most; of two thousand it takes 10 s alone.
+ */
+export const MOST = 1_000
+
+/** Why a text is no form the page can open: too long, too deep or of too many fields, no JSON, or JSON that holds no form's fields. */
 export type Unopened = 'long' | 'json' | 'form'
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** How deep the brackets of `text` stand, those in its strings aside. */
-function depthOf(text: string): number {
+/** How deep the brackets of `json` stand, those in its strings aside: one step a letter, whatever stands in it. */
+function depthOf(json: string): number {
   let open = 0
   let deepest = 0
-  for (const [token] of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\]]/g)) {
-    if (token === '{' || token === '[') open += 1
-    else if (token === '}' || token === ']') open -= 1
-    deepest = Math.max(deepest, open)
+  let inString = false
+  for (let at = 0; at < json.length; at += 1) {
+    const letter = json[at]
+    if (inString) {
+      if (letter === '\\') at += 1
+      else if (letter === '"') inString = false
+    } else if (letter === '"') inString = true
+    else if (letter === '{' || letter === '[') deepest = Math.max(deepest, (open += 1))
+    else if (letter === '}' || letter === ']') open -= 1
   }
   return deepest
 }
 
+/** How many fields `fields` holds, those of its groups among them, whatever each is. */
+const countOf = (fields: unknown): number =>
+  Array.isArray(fields) ? fields.reduce<number>((count, field) => count + 1 + (isObject(field) ? countOf(field['fields']) : 0), 0) : 0
+
 /** The form `text` holds, as formancy's own tools read one, or why there is none. What is wrong with a form is the packages' to say. */
 export function readForm(text: string): { readonly ok: true; readonly form: FormSchema } | { readonly ok: false; readonly why: Unopened } {
-  if (text.length > LARGEST || depthOf(text) > DEEPEST) return { ok: false, why: 'long' }
+  if (text.length > LARGEST) return { ok: false, why: 'long' }
   let form: unknown
   try {
     form = JSON.parse(text)
   } catch {
     return { ok: false, why: 'json' }
   }
-  return isObject(form) && isObject(form['model']) ? { ok: true, form: form as unknown as FormSchema } : { ok: false, why: 'form' }
+  // Before anything walks down it.
+  if (depthOf(text) > DEEPEST) return { ok: false, why: 'long' }
+  if (!isObject(form) || !isObject(form['model'])) return { ok: false, why: 'form' }
+  return countOf(form['model']['fields']) > MOST ? { ok: false, why: 'long' } : { ok: true, form: form as unknown as FormSchema }
 }
 
 /**

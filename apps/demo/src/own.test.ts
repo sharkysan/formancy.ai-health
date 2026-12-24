@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { intake } from '../../../scripts/validator/forms.mjs'
 import { sampleOf } from './build/plugin.js'
 import { answeredOwnOf, questionnaireOf, type Outcome } from './exports.js'
-import { DEEPEST, firstContext, LARGEST, ownFile, ownSample, readForm } from './own.js'
+import { DEEPEST, firstContext, LARGEST, MOST, ownFile, ownSample, readForm } from './own.js'
 import { rowsOf } from './rows.js'
 
 /** A form of a visitor's own, read and run through the packages as the page runs it. */
@@ -34,6 +34,27 @@ describe('a form read', () => {
     expect(readForm(nested(DEEPEST + 1))).toEqual({ ok: false, why: 'long' })
     expect(readForm(nested(DEEPEST - 2)).ok).toBe(true)
     expect(readForm(`{"model":{"fields":[]},"title":"${'[{'.repeat(DEEPEST)}\\"["}`).ok).toBe(true)
+  })
+
+  // formancy's validator goes through every field for each it does not know
+  // the type of, and the list draws a row for each: the letters alone do not
+  // bound how long the page stands still.
+  test('is refused past the most fields the page takes, those in groups counted, whatever they are', () => {
+    const flat = (count: number) => JSON.stringify({ model: { fields: Array.from({ length: count }, () => 1) } })
+    expect(readForm(flat(MOST)).ok).toBe(true)
+    expect(readForm(flat(MOST + 1))).toEqual({ ok: false, why: 'long' })
+    const grouped = JSON.stringify({ model: { fields: [{ fields: Array.from({ length: MOST }, () => 1) }] } })
+    expect(readForm(grouped)).toEqual({ ok: false, why: 'long' })
+  })
+
+  // JSON copied out of a program's text, its quotes escaped, has no string
+  // that ends: a scan that looks for the end from each of them stood still
+  // for half a minute.
+  test('is said to be no JSON at once, however long it is and whatever its quotes', () => {
+    const escaped = JSON.stringify(text.repeat(Math.ceil(LARGEST / text.length))).slice(1, LARGEST)
+    const before = performance.now()
+    expect(readForm(escaped)).toEqual({ ok: false, why: 'json' })
+    expect(performance.now() - before).toBeLessThan(1_000)
   })
 })
 
