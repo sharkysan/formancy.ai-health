@@ -97,7 +97,7 @@
       ]
     },
     "0005": {
-      "reviewed": "sha256:df54c750a5a332890b1535352e332eaf2c4d545ed382ed32272892609429c457",
+      "reviewed": "sha256:336eede15a5f3f9f8eba277adc641e7765cfaf4a2b71d93882eb826cff9d80a0",
       "limitations": [
         {
           "area": "conformance",
@@ -133,7 +133,7 @@
       ]
     },
     "0006": {
-      "reviewed": "sha256:fb104d735c52bb7151e0a86ea0bdb6bb98b75dc4831221d6fc23ca102780e973",
+      "reviewed": "sha256:0313831c1b360cf4ba39c6503cf75da108c01b2b9361de1ca863a130b6e27424",
       "limitations": [
         {
           "area": "forms",
@@ -850,6 +850,26 @@
           "area": "demo",
           "says": "The program the demo shows names no release: the page is built from main, and packages installed from npm may make something else once the two differ.",
           "heldBy": "apps/demo/src/program.test.ts"
+        }
+      ]
+    },
+    "0043": {
+      "reviewed": "sha256:215af4f0296139a3afaedac31ef4bbb09c8bd21cad6d6022620ffa6776935ce6",
+      "limitations": [
+        {
+          "area": "answers",
+          "says": "Whether LOINC, UCUM or a host's code system has a code an observation is given, and whether the question asks for what the code says, is checked by nothing here: the codes are the host's.",
+          "heldBy": "scripts/terminology.test.mjs"
+        },
+        {
+          "area": "answers",
+          "says": "An Observation has one value: a group's fields are no members or components of one, so blood pressure cannot be taken out as R4's profile wants it, and a field in a repeater is refused.",
+          "heldBy": "packages/health-questionnaire/src/observations.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "An Observation's time is when the response was authored, and only a completed response has any: an amended one is refused, since what was made of it before is the host's to put right.",
+          "heldBy": "packages/health-questionnaire/src/extract.test.ts"
         }
       ]
     }

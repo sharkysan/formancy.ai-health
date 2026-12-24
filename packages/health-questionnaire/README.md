@@ -46,6 +46,7 @@ of a value. Every refusal is returned at once.
 | `version` | `Questionnaire.version`, with the version algorithm `integer`, which SDC's sdc-2 asks for beside a version: the number formancy's server published this version as, as text or a bigint. Absent, there is neither |
 | `status` | `Questionnaire.status`: `draft`, `active`, `retired` or `unknown` |
 | `languages` | a translation of every text into each, beside the form's default language; each a BCP 47 tag in its canonical case, `de-CH` and never `de-ch` or `de_CH`, as health-core's `language()` holds it, and so must the form's default locale be, which becomes `Questionnaire.language` |
+| `observations` | the fields whose answers are observations, by key: `item.code`, SDC's `observationExtract` and category, R4's `questionnaire-unit`, and the claim to SDC's profile of that extraction ([The observations](#the-observations)) |
 
 Nothing is made here: no id, no date, no publisher. The same form and
 context give the same resource, and `writeJson` the same bytes. A member
@@ -229,6 +230,28 @@ answer, refused at the object that holds it and never repeated;
 `calendar` or `range` -- a fraction on an integer item, which formancy's
 step admits within its tolerance, a date the calendar lacks, a whole
 number past 32 bits.
+
+## The observations
+
+`toObservations(form, answers, context, response)` takes the answers that are
+observations out of the response the first three make, one Observation each
+([0043](../../docs/decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md)).
+
+| An Observation's | Is |
+| --- | --- |
+| `status` | `final`: only a `completed` response has any |
+| `category`, `code` | the definition's |
+| `subject`, `performer` | the response's subject, which it needs, and its author, where it has one |
+| `effectiveDateTime`, `issued` | when the response was authored; `issued` only where that is a moment and not a day |
+| `value[x]` | the answer: a number with a unit a Quantity, a whole number without one an integer, a choice a CodeableConcept, a date a dateTime of that day |
+| `derivedFrom` | the response, by the name the host gives it |
+
+A definition is `{ code: [{ system, code, display? }], category?, unit?: { code, text } }`,
+the unit in UCUM. Refused, each at its place: a decimal without a unit, a unit
+on what is no number, a group, a page, a static text, a field in a repeater and
+one the form does not have. The codes are the host's, and so is whether the
+question asks for what they say, in that unit, and about now: nothing here
+looks one up.
 
 ## What it does not prove
 

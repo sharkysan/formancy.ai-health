@@ -150,7 +150,8 @@ further only where a part has its own reason to change:
    profiles, and the refusal of a version it does not know. No framework, no
    Node, no network, no formancy or Report dependency.
 2. `health-questionnaire` -- a formancy form to an SDC Questionnaire
-   (0006), and answers to a QuestionnaireResponse (0007); extraction later. It
+   (0006), answers to a QuestionnaireResponse (0007), and the answers a host
+   says are observations to Observations (0043). It
    reads forms through `@formancy/spec` at an exact version, and depends on
    nothing else but health-core.
 3. `health-document` -- the document Bundle and its Composition, and a

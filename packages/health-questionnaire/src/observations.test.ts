@@ -1,0 +1,118 @@
+import { writeJson, type FhirJson } from '@formancy/health-core'
+import type { FieldDef } from '@formancy/spec'
+import { describe, expect, test } from 'vitest'
+import type { ObservationDefinition } from './observations.js'
+import { exported, form, HOST, onlyItem, refused } from './test-support.js'
+
+/**
+ * What the host says of a field that is an observation, as SDC's
+ * observation-based extraction reads it off the Questionnaire (0043): the
+ * code, the unit, the category and the mark that it is to be extracted.
+ * That the guide's own profile accepts it is the validator gate's.
+ */
+const WEIGHT: ObservationDefinition = {
+  code: [{ system: 'https://codes.synthetic.invalid', code: 'weight', display: 'Weight' }],
+  category: 'vital-signs',
+  unit: { code: 'kg', text: 'kilogram' },
+}
+const weight: FieldDef = { key: 'weight', type: 'number', label: 'Weight in kilograms', min: 1 }
+const having = (observations: Readonly<Record<string, unknown>>) => ({ ...HOST, observations: observations as Readonly<Record<string, ObservationDefinition>> })
+const json = (value: unknown): unknown => JSON.parse(writeJson(value as FhirJson))
+
+describe('a field the host says is an observation', () => {
+  // A receiver that extracts by itself reads all of it here: a code without
+  // the mark is metadata, and a number without its unit is no measurement.
+  test('has its code, its unit, its category and the mark on its item, beside what the field says', () => {
+    expect(json(onlyItem(weight, having({ weight: WEIGHT })))).toEqual({
+      extension: [
+        { url: 'http://hl7.org/fhir/StructureDefinition/minValue', valueDecimal: 1 },
+        {
+          url: 'http://hl7.org/fhir/StructureDefinition/questionnaire-unit',
+          valueCoding: { system: 'http://unitsofmeasure.org', code: 'kg', display: 'kilogram' },
+        },
+        { url: 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract', valueBoolean: true },
+        {
+          url: 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observation-extract-category',
+          valueCodeableConcept: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: 'vital-signs' }] },
+        },
+      ],
+      linkId: 'weight',
+      code: [{ system: 'https://codes.synthetic.invalid', code: 'weight', display: 'Weight' }],
+      text: 'Weight in kilograms',
+      type: 'decimal',
+    })
+  })
+
+  // The profile of the mechanism is claimed where it is used, so that a
+  // receiver knows, and nowhere else: a claim is what the gate holds.
+  test('makes its Questionnaire claim SDC’s profile of this extraction, which one without does not', () => {
+    const claims = (observations: Readonly<Record<string, unknown>>) => exported(form([weight]), having(observations)).meta.profile
+    expect(claims({ weight: WEIGHT })).toEqual([
+      'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire|4.0.0',
+      'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-extr-obsn|4.0.0',
+    ])
+    expect(claims({})).toEqual(['http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire|4.0.0'])
+    expect(exported(form([weight])).meta.profile).toEqual(claims({}))
+  })
+
+  // Only the field named: a mark on another would extract what nobody asked for.
+  test('changes no other item, and is found in a group and on a page', () => {
+    const note: FieldDef = { key: 'note', type: 'text', label: 'Note' }
+    const inside: FieldDef = { key: 'body', type: 'group', label: 'Body', fields: [weight, note] }
+    const page: FieldDef = { key: 'first', type: 'page', label: 'First', fields: [inside] }
+    const items = exported(form([page]), having({ weight: WEIGHT })).item?.[0]?.item?.[0]?.item
+    expect(items?.map((item) => [item.linkId, item.code !== undefined, item.extension?.length ?? 0])).toEqual([
+      ['weight', true, 4],
+      ['note', false, 0],
+    ])
+  })
+})
+
+describe('what cannot be an observation is refused, naming where', () => {
+  const at = 'context.observations'
+  const of = (field: FieldDef, definition: unknown) => refused(form([field]), having({ [field.key]: definition }))
+  const { unit: _, ...unitless } = WEIGHT
+
+  // R4's Observation has no decimal value: a number without its unit would
+  // have to be guessed, and 72 of what is a dose or a weight.
+  test('a decimal without its unit, and a unit on what is no number', () => {
+    expect(of(weight, unitless)).toEqual([`absent ${at}.weight.unit`])
+    expect(of({ key: 'smokes', type: 'checkbox', label: 'Smokes' }, WEIGHT)).toEqual([`unmapped ${at}.smokes.unit`])
+    // A whole number is a value of an Observation's own: a count has no unit.
+    expect(json(onlyItem({ key: 'cups', type: 'number', label: 'Cups a day', step: 1 }, having({ cups: unitless })))).toMatchObject({ type: 'integer' })
+  })
+
+  // A group's value is its fields', a repeater's row would lose which row it
+  // was, and a static text has none.
+  test('a group, a page, a static text, and a field in a repeater', () => {
+    const { category, code } = WEIGHT
+    const plain = { category, code }
+    expect(of({ key: 'body', type: 'group', label: 'Body', fields: [weight] }, plain)).toEqual([`unmapped ${at}.body`])
+    expect(of({ key: 'first', type: 'page', label: 'First', fields: [weight] }, plain)).toEqual([`unmapped ${at}.first`])
+    expect(of({ key: 'words', type: 'static', label: 'Words' }, plain)).toEqual([`unmapped ${at}.words`])
+    const rows: FieldDef = { key: 'rows', type: 'repeater', label: 'Rows', fields: [weight] }
+    expect(refused(form([rows]), having({ weight: WEIGHT }))).toEqual([`unmapped ${at}.weight`])
+    expect(refused(form([rows]), having({ rows: plain }))).toEqual([`unmapped ${at}.rows`])
+  })
+
+  // A definition of a field the form does not have extracts nothing, and
+  // nobody would hear of it: a renamed key, most often.
+  test('a field the form does not have', () => {
+    expect(refused(form([weight]), having({ wieght: WEIGHT }))).toEqual([`unmapped ${at}.wieght`])
+  })
+
+  // The host's words are untrusted as everything of its context is.
+  test('a definition that is none: no code, a code without its system, a category R4 does not have, a member nothing reads', () => {
+    expect(refused(form([weight]), { ...HOST, observations: [] as never })).toEqual([`absent ${at}`])
+    expect(of(weight, null)).toEqual([`absent ${at}.weight`])
+    expect(of(weight, { ...WEIGHT, code: [] })).toEqual([`absent ${at}.weight.code`])
+    expect(of(weight, { ...WEIGHT, code: WEIGHT.code[0] })).toEqual([`absent ${at}.weight.code`])
+    expect(of(weight, { ...WEIGHT, code: [{ code: 'weight' }] })).toEqual([`absent ${at}.weight.code[0].system`])
+    expect(of(weight, { ...WEIGHT, code: [{ system: 'https://codes.synthetic.invalid' }] })).toEqual([`absent ${at}.weight.code[0].code`])
+    expect(of(weight, { ...WEIGHT, code: [{ ...WEIGHT.code[0], display: ' ' }] })).toEqual([`absent ${at}.weight.code[0].display`])
+    expect(of(weight, { ...WEIGHT, category: 'weight' })).toEqual([`unmapped ${at}.weight.category`])
+    expect(of(weight, { ...WEIGHT, unit: { code: 'kg' } })).toEqual([`absent ${at}.weight.unit.text`])
+    expect(of(weight, { ...WEIGHT, unit: { text: 'kilogram' } })).toEqual([`absent ${at}.weight.unit.code`])
+    expect(of(weight, { ...WEIGHT, method: 'scales' })).toEqual([`unmapped ${at}.weight`])
+  })
+})
