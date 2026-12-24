@@ -23,6 +23,9 @@ export function Dialog({ heading, close, onClose, children }: DialogProps) {
     const from = document.activeElement
     if (!element.open) element.showModal()
     return () => {
+      // Closed by the browser, on Escape, it has given the keyboard back already, and the page hears of it a frame later:
+      // whoever has gone on since is not fetched back.
+      if (!element.open) return
       element.close()
       // Taken out of the page while open, it gives the keyboard back to nothing in some browsers.
       if (from instanceof HTMLElement && from.isConnected) from.focus()

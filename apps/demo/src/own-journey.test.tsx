@@ -136,6 +136,23 @@ describe('a form of one’s own', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(en.open.why.json)
   })
 
+  // The browser closes a dialog on Escape at once and tells the page a frame
+  // later, and by then somebody quick is on another control: given the
+  // keyboard back once more, the control that opened the dialog took the next
+  // Enter, and the dialog just closed stood open again.
+  test('closed by the browser, leaves the keyboard where its visitor has gone since', async () => {
+    const user = userEvent.setup()
+    open()
+    await paste(user, mine)
+    await user.click(button(en.details.change))
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog')
+    dialog.close()
+    expect(document.activeElement).toBe(button(en.details.change))
+    button(en.open.button).focus()
+    await waitFor(() => expect(dialog.isConnected).toBe(false))
+    expect(document.activeElement).toBe(button(en.open.button))
+  })
+
   // The two states an own form is opened in most: refused, and refused so
   // early that formancy cannot even draw it.
   test('refused, stands at its place, and is drawn wherever formancy can', async () => {

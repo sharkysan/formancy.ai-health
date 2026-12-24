@@ -43,24 +43,27 @@ export function scrolled(): readonly { readonly element: Element; readonly optio
 }
 
 // jsdom knows a dialog and neither opens nor closes one. Opened here, it is
-// shown and closes on Escape, as a browser's does; that it keeps the
-// keyboard from the page under it is the browser's, and the gate's to see.
+// shown and closes on Escape, as a browser's does: at once, with the keyboard
+// given back to what had it, and the page told so a moment later. That it
+// keeps the keyboard from the page under it is the browser's, and the gate's
+// to see.
 if (typeof HTMLDialogElement !== 'undefined') {
-  const closing = new WeakMap<HTMLDialogElement, (event: KeyboardEvent) => void>()
+  const closing = new WeakMap<HTMLDialogElement, { readonly onKeyDown: (event: KeyboardEvent) => void; readonly from: Element | null }>()
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement): void {
     this.open = true
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') this.close()
     }
-    closing.set(this, onKeyDown)
+    closing.set(this, { onKeyDown, from: document.activeElement })
     document.addEventListener('keydown', onKeyDown)
     this.querySelector<HTMLElement>('button, input, select, textarea')?.focus()
   }
   HTMLDialogElement.prototype.close = function (this: HTMLDialogElement): void {
     if (!this.open) return
     this.open = false
-    const onKeyDown = closing.get(this)
+    const { onKeyDown, from } = closing.get(this) ?? {}
     if (onKeyDown !== undefined) document.removeEventListener('keydown', onKeyDown)
-    this.dispatchEvent(new Event('close'))
+    if (from instanceof HTMLElement && from.isConnected) from.focus()
+    setTimeout(() => this.dispatchEvent(new Event('close')))
   }
 }
