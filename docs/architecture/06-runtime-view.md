@@ -323,7 +323,7 @@ a visitor opens formancy.ai/health/
    │     steps 4 to 7 over it, for the Questionnaire and the response alone;
    │     what is said beside it, theirs to change       (own.ts, open-form.tsx)
    ├─ 9. two versions compared ─▶ their Questionnaires read, item by item; a form
-   │     opened again, with the one open before it    (compare.ts, comparing.ts)
+   │     opened again, with the last other of its id  (compare.ts, comparing.ts)
    ├─ 10. a language chosen ─▶ a new engine, from the answers the old one held,
    │     and the Questionnaire read out again in that language
    ├─ 11. an item's way pressed ─▶ the control the engine names for its key

@@ -37,7 +37,7 @@ describe('the lines a change brought', () => {
 
   // Two long texts that differ in little are said to differ in that: past a
   // length, everything between their ends was said to be new, and a list of
-  // cantons with one taken out read as if it had been written anew.
+  // cantons with one replaced read as if it had been written anew.
   test('are the few that differ, however long the two are', () => {
     const options = (from: number, end: number) =>
       Array.from({ length: end - from }, (_, at) => [

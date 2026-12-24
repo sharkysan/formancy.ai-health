@@ -1,7 +1,7 @@
 /**
  * The two versions the page compares (0040): a form of the visitor's own
- * with the one they opened before it, or the referral with the draft it
- * might have been. Made when it is asked for, and kept while both stay.
+ * with the last other version of it they opened, or the referral with the
+ * draft it might have been. Made when it is asked for, and kept while both stay.
  */
 import { useMemo } from 'react'
 import { compare, type Comparison } from './compare.js'

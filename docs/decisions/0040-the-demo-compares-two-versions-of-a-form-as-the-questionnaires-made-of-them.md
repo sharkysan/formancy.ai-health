@@ -36,13 +36,14 @@
   with fresh eyes, before it was merged, found ten defects the suite and
   the gate had not asked about, among them that past a thousand lines
   everything between the two ends was said to have gone and come -- a
-  list of twenty-six cantons in four languages with one taken out read
-  as 1,290 lines -- that a long list in many languages held the page for
-  up to two minutes, that a group that moved was said to have moved each
-  of its fields, that a field moved between two groups was told only by
-  a fault no test caught, and that the version before was whatever form
-  had been open. Each has a case now, and each mending, taken back,
-  fails its case.
+  list of twenty-six cantons in four languages with one replaced by
+  another read as 1,290 lines gone and as many new, where fifty of each
+  are -- that a long list in many languages held the page for up to two
+  minutes, that a group that moved was said to have moved each of its
+  fields, that a field moved between two groups was told only by a fault
+  no test caught, and that the version before was whatever form had been
+  open. Each has a case now, and each mending, taken back, fails its
+  case.
 
   **Not mechanically enforced:** that the members' words are the ones a
   developer expects.
@@ -101,6 +102,10 @@ and sees what the change is to a receiver: usually a handful of lines.
   see what made it refused: its refusals say that.
 - **The version before is one version.** The page keeps the last two of each
   form for one visit, and none after it (0039).
+- **A long stretch in which no line stands once on both sides is told as gone
+  and come whole,** past a million pairs of lines, a thousand against a
+  thousand: the lines are right and more than need be. Shorter, it is
+  compared line by line.
 - **A long list in many languages is not opened at all:** past 20,000 texts,
   each counted in every language, the page would stand still for longer than
   anybody waits.
