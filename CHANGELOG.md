@@ -10,6 +10,13 @@ later.
 
 ## Unreleased
 
+- **A character no resource can carry is refused, in a form's texts and in an
+  answer.** A NUL, a vertical tab or half an emoji went into the
+  Questionnaire and the response, where the validator warns of the first two
+  and a file silently changes the third. The export is refused now, as
+  `grammar` at the field, and a translation's in its language; a host takes
+  them out where the person sees it. health-core exports the rule as `string`.
+  ([0045](docs/decisions/0045-a-forms-texts-and-a-persons-answers-hold-only-characters-a-resource-can-carry.md))
 - **Answers that are measurements come out as Observations.** Say which fields
   are observations -- a code, and for a number its unit -- in the context you
   export the form with, `observations`, and the new `toObservations` hands back

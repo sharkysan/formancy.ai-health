@@ -229,7 +229,11 @@ answer, refused at the object that holds it and never repeated;
 `disabled`; `required`; `reference`; and a primitive's `grammar`,
 `calendar` or `range` -- a fraction on an integer item, which formancy's
 step admits within its tolerance, a date the calendar lacks, a whole
-number past 32 bits.
+number past 32 bits. A text holding a character no resource can carry -- a
+control character but the tab and the line breaks, half a surrogate pair --
+is `grammar` too, in an answer and in the form's own texts, and never
+cleaned: take it out where the person sees it
+([0045](../../docs/decisions/0045-a-forms-texts-and-a-persons-answers-hold-only-characters-a-resource-can-carry.md)).
 
 ## The observations
 

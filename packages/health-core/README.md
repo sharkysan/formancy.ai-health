@@ -130,6 +130,10 @@ inherits; `needed(holder, name, path, refusals, make)` is `make` of it, or
 is a string with something in it but whitespace, refused as `absent`
 otherwise, and with no character a resource cannot carry -- the same
 ones a narrative refuses, below -- refused as a string's `grammar`;
+`string(value, path, language?)` is that last rule alone, for what somebody
+else wrote -- a form's text, an answer -- of whitespace too, naming the
+language a translation is in
+([0045](../../docs/decisions/0045-a-forms-texts-and-a-persons-answers-hold-only-characters-a-resource-can-carry.md));
 `codeOf(allowed)` is a code of R4's required binding, refused as
 `unmapped` when it is not one of `allowed`. `known(holder, names, path,
 refusals)` reads an object for `names` and no others: refused as

@@ -44,6 +44,17 @@ export function optional<T>(holder: unknown, name: string, path: string, refusal
 }
 
 /**
+ * A string as somebody wrote it, a form's text or a person's answer: any,
+ * of whitespace alone too, of characters a resource can carry, refused as
+ * a string's `grammar` where it holds another (0045). `language` is the
+ * one a translation is in, which the refusal names.
+ */
+export function string(value: string, path: string, language?: string): string {
+  if (!carried(value)) throw new Refusal('grammar', path, { type: 'string', ...(language === undefined ? {} : { language }) })
+  return value
+}
+
+/**
  * A text: a string with something in it but whitespace, and only
  * characters a resource can carry. R4 says a string of whitespace "could
  * be trimmed to nothing, which would be treated as an invalid element
@@ -56,8 +67,7 @@ export function optional<T>(holder: unknown, name: string, path: string, refusal
  */
 export function text(value: string, path: string): string {
   if (typeof value !== 'string' || !/\S/.test(value)) throw new Refusal('absent', path)
-  if (!carried(value)) throw new Refusal('grammar', path, { type: 'string' })
-  return value
+  return string(value, path)
 }
 
 /** A code from one of `allowed`, R4's required binding: refused as `unmapped` when it is a code R4 does not have there. */

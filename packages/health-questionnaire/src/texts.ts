@@ -26,7 +26,7 @@
  * written in the default language and never translated: it is the form's
  * name, not a question anybody answers.
  */
-import { language as languageTag, member, type FhirCode, type Refusals } from '@formancy/health-core'
+import { language as languageTag, member, string, type FhirCode, type Refusals } from '@formancy/health-core'
 import type { FormSchema, Text } from '@formancy/spec'
 import { EXTENSION, type Extension, type PrimitiveElement } from './resource.js'
 import { FORM } from './refusals.js'
@@ -69,8 +69,9 @@ export class Texts {
 
   /** The text at `path`, in the default language and every language asked for; undefined, refused, where one is missing. */
   of(text: Text, path: string): Written | undefined {
-    const base = this.#resolve(text, this.#form.i18n?.defaultLocale)
-    if (base === undefined) return this.#refusals.add('missing', path)
+    const given = this.#resolve(text, this.#form.i18n?.defaultLocale)
+    if (given === undefined) return this.#refusals.add('missing', path)
+    const base = this.#refusals.take(() => string(given, path))
     const translations: Extension[] = []
     for (const language of this.#languages) {
       const content = this.#resolve(text, language)
@@ -78,6 +79,7 @@ export class Texts {
         this.#refusals.add('missing', path, { language })
         continue
       }
+      if (this.#refusals.take(() => string(content, path, language)) === undefined) continue
       translations.push({
         url: EXTENSION.translation,
         extension: [
@@ -86,7 +88,7 @@ export class Texts {
         ],
       })
     }
-    if (translations.length < this.#languages.length) return undefined
+    if (base === undefined || translations.length < this.#languages.length) return undefined
     return { text: base, translations: translations.length === 0 ? undefined : { extension: translations } }
   }
 
