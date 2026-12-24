@@ -133,7 +133,7 @@ export const en = {
   },
   results: {
     label: 'Result',
-    tabs: { questionnaire: 'Questionnaire', response: 'Answers', document: 'CH ORF document', letter: 'Letter' },
+    tabs: { questionnaire: 'Questionnaire', response: 'Answers', document: 'CH ORF', letter: 'Letter' },
     show: 'See the result',
     previous: 'Previous field',
     next: 'Next field',
@@ -148,6 +148,13 @@ export const en = {
     copied: 'Copied',
     notCopied: 'Copying does not work here. Download the file instead.',
     fresh: (count) => (count === 1 ? 'One line is new from your last change.' : `${String(count)} lines are new from your last change.`),
+  },
+  program: {
+    tab: 'Code',
+    heading: 'The program that makes the Questionnaire',
+    code: 'The program’s code',
+    intro: 'This program makes the Questionnaire shown here, or says why it is refused. Put the form beside it and install the two packages it imports.',
+    copy: 'Copy the code',
   },
   resources: {
     asJson: (resource) => `${resource} as JSON`,

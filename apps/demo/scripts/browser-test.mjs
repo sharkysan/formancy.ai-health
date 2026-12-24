@@ -33,8 +33,9 @@
 //     them, and the page says so; a change of language keeps the answers; a
 //     required answer cleared is refused; the way back gives the sample's
 //     bytes again; each example broken on purpose is refused for its rule;
-//     and every download is the bytes shown, the letter's PDF the bytes its
-//     Bundles carry; and a form of the visitor's own (gate-own.mjs, 0039),
+//     every download is the bytes shown, the letter's PDF the bytes its
+//     Bundles carry, and the program is saved with the form it reads
+//     (gate-taken.mjs, 0041); and a form of the visitor's own (gate-own.mjs, 0039),
 //     chosen, let go on the page or pasted, is made what the packages make
 //     of it in Node, or refused at its field, from a dialog that keeps the
 //     keyboard and gives it back;

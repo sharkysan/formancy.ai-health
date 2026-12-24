@@ -14,7 +14,7 @@ import type { Comparing } from './comparing.js'
 import { targetOf, type FieldTarget } from './engine.js'
 import type { Opened, OpenedId } from './examples.js'
 import { firstPlace, type Made } from './made.js'
-import type { ResultId } from './results.js'
+import type { Shown } from './results.js'
 import { eachOnce, placeId, samePlace, type Place } from './rows.js'
 import { TO_RESULT } from './verdict-line.js'
 import type { Work } from './work.js'
@@ -38,7 +38,7 @@ function toControl(id: string): void {
 /** What of the results is shown, and what is chosen in the list. */
 interface Showing {
   readonly view: View
-  readonly result: ResultId
+  readonly result: Shown
   readonly chosen: Place
   /** Whether the field chosen was gone to by the result's own controls, which keep the keyboard. */
   readonly stepped: boolean

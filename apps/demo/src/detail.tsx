@@ -6,6 +6,7 @@
  */
 import type { Refusal } from '@formancy/health-core'
 import type { Placement } from '@formancy/health-corpus/documents'
+import type { QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
 import { useMemo, type ReactNode } from 'react'
 import { Copy } from './copy.js'
@@ -18,7 +19,8 @@ import { ItemFacts, Said, Untranslated } from './item-facts.js'
 import { JsonView } from './json-view.js'
 import { itemOf, linesOf, nearest } from './lines.js'
 import { Pane, type PaneProps } from './pane.js'
-import { MAKERS, RESULTS, type ResultId, type Results } from './results.js'
+import { ProgramView } from './program-view.js'
+import { MAKERS, RESULTS, type ResultId, type Results, type Shown } from './results.js'
 import { placeOf, samePlace, type Place, type Row } from './rows.js'
 import type { Words } from './words/index.js'
 
@@ -26,10 +28,10 @@ export interface DetailProps extends PaneProps {
   readonly results: Results
   /** Those that can be made of what is open. */
   readonly offered: readonly ResultId[]
-  readonly result: ResultId
+  readonly result: Shown
   /** The file the result shown downloads as. */
   readonly file: string
-  readonly onResult: (result: ResultId) => void
+  readonly onResult: (result: Shown) => void
   /** What is chosen in the list, and its row where it is a field's. */
   readonly chosen: Place
   readonly row: Row | undefined
@@ -42,13 +44,17 @@ export interface DetailProps extends PaneProps {
   readonly fresh: ReadonlySet<number>
   /** The form as it is read, for the place a refusal is about. */
   readonly form: FormSchema
+  /** What is said beside the form, which the program that makes its Questionnaire says too. */
+  readonly context: QuestionnaireContext
   readonly letter: { readonly pdf: Uint8Array; readonly report: string; readonly placement: Placement; readonly onPlacement: (placement: Placement) => void }
   readonly isCorpus: (file: string, outcome: Outcome) => boolean
 }
 
+/** What is said of one result: the pane's properties, of a result and not of the program. */
+type ResultProps = DetailProps & { readonly result: ResultId }
+
 export function Detail(props: DetailProps) {
-  const { results, offered, result, onResult, chosen, row, words } = props
-  const outcome = results[result]
+  const { offered, result, onResult, chosen, row, form, context, words } = props
   const label = row?.label
   const name = row === undefined ? (chosen.kind === 'field' ? chosen.key : words.places[chosen.kind]) : (label?.text ?? row.key)
   return (
@@ -60,16 +66,27 @@ export function Detail(props: DetailProps) {
       beside={<Beside {...props} name={name} />}
     >
       <div className="tabs" role="group" aria-label={words.results.label}>
-        {offered.map((each) => (
+        {[...offered, 'program' as const].map((each) => (
           <button key={each} type="button" aria-pressed={each === result} onClick={() => onResult(each)}>
-            {words.results.tabs[each]}
+            {each === 'program' ? words.program.tab : words.results.tabs[each]}
           </button>
         ))}
       </div>
-      {result === 'letter' ? <Letter {...props.letter} words={words} /> : null}
+      {result === 'program' ? <ProgramView form={form} context={context} words={words} /> : <Result {...props} result={result} />}
+    </Pane>
+  )
+}
+
+/** One result, and what a person takes along of it. */
+function Result(props: ResultProps) {
+  const { results, result, letter, words } = props
+  const outcome = results[result]
+  return (
+    <>
+      {result === 'letter' ? <Letter {...letter} words={words} /> : null}
       <Body {...props} outcome={outcome} />
       {outcome?.kind === 'made' ? <Take {...props} json={outcome.json} /> : null}
-    </Pane>
+    </>
   )
 }
 
@@ -94,7 +111,7 @@ function Beside({ row, chosen, target, onField, onDetails, name, words }: Detail
   )
 }
 
-function Body(props: DetailProps & { readonly outcome: Outcome | undefined }) {
+function Body(props: ResultProps & { readonly outcome: Outcome | undefined }) {
   const { outcome, result, results, words } = props
   if (outcome === undefined) {
     // Not asked for: since what it is made of was refused, or since that failed.
@@ -122,7 +139,7 @@ function Made({
   isCorpus,
   covering,
   words,
-}: DetailProps & { readonly json: string; readonly outcome: Outcome }) {
+}: ResultProps & { readonly json: string; readonly outcome: Outcome }) {
   const focus = useMemo(() => (chosen.kind === 'field' ? itemOf(linesOf(json), chosen.key) : undefined), [json, chosen])
   const label = row?.label
   return (
@@ -159,7 +176,7 @@ function Made({
 const LISTED = 50
 
 /** The refusals, those at the place chosen first; and, of the form, the place of the first of them. */
-function Refused({ result, refusals, chosen, form, covering, words }: DetailProps & { readonly refusals: readonly Refusal[] }) {
+function Refused({ result, refusals, chosen, form, covering, words }: ResultProps & { readonly refusals: readonly Refusal[] }) {
   const isHere = ({ path }: Refusal) => samePlace(placeOf(path, form, result), chosen)
   const ordered = [...refusals.filter(isHere), ...refusals.filter((each) => !isHere(each))]
   const listed = ordered.slice(0, LISTED)
@@ -201,7 +218,7 @@ const PLACEMENTS: readonly Placement[] = ['data', 'binary']
 /** The letter the page carries, and where its bytes go in the document made of it. */
 function Letter({ pdf, report, placement, onPlacement, words }: DetailProps['letter'] & { readonly words: Words }): ReactNode {
   return (
-    <div className="letter">
+    <div className="with">
       <p>{words.letter.intro(report)}</p>
       <Download file={PDF_FILE} bytes={pdf} type="application/pdf">
         {words.resources.download(PDF_FILE)}
@@ -227,7 +244,7 @@ function Take({ file, fresh, json, words }: DetailProps & { readonly json: strin
       <Download file={file} bytes={json} type="application/fhir+json">
         {words.resources.download(file)}
       </Download>
-      <Copy text={json} words={words.results} />
+      <Copy text={json} label={words.results.copy} words={words.results} />
     </div>
   )
 }

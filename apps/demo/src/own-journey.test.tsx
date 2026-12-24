@@ -62,7 +62,11 @@ describe('a form of one’s own', () => {
       title: 'Mein Formular',
     })
     const results = within(screen.getByRole('group', { name: en.results.label }))
-    expect(results.getAllByRole('button').map(({ textContent }) => textContent)).toEqual([en.results.tabs.questionnaire, en.results.tabs.response])
+    expect(results.getAllByRole('button').map(({ textContent }) => textContent)).toEqual([
+      en.results.tabs.questionnaire,
+      en.results.tabs.response,
+      en.program.tab,
+    ])
     expect(screen.getByRole('link', { name: en.resources.download('questionnaire-my-form.json') })).toBeDefined()
     expect(within(screen.getByRole('region', { name: en.questionnaire.heading })).queryByText(/corpus/)).toBeNull()
     // The keyboard is on the first field, and not on the page where the dialog was.

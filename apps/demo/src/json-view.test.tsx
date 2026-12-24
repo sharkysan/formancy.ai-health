@@ -131,7 +131,7 @@ describe('the clipboard', () => {
       written.push(text)
       return Promise.resolve()
     })
-    render(<Copy text='{"a":1.0}' words={en.results} />)
+    render(<Copy label={en.results.copy} text='{"a":1.0}' words={en.results} />)
     await user.click(screen.getByRole('button', { name: en.results.copy }))
     expect(written).toEqual(['{"a":1.0}'])
     expect((await screen.findByText(en.results.copied)).getAttribute('role')).toBe('status')
@@ -141,7 +141,7 @@ describe('the clipboard', () => {
   test('refused is said, with the other way', async () => {
     const user = userEvent.setup()
     clipboard(() => Promise.reject(new Error('refused')))
-    render(<Copy text="{}" words={en.results} />)
+    render(<Copy label={en.results.copy} text="{}" words={en.results} />)
     await user.click(screen.getByRole('button', { name: en.results.copy }))
     expect(await screen.findByText(en.results.notCopied)).toBeDefined()
   })

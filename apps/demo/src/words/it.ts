@@ -157,7 +157,7 @@ export const it = {
   },
   results: {
     label: 'Risultato',
-    tabs: { questionnaire: 'Questionnaire', response: 'Risposte', document: 'Documento CH ORF', letter: 'Lettera' },
+    tabs: { questionnaire: 'Questionnaire', response: 'Risposte', document: 'CH ORF', letter: 'Lettera' },
     show: 'Vedi il risultato',
     previous: 'Campo precedente',
     next: 'Campo seguente',
@@ -172,6 +172,14 @@ export const it = {
     copied: 'Copiato',
     notCopied: 'Qui la copia non funziona. Scaricate invece il file.',
     fresh: (count) => (count === 1 ? 'Una riga è nuova dalla vostra ultima modifica.' : `${String(count)} righe sono nuove dalla vostra ultima modifica.`),
+  },
+  program: {
+    tab: 'Codice',
+    heading: 'Il programma che produce il Questionnaire',
+    code: 'Il codice del programma',
+    intro:
+      'Questo programma produce il Questionnaire mostrato qui, o dice perché è rifiutato. Mettete il modulo accanto e installate i due pacchetti che importa.',
+    copy: 'Copiare il codice',
   },
   resources: {
     asJson: (resource) => `${resource} in JSON`,

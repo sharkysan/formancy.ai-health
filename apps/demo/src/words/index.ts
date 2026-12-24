@@ -185,9 +185,19 @@ export interface Words {
       Record<'text' | '_text' | 'type' | 'required' | 'repeats' | 'answerOption' | 'enableWhen' | 'title' | 'version' | 'status', string>
     >
   }
+  /** The program that makes the Questionnaire, beside what it makes (0041). */
+  readonly program: {
+    readonly tab: string
+    readonly heading: string
+    /** The text itself, within what the heading names. */
+    readonly code: string
+    readonly intro: string
+    readonly copy: string
+  }
   /** What was made, beside the list or the form. */
   readonly results: {
     readonly label: string
+    /** Short: with the program's, they stand in one line beside the list and on a phone. */
     readonly tabs: Readonly<Record<ResultId, string>>
     /** The way to the result where the window is too narrow to hold it beside the list. */
     readonly show: string

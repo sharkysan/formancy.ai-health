@@ -11,6 +11,9 @@ import { FILES, type Outcome } from './exports.js'
 export const RESULTS = ['questionnaire', 'response', 'document', 'letter'] as const
 export type ResultId = (typeof RESULTS)[number]
 
+/** What the page shows beside the list: one of the results, or the program that makes the first of them (0041). */
+export type Shown = ResultId | 'program'
+
 /** What can be made of a form of the visitor's own: a CH ORF document needs a referral, and a letter is one somebody wrote. */
 export const OF_ONES_OWN = ['questionnaire', 'response'] as const satisfies readonly ResultId[]
 
