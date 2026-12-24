@@ -1,0 +1,65 @@
+/**
+ * The program that makes the Questionnaire shown, for a person to take
+ * along beside it (0041): the form in a file of its own, the call with
+ * everything that is said beside it, the refusals thrown, and the resource
+ * printed. It is text here and run nowhere in the page; program.test.ts runs
+ * it.
+ */
+import type { QuestionnaireContext } from '@formancy/health-questionnaire'
+import type { FormSchema } from '@formancy/spec'
+import { fileName, ownFile } from './own.js'
+
+/** The form as its file holds it. */
+export const formText = (form: FormSchema): string => `${JSON.stringify(form, null, 2)}\n`
+
+/** Four letters that are others for another text, but for one time in more than a million: FNV-1a's 32 bits. No secret, and none is kept with it. */
+function markOf(text: string): string {
+  let mark = 0x811c9dc5
+  for (let at = 0; at < text.length; at += 1) mark = Math.imul(mark ^ text.charCodeAt(at), 0x01000193) >>> 0
+  return (mark % 36 ** 4).toString(36).padStart(4, '0')
+}
+
+/**
+ * The files a person takes along: the program, and the form it reads. The
+ * form's name says which version of it this is, since a browser saves a
+ * second file of one name under another: the program would then read the
+ * first, and make the Questionnaire of the version before.
+ */
+export function programFiles(form: FormSchema): { readonly program: string; readonly form: string } {
+  return { program: ownFile(form, 'questionnaire').replace(/\.json$/, '.mjs'), form: `${fileName(form)}-${markOf(formText(form))}.json` }
+}
+
+/** `text` as JavaScript's own text, in single quotes: JSON's escapes are JavaScript's, whatever a person typed. */
+const quoted = (text: string): string => `'${JSON.stringify(text).slice(1, -1).replaceAll('\\"', '"').replaceAll("'", "\\'")}'`
+
+/** A member of what is said beside a form, as a program says it. */
+function literal(value: string | bigint | readonly string[]): string {
+  if (typeof value === 'bigint') return `${String(value)}n`
+  return typeof value === 'string' ? quoted(value) : `[${value.map(quoted).join(', ')}]`
+}
+
+export function programOf(form: FormSchema, context: QuestionnaireContext): string {
+  const { base, version, status, languages, ...none } = context
+  // A member the context comes to have is missing here until the program says it.
+  none satisfies Record<string, never>
+  const said = Object.entries({ base, version, status, languages }).flatMap(([name, value]) => (value === undefined ? [] : [`  ${name}: ${literal(value)},`]))
+  return [
+    "import { writeJson } from '@formancy/health-core'",
+    "import { toQuestionnaire } from '@formancy/health-questionnaire'",
+    `import form from './${programFiles(form).form}' with { type: 'json' }`,
+    '',
+    'const made = toQuestionnaire(form, {',
+    ...said,
+    '})',
+    '',
+    '// Refused whole: each message names a rule and a place.',
+    'if (!made.ok) {',
+    '  const messages = made.refusals.map(({ message }) => message)',
+    "  throw new Error(messages.join('\\n'))",
+    '}',
+    '',
+    "// Not JSON.stringify, which would lose a number's digits.",
+    'console.log(writeJson(made.questionnaire))',
+    '',
+  ].join('\n')
+}

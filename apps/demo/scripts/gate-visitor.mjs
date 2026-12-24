@@ -96,7 +96,7 @@ export async function on(page, { language, words, languages, files, pdfFile, res
 /** The group of the results' controls: in view where the result is. */
 const tabs = ({ page, w }) => page.getByRole('group', { name: w.results.label, exact: true })
 
-/** `result` brought up as a person brings it: where the window has no room for it beside the page, opened over it first, from the row chosen or from the form. */
+/** `result`, or the program, brought up as a person brings it: where the window has no room for it beside the page, opened over it first, from the row chosen or from the form. */
 export async function bring(at, result) {
   const { page, w } = at
   if (!(await tabs(at).isVisible())) {
@@ -104,7 +104,7 @@ export async function bring(at, result) {
     await enter((await show.count()) === 1 ? show : page.getByRole('table').locator('button[aria-current="true"]'))
     await tabs(at).waitFor()
   }
-  await enter(tabs(at).getByRole('button', { name: w.results.tabs[result], exact: true }))
+  await enter(tabs(at).getByRole('button', { name: result === 'program' ? w.program.tab : w.results.tabs[result], exact: true }))
 }
 
 /** The result closed again, where it covers the page. */

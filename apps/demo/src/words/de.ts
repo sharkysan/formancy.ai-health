@@ -107,7 +107,7 @@ export const de = {
     what: 'Worin',
     whole: 'Der Questionnaire selbst',
     example:
-      'Zum Ausprobieren: die erfundene Zuweisung und der Entwurf davor. Öffnen Sie Ihr eigenes Formular und danach seine neue Fassung, vergleicht die Seite die beiden.',
+      'Zum Ausprobieren: die erfundene Zuweisung und der Entwurf davor. Öffnen Sie Ihr eigenes Formular und danach seine neue Fassung: Die Seite vergleicht die beiden.',
     none: 'Von Ihrem Formular gibt es hier erst eine Version. Öffnen Sie seine neue Fassung, oder eine frühere zum Vergleichen.',
     openBefore: 'Frühere Version öffnen',
     unmade: {
@@ -136,7 +136,7 @@ export const de = {
   },
   results: {
     label: 'Ergebnis',
-    tabs: { questionnaire: 'Questionnaire', response: 'Antworten', document: 'CH-ORF-Dokument', letter: 'Brief' },
+    tabs: { questionnaire: 'Questionnaire', response: 'Antworten', document: 'CH ORF', letter: 'Brief' },
     show: 'Ergebnis ansehen',
     previous: 'Vorheriges Feld',
     next: 'Nächstes Feld',
@@ -151,6 +151,14 @@ export const de = {
     copied: 'Kopiert',
     notCopied: 'Kopieren geht hier nicht. Laden Sie die Datei herunter.',
     fresh: (count) => (count === 1 ? 'Eine Zeile ist neu durch Ihre letzte Änderung.' : `${String(count)} Zeilen sind neu durch Ihre letzte Änderung.`),
+  },
+  program: {
+    tab: 'Code',
+    heading: 'Das Programm, das den Questionnaire erstellt',
+    code: 'Der Code des Programms',
+    intro:
+      'Mit Node 22 oder neuer ausgeführt, gibt dieses Programm den Questionnaire aus, den die Seite aus dem Formular erstellt, oder sagt, warum das Formular abgelehnt wird. Legen Sie das Formular daneben und installieren Sie die beiden Pakete, die es importiert.',
+    copy: 'Code kopieren',
   },
   resources: {
     asJson: (resource) => `${resource} als JSON`,

@@ -776,7 +776,7 @@
       ]
     },
     "0038": {
-      "reviewed": "sha256:f1548eb1f1bf539e7851aa4965027fb803b630c668d2c511a7f313ea44a31852",
+      "reviewed": "sha256:ceeb346a9608afe1c566ea1444205986b539beaf7492f5a93be9acbc0fd96e00",
       "limitations": [
         {
           "area": "demo",
@@ -835,6 +835,21 @@
           "area": "demo",
           "says": "The demo compares a form with the last other version of it opened before in the same visit, by the form's id, or with one opened to compare with, and only where the package makes a Questionnaire of both.",
           "heldBy": "apps/demo/src/compare-journey.test.tsx"
+        }
+      ]
+    },
+    "0041": {
+      "reviewed": "sha256:45035eac0f005ac5c82629b089be824ddf5a900a326ea4d98bd8caf265aaa460",
+      "limitations": [
+        {
+          "area": "demo",
+          "says": "The demo shows the program that makes the Questionnaire alone, and none for the response, the CH ORF document or a letter's.",
+          "heldBy": "apps/demo/src/program.test.ts"
+        },
+        {
+          "area": "demo",
+          "says": "The program the demo shows names no release: the page is built from main, and packages installed from npm may make something else once the two differ.",
+          "heldBy": "apps/demo/src/program.test.ts"
         }
       ]
     }

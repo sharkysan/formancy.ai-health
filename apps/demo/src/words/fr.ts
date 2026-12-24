@@ -143,7 +143,7 @@ export const fr = {
   },
   results: {
     label: 'Résultat',
-    tabs: { questionnaire: 'Questionnaire', response: 'Réponses', document: 'Document CH ORF', letter: 'Lettre' },
+    tabs: { questionnaire: 'Questionnaire', response: 'Réponses', document: 'CH ORF', letter: 'Lettre' },
     show: 'Voir le résultat',
     previous: 'Champ précédent',
     next: 'Champ suivant',
@@ -159,6 +159,14 @@ export const fr = {
     notCopied: 'La copie ne fonctionne pas ici. Téléchargez plutôt le fichier.',
     fresh: (count) =>
       count === 1 ? 'Une ligne est nouvelle depuis votre dernière modification.' : `${String(count)} lignes sont nouvelles depuis votre dernière modification.`,
+  },
+  program: {
+    tab: 'Code',
+    heading: 'Le programme qui produit le Questionnaire',
+    code: 'Le code du programme',
+    intro:
+      'Exécuté avec Node 22 ou plus récent, ce programme affiche le Questionnaire que la page produit à partir du formulaire, ou dit pourquoi le formulaire est refusé. Placez le formulaire à côté et installez les deux paquets qu’il importe.',
+    copy: 'Copier le code',
   },
   resources: {
     asJson: (resource) => `${resource} en JSON`,

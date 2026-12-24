@@ -330,7 +330,8 @@ a visitor opens formancy.ai/health/
    │     scrolled to the middle of the window, and the keyboard on it;
    │     nothing written in the address
    ├─ 12. the bytes shown taken along: from memory, as a Blob's object URL, or
-   │     on the clipboard when a person asks
+   │     on the clipboard when a person asks; and the program that makes the
+   │     Questionnaire, with the form it reads                  (program.ts)
    ▼
 closed or reloaded: the answers and the form are gone, and neither was sent
 ```

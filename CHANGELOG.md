@@ -16,6 +16,13 @@ later.
   with npm, since Node 25 and later ship no corepack. No package's code
   changed.
   ([0031](docs/decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md))
+- **The demo shows the program that makes your Questionnaire.** Beside the
+  results stands a module with the call as you set it up on the page, the
+  base, the version, the status and the languages in it, to copy or to
+  download with the form it reads. Install the two packages it imports, run
+  it with Node, and it prints the Questionnaire: a test does, and holds what
+  is printed to the page.
+  ([0041](docs/decisions/0041-the-demo-shows-the-program-that-makes-the-questionnaire-beside-it-and-a-test-runs-it.md))
 - **The demo compares two versions of a form.** Open your form, change it,
   open it again: the page lists which fields are new, removed, moved or
   changed in the Questionnaire, and shows the lines that went and came. It

@@ -11,7 +11,7 @@ import type { Words } from './words/index.js'
 /** How long the page says that it copied. */
 const SAID_FOR = 2_000
 
-export function Copy({ text, words }: { readonly text: string; readonly words: Words['results'] }) {
+export function Copy({ text, label, words }: { readonly text: string; readonly label: string; readonly words: Words['results'] }) {
   const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle')
   useEffect(() => {
     if (state !== 'copied') return
@@ -36,7 +36,7 @@ export function Copy({ text, words }: { readonly text: string; readonly words: W
       </span>
       <button type="button" className="primary" onClick={copy}>
         {state === 'copied' ? <Icon name="made" /> : null}
-        {words.copy}
+        {label}
       </button>
     </>
   )

@@ -1,6 +1,6 @@
 # 0038 — Make the demo a workbench a vendor's developer works in: one verdict over everything, a list of the form's fields, and the result beside it at the lines of the field chosen
 
-- **Status:** accepted; its list searched where it is long, and two results where the form is the visitor's own, by [0039](0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md); two versions of a form compared as a third view of its list, by [0040](0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md)
+- **Status:** accepted; its list searched where it is long, and two results where the form is the visitor's own, by [0039](0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md); two versions of a form compared as a third view of its list, by [0040](0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md); the program that makes the Questionnaire beside the results, by [0041](0041-the-demo-shows-the-program-that-makes-the-questionnaire-beside-it-and-a-test-runs-it.md)
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:** the demo's suite and its browser gate, which CI runs on

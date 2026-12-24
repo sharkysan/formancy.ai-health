@@ -44,6 +44,7 @@ const pane = (results: DetailProps['results'], result: DetailProps['result']) =>
     onClose={() => undefined}
     fresh={new Set()}
     form={form}
+    context={{ base: 'https://praxis.example/fhir', status: 'draft' }}
     letter={{ pdf: new Uint8Array(), report: '0.3.0', placement: 'data', onPlacement: () => undefined }}
     isCorpus={() => false}
     headingRef={null}

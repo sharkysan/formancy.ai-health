@@ -7,8 +7,8 @@
 // form, an answer changed in four scripts and what it brought marked, a
 // language switched and back, a required answer cleared and refused and the
 // way to it, the form submitted both ways, the sample back; each example
-// broken on purpose; every download, the clipboard, and the letter's Bundle
-// with its PDF in a Binary. In a window with no room for the result beside
+// broken on purpose; and what a person takes along (gate-taken.mjs). In a
+// window with no room for the result beside
 // the list, the result is opened over the page and closed again, as a
 // person would, by the page's own controls.
 //
@@ -30,7 +30,8 @@ import { corpus } from '../../../scripts/validator/corpus.mjs'
 import { registeredLetters } from '../../../scripts/validator/letter.mjs'
 import { ownForm } from './gate-own.mjs'
 import { describeFocus } from './gate-page.mjs'
-import { bring, downloaded, enter, focused, inTheWindow, labelOf, linesDrawn, named, on, putAway, tabOn, view } from './gate-visitor.mjs'
+import { takenAlong } from './gate-taken.mjs'
+import { bring, enter, focused, inTheWindow, labelOf, linesDrawn, named, on, putAway, tabOn, view } from './gate-visitor.mjs'
 
 /**
  * What the visitor types after the sample's question: a word in each range
@@ -54,22 +55,9 @@ export async function corpusBytes() {
   return { files: Object.fromEntries(entries.map((entry) => [entry.file, core.writeJson(entry.resource)])), pdf }
 }
 
-const text = (bytes) => new TextDecoder().decode(bytes)
-const sameBytes = (a, b) => Buffer.from(a).equals(Buffer.from(b))
-
 /** The rules a list of refusals shows, each its item's `<code>`, whether or not the window has room to show it. */
 const rulesIn = (region) =>
   region.getByRole('listitem', { includeHidden: true }).evaluateAll((items) => items.map((item) => item.querySelector('code')?.textContent))
-
-/** The PDF `bundle`'s JSON carries where `placement` puts it, decoded. */
-function carried(bundle, placement) {
-  const entries = JSON.parse(bundle ?? '{"entry":[]}').entry.map(({ resource }) => resource)
-  const data =
-    placement === 'data'
-      ? entries.find((resource) => resource.resourceType === 'DocumentReference')?.content?.[0]?.attachment?.data
-      : entries.find((resource) => resource.resourceType === 'Binary')?.data
-  return core.fromBase64Binary(data ?? '', 'data')
-}
 
 /**
  * The role each field of the demo's form is drawn with, by its key: what a
@@ -461,62 +449,6 @@ async function onPurpose({ check }, at, measured) {
   )
 }
 
-/** Every download of a result, then the letter's PDF, whose bytes it answers; and the clipboard. */
-async function downloads({ check }, at) {
-  const { page, w, files, expected } = at
-  const wrong = []
-  for (const result of at.results) {
-    await bring(at, result)
-    const file = at.corpus[result]
-    const got = await downloaded(page, at.link(file))
-    if (got.name !== file || text(got.bytes) !== (await at.bytesOf(result)) || text(got.bytes) !== expected.files[file]) wrong.push(file)
-  }
-  check(
-    'every resource downloads as the file of its name, holding the bytes shown, which are the corpus’s',
-    wrong.length === 0 ? null : `not so: ${wrong.join(', ')}`,
-  )
-  await enter(at.button(w.results.copy))
-  const [copied, refused] = [w.results.copied, w.results.notCopied].map((said) => page.getByText(said, { exact: true }))
-  await copied.or(refused).waitFor()
-  const said = (await copied.count()) === 1
-  // Read back where the browser lets the gate (browser-test.mjs grants it in Chromium, the one that takes the grant).
-  const held = at.readsClipboard && said ? await page.evaluate(() => navigator.clipboard.readText()) : null
-  check(
-    'the copy control puts the bytes shown on the clipboard, and says so',
-    said && (held === null || held === (await at.bytesOf('letter')))
-      ? null
-      : said
-        ? 'the clipboard holds other bytes'
-        : 'the browser refused, and the page says so',
-  )
-  const letter = await downloaded(page, at.link(at.pdfFile))
-  const isPdf = text(letter.bytes.subarray(0, 5)) === '%PDF-' && sameBytes(letter.bytes, expected.pdf)
-  check(
-    'the letter downloads as the PDF the register holds, the bytes its Bundle carries in the attachment',
-    isPdf && sameBytes(carried(expected.files[files.letter.data], 'data'), letter.bytes)
-      ? null
-      : isPdf
-        ? 'the attachment holds other bytes'
-        : 'it is not the registered PDF',
-  )
-  return letter.bytes
-}
-
-/** The letter's PDF in a Binary beside the DocumentReference, chosen from the keyboard; `pdf` the bytes the letter downloaded as. */
-async function inABinary({ check }, at, pdf) {
-  const { page, w, files, expected } = at
-  await page.getByRole('radio', { name: w.letter.data, exact: true }).focus()
-  await page.keyboard.press('ArrowDown')
-  await page.getByRole('radio', { name: w.letter.binary, exact: true, checked: true }).waitFor()
-  const binary = await at.bytesOf('letter')
-  const saved = await downloaded(page, at.link(files.letter.binary))
-  const held = binary === expected.files[files.letter.binary] && sameBytes(carried(binary, 'binary'), pdf) && text(saved.bytes) === binary
-  check(
-    'in a Binary, the letter’s Bundle is the corpus entry, carries the PDF, and downloads as itself',
-    held ? null : 'the Bundle, its Binary or its download is not so',
-  )
-}
-
 /**
  * A window as short as 256 pixels, which is 1280 by 1024 at 400% (WCAG 2.2
  * SC 1.4.10): what stands over the letter's JSON is taller than that. The
@@ -576,9 +508,7 @@ export async function journey(gate, page, { measured, ...options }) {
   await theJson(gate, at)
   await view(at, 'fields')
   await onPurpose(gate, at, measured)
-  const pdf = await downloads(gate, at)
-  await inABinary(gate, at, pdf)
-  await measured('letter in a Binary')
+  await takenAlong(gate, at, measured)
   await inAShortWindow(gate, at)
   await ownForm(gate, at, measured)
 }
