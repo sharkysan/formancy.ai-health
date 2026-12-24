@@ -51,8 +51,17 @@ describe('a field the host says is an observation', () => {
       'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire|4.0.0',
       'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-extr-obsn|4.0.0',
     ])
-    expect(claims({})).toEqual(['http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire|4.0.0'])
-    expect(exported(form([weight])).meta.profile).toEqual(claims({}))
+    expect(exported(form([weight])).meta.profile).toEqual(['http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire|4.0.0'])
+  })
+
+  // One thing under two systems' codes, LOINC's and the host's own: with one
+  // of them left out, a receiver that knows only the other files nothing.
+  test('has each of its codings, in the order the host gives them', () => {
+    const code = [
+      { system: 'https://codes.synthetic.invalid', code: 'weight', display: 'Weight' },
+      { system: 'https://other.synthetic.invalid', code: 'w-1' },
+    ]
+    expect(json(onlyItem(weight, having({ weight: { ...WEIGHT, code } })))).toMatchObject({ code })
   })
 
   // Only the field named: a mark on another would extract what nobody asked for.
@@ -73,13 +82,29 @@ describe('what cannot be an observation is refused, naming where', () => {
   const of = (field: FieldDef, definition: unknown) => refused(form([field]), having({ [field.key]: definition }))
   const { unit: _, ...unitless } = WEIGHT
 
-  // R4's Observation has no decimal value: a number without its unit would
-  // have to be guessed, and 72 of what is a dose or a weight.
-  test('a decimal without its unit, and a unit on what is no number', () => {
+  // 72 of what is a dose or a weight. A whole number too: a height, a pulse
+  // and a blood pressure are asked for in whole numbers, and R4's Observation
+  // has a value for one without a unit, so a unit forgotten there would go
+  // out as a finished measurement. A count says so, in UCUM's own words.
+  test('a number without its unit, whole or not, and a unit on what is no number', () => {
+    const height: FieldDef = { key: 'height', type: 'number', label: 'Height', step: 1 }
     expect(of(weight, unitless)).toEqual([`absent ${at}.weight.unit`])
+    expect(of(height, unitless)).toEqual([`absent ${at}.height.unit`])
     expect(of({ key: 'smokes', type: 'checkbox', label: 'Smokes' }, WEIGHT)).toEqual([`unmapped ${at}.smokes.unit`])
-    // A whole number is a value of an Observation's own: a count has no unit.
-    expect(json(onlyItem({ key: 'cups', type: 'number', label: 'Cups a day', step: 1 }, having({ cups: unitless })))).toMatchObject({ type: 'integer' })
+    expect(json(onlyItem(height, having({ height: { ...unitless, unit: { code: '1', text: 'times' } } })))).toMatchObject({ type: 'integer' })
+  })
+
+  // An answer the form starts with is there before anybody answers, and a
+  // submission does not say whether anybody did: 70 kilograms, or "no
+  // allergy", of a person nobody asked.
+  test('a field with a default, where the form gives it', () => {
+    const { unit: __, ...plain } = WEIGHT
+    const started = (field: FieldDef) => form([field], { specVersion: '7' })
+    const allergy: FieldDef = { key: 'allergy', type: 'checkbox', label: 'Allergy', default: false }
+    expect(refused(started({ ...weight, default: 70 }), having({ weight: WEIGHT }))).toEqual(['unmapped form.model.fields[0].default'])
+    expect(refused(started(allergy), having({ allergy: plain }))).toEqual(['unmapped form.model.fields[0].default'])
+    // A field that is no observation starts with what it likes.
+    expect(json(exported(started({ ...weight, default: 70 })).item?.[0])).toMatchObject({ initial: [{ valueDecimal: 70 }] })
   })
 
   // A group's value is its fields', a repeater's row would lose which row it
@@ -93,12 +118,32 @@ describe('what cannot be an observation is refused, naming where', () => {
     const rows: FieldDef = { key: 'rows', type: 'repeater', label: 'Rows', fields: [weight] }
     expect(refused(form([rows]), having({ weight: WEIGHT }))).toEqual([`unmapped ${at}.weight`])
     expect(refused(form([rows]), having({ rows: plain }))).toEqual([`unmapped ${at}.rows`])
+    // However deep in the row: a group in it is in it too.
+    const deep: FieldDef = { ...rows, fields: [{ key: 'body', type: 'group', label: 'Body', fields: [weight] }] }
+    expect(refused(form([deep]), having({ weight: WEIGHT }))).toEqual([`unmapped ${at}.weight`])
   })
 
   // A definition of a field the form does not have extracts nothing, and
   // nobody would hear of it: a renamed key, most often.
   test('a field the form does not have', () => {
     expect(refused(form([weight]), having({ wieght: WEIGHT }))).toEqual([`unmapped ${at}.wieght`])
+  })
+
+  // Definitions that name no field: an empty record, or a Map, whose entries
+  // are no members. Read as none, the Questionnaire would go out without a
+  // code, and the host would think it had them. One a context of the host's
+  // own class gives by a getter is read, as its base and its status are.
+  test('definitions that name no field, and none that a class of the host’s own gives', () => {
+    expect(refused(form([weight]), having({}))).toEqual([`absent ${at}`])
+    expect(refused(form([weight]), { ...HOST, observations: new Map([['weight', WEIGHT]]) as never })).toEqual([`absent ${at}`])
+    class Context {
+      readonly base = HOST.base
+      readonly status = HOST.status
+      get observations() {
+        return { weight: WEIGHT }
+      }
+    }
+    expect(json(onlyItem(weight, new Context()))).toHaveProperty('code')
   })
 
   // The host's words are untrusted as everything of its context is.

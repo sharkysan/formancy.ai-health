@@ -13,7 +13,9 @@
  * subject and the performer the response's subject and author, the time it
  * was authored both when it was so and when it was issued, and the response
  * itself what it is derived from. Several answers are an Observation each,
- * and a question with none has none.
+ * and a question with none has none. What the guide asks and this does not
+ * do, 0043 names: a Bundle around them, and an answer the host filled in
+ * from an Observation it had, which nothing here can tell from another.
  *
  * Only of a completed response. One in progress may hold half a number, and
  * an amended one may ask for an Observation made before to be put right,
@@ -26,7 +28,7 @@ import { categoryOf, type CheckedObservation } from './observations.js'
 import type { Observation, ObservationValue } from './observation-resource.js'
 import { CONTEXT } from './refusals.js'
 import { UCUM } from './resource.js'
-import type { ResponseContext } from './response-context.js'
+import type { ResponseContext, ResponseElements } from './response-context.js'
 import type { QuestionnaireResponse, QuestionnaireResponseAnswer, QuestionnaireResponseItem, Reference } from './response-resource.js'
 import { answeredOf } from './response.js'
 
@@ -46,17 +48,21 @@ const PERFORMERS = ['Practitioner', 'PractitionerRole', 'Organization', 'Patient
 /** What the host hands over beside the context: the response's own name, where its path starts. */
 const DERIVED_FROM = 'derivedFrom'
 
-/** `answer`'s value as an Observation has it: a number with a unit a quantity in it, a choice a concept, a day a dateTime of that day. */
+/** `answer`'s value as an Observation has it: a number a quantity in its unit, a choice a concept, a day a dateTime of that day. */
 function valueOf(answer: QuestionnaireResponseAnswer, unit: CheckedObservation['unit']): ObservationValue {
   const { valueDecimal, valueInteger, valueCoding, valueDate, ...same } = answer
   const number = valueDecimal ?? valueInteger
-  if (number !== undefined && unit !== undefined)
+  if (number !== undefined) {
+    if (unit === undefined) throw new Error('a number without a unit got past its definition')
     return { valueQuantity: { value: number, unit: unit.text, system: uri(UCUM, 'Observation.valueQuantity.system'), code: unit.code } }
-  if (valueInteger !== undefined) return { valueInteger }
+  }
   if (valueCoding !== undefined) return { valueCodeableConcept: { coding: [valueCoding] } }
   if (valueDate !== undefined) return { valueDateTime: valueDate }
   return same
 }
+
+/** A day in `authored`, by itself or with a time: a year or a month says of no measurement when it was made, and R4's vital signs refuse it (vs-1). */
+const DAY = /^\d{4}-\d{2}-\d{2}/
 
 /** The moment `authored` names, where it names one: a day alone is no instant, and none is made of it. */
 function issuedAt(authored: string): FhirInstant | undefined {
@@ -66,6 +72,15 @@ function issuedAt(authored: string): FhirInstant | undefined {
 /** Every answered item of a response, a group's inside it, in the response's order. */
 const answeredItems = (items: readonly QuestionnaireResponseItem[] = []): QuestionnaireResponseItem[] =>
   items.flatMap((item) => (item.answer === undefined ? answeredItems(item.item) : [item]))
+
+/** What an Observation needs of the response it is taken out of, beside its answers: that it is finished, says on which day, and is of and by whom R4 allows. */
+function holdToObserved({ status, authored, subject, author }: ResponseElements, refusals: Refusals): void {
+  if (status !== 'completed') refusals.add('unmapped', member(CONTEXT, 'status'))
+  if (!DAY.test(authored)) refusals.add('unmapped', member(CONTEXT, 'authored'))
+  if (subject === undefined) refusals.add('absent', member(CONTEXT, 'subject'))
+  heldTo(subject, SUBJECTS, 'subject', refusals)
+  heldTo(author, PERFORMERS, 'author', refusals)
+}
 
 /** The Observations of `response`'s answers to the items `definitions` names, `derivedFrom` it. */
 function observationsOf(
@@ -114,19 +129,17 @@ function heldTo(named: Reference | undefined, types: readonly string[], name: st
  * The Observations of `answers`, a formancy submission of `form`, in the
  * order its response has them, each of a field `context` says is one, and
  * `derivedFrom` that response, by the name the host gives it; or every
- * reason there are none to be made, each naming where, and never a value.
+ * reason there are none to be made, those of the response and those of the
+ * observations at once, each naming where, and never a value. A context that
+ * names no observation is refused: an empty list would read as "nothing
+ * found", where nobody said what to look for.
  */
 export function toObservations(form: FormSchema, answers: unknown, context: ResponseContext, derivedFrom: { readonly reference: string }): ObservationsExport {
   const refusals = new Refusals()
   const from = derivedFromOf(derivedFrom, refusals)
-  const answered = answeredOf(form, answers, context, refusals)
-  if (answered === undefined) return { ok: false, refusals: refusals.list }
-  const { response, observations } = answered
-  if (observations.size === 0) refusals.add('absent', member(member(CONTEXT, 'questionnaire'), 'observations'))
-  if (response.status !== 'completed') refusals.add('unmapped', member(CONTEXT, 'status'))
-  if (response.subject === undefined) refusals.add('absent', member(CONTEXT, 'subject'))
-  heldTo(response.subject, SUBJECTS, 'subject', refusals)
-  heldTo(response.author, PERFORMERS, 'author', refusals)
-  if (refusals.count > 0 || response.subject === undefined || from === undefined) return { ok: false, refusals: refusals.list }
+  const { response, elements, observations } = answeredOf(form, answers, context, refusals)
+  if (observations?.size === 0) refusals.add('absent', member(member(CONTEXT, 'questionnaire'), 'observations'))
+  if (elements !== undefined) holdToObserved(elements, refusals)
+  if (refusals.count > 0 || response?.subject === undefined || observations === undefined || from === undefined) return { ok: false, refusals: refusals.list }
   return { ok: true, observations: observationsOf(response, response.subject, observations, from) }
 }

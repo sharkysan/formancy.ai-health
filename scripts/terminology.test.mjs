@@ -94,7 +94,8 @@ const LOINC_CODES = new Map([
 /** Each unit of UCUM's a resource here may hold, and what counts in it. */
 const UCUM_UNITS = new Map([
   ['kg', "the corpus's synthetic body weight (0043)"],
-  ['cm', "the corpus's synthetic body height (0043)"],
+  ['cm', "the corpus's synthetic body height, and the weight broken by it (0043)"],
+  ['/d', "the corpus's synthetic cups a day (0043)"],
 ])
 
 /** Each SNOMED CT code a resource here may hold, and the decision that admits it: none. */

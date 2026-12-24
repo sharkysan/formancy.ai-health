@@ -23,7 +23,7 @@ import { validateSchema } from '@formancy/spec/validate'
 import { checkContext, type CheckedContext, type QuestionnaireContext } from './context.js'
 import { itemTypeOf } from './item-types.js'
 import { helpLinkId, itemsOf } from './items.js'
-import { holdToFields, type CheckedObservation } from './observations.js'
+import { holdToFields } from './observations.js'
 import { placesOf, type Place } from './places.js'
 import {
   EXTENSION,
@@ -97,8 +97,6 @@ export interface Pair {
 export interface Mapped {
   readonly questionnaire: Questionnaire
   readonly pairs: readonly Pair[]
-  /** The fields the host says are observations, by key, which is their item's linkId. */
-  readonly observations: ReadonlyMap<string, CheckedObservation>
 }
 
 /**
@@ -142,7 +140,7 @@ export function mapForm(form: FormSchema, context: CheckedContext | undefined, r
   holdToFields(context.observations, places.all, (place) => itemTypeOf(place.field), refusals)
   const items = itemsOf(places.roots, { places, effects, texts, base: context.base, url, observations: context.observations, refusals })
   if (refusals.count > before) return undefined
-  return { questionnaire: questionnaireOf(read, context, url, texts, items), pairs: pairsOf(places.roots, items), observations: context.observations }
+  return { questionnaire: questionnaireOf(read, context, url, texts, items), pairs: pairsOf(places.roots, items) }
 }
 
 /**

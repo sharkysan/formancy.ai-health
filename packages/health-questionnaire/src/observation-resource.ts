@@ -20,13 +20,12 @@ export type Quantity = {
   readonly code: FhirCode
 }
 
-/** The one value an Observation has, of the types R4 gives it. */
+/** The one value an Observation has, of the types R4 gives it. R4's valueInteger is none of them: a number here has its unit (0043). */
 export type ObservationValue = {
   readonly valueQuantity?: Quantity
   readonly valueCodeableConcept?: Concept
   readonly valueString?: string
   readonly valueBoolean?: boolean
-  readonly valueInteger?: FhirInteger
   readonly valueTime?: FhirTime
   readonly valueDateTime?: FhirDateTime | FhirDate
 }

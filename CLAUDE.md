@@ -123,6 +123,10 @@ in CH ORF's, and the answers health-questionnaire wrote, the Questionnaire by it
 canonical, assembled by health-document, and holds a GLN and an AHV
 number to their check digits, which the validator only warns of
 ([0009](docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
+`health-questionnaire` also takes the answers a host says are observations
+out of a completed response, as Observations by the host's codes and in its
+units, a number without one refused
+([0043](docs/decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md)).
 That is all the product code there is. Beside them, and not product code,
 the validator gate judges what the packages write
 ([0005](docs/decisions/0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md)):

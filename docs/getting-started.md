@@ -271,7 +271,8 @@ Observation of weight: {"value":70.5,"unit":"kg","system":"http://unitsofmeasure
 ```
 
 Hand the same `observations` to `toQuestionnaire`, and the Questionnaire says
-so too, for a receiver that takes them out itself
+so too, for a receiver that takes them out itself. Do it before that version is
+published, or with the next: the codes are in the Questionnaire
 ([the observations](../packages/health-questionnaire/README.md#the-observations)).
 
 ## 4. A document Bundle with a Report PDF attached

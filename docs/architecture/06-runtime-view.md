@@ -87,9 +87,9 @@ host ── toObservations(form, answers, the same context, { reference: the res
    │
    ├─ the definitions: a coding or more, R4's category, UCUM's unit    each wrong ──▶ refused, at its path
    ├─ held to the form: no such field, a group, a page, a repeater's field ──▶ `unmapped`
-   │                    a decimal without its unit ──▶ `absent`
+   │                    a number without its unit ──▶ `absent`; a default ──▶ `unmapped`, at the default
    ├─ the response, read as above                 refused ──▶ refused, for the same reasons
-   ├─ not completed ──▶ `unmapped`; no subject ──▶ `absent`; written by a device ──▶ `reference`
+   ├─ not completed, or authored on no day ──▶ `unmapped`; no subject ──▶ `absent`; written by a device ──▶ `reference`
    ▼
 { ok: true, observations }: one for each answer of a named field, in the response's
 order, with its linkId; the subject, the author and the time the response's

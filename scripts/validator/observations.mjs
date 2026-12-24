@@ -63,7 +63,7 @@ export const vitalsContext = {
     weight: { code: [{ system: LOINC, code: '29463-7', display: 'Body weight' }], category: 'vital-signs', unit: { code: 'kg', text: 'kg' } },
     height: { code: [{ system: LOINC, code: '8302-2', display: 'Body height' }], category: 'vital-signs', unit: { code: 'cm', text: 'cm' } },
     smokes: own('smokes'),
-    cups: own('cups-a-day', { category: 'social-history' }),
+    cups: own('cups-a-day', { category: 'social-history', unit: { code: '/d', text: 'pro Tag' } }),
     since: own('complaints-since'),
     last_meal: own('last-meal'),
     bedtime: own('bedtime'),
@@ -133,8 +133,19 @@ export function observationOutput({ code, decimal }, { toObservations, toQuestio
       }),
     },
     {
+      file: 'observation-weight-in-centimetres.json',
+      why: "a weight counted in centimetres, which the package writes where a host says so: R4's profile of body weight binds the unit to those of a weight, and nothing here does",
+      expect: [
+        { severity: 'error', id: 'UNABLE_TO_INFER_CODESYSTEM', expression: 'Observation.value.ofType(Quantity).code' },
+        { severity: 'error', id: 'Terminology_TX_NoValid_16', expression: 'Observation.value.ofType(Quantity).code' },
+      ],
+      resource: broken((resource) => {
+        resource.valueQuantity = { ...resource.valueQuantity, unit: 'cm', code: code('cm', 'corpus') }
+      }),
+    },
+    {
       file: 'observation-decimal-value.json',
-      why: "a number written as a decimal value, which R4's Observation does not have, so that a decimal without a unit has nowhere to stand; the vital signs profile finds no value either",
+      why: "a number written as a decimal value, which R4's Observation does not have; the vital signs profile finds no value either",
       expect: [
         { severity: 'error', code: 'structure', expression: 'Observation' },
         { severity: 'error', id: 'http://hl7.org/fhir/StructureDefinition/vitalsigns#vs-2', expression: 'Observation' },

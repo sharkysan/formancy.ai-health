@@ -14,10 +14,12 @@
  *
  * What an observation cannot be made of is refused, at the definition:
  *
- * - a decimal without its unit: R4's Observation has no decimal value, and
- *   a number alone is no measurement. A whole number may be a count, and has
- *   a value of its own;
+ * - a number without its unit, whole or not: a height of 178 is no
+ *   measurement, though R4's Observation has a value for it. A count says
+ *   so, by UCUM's 1 or a unit in braces;
  * - a unit on what is no number;
+ * - a field with a default: a submission does not say whether anybody
+ *   answered it, and what nobody said is no observation;
  * - a group or a page, whose value is its fields': SDC relates those as
  *   members or components, which nothing here writes yet;
  * - a field in a repeater: its Observations would not say which row they are
@@ -41,7 +43,7 @@ export interface ObservationDefinition {
   readonly code: readonly { readonly system: string; readonly code: string; readonly display?: string }[]
   /** Which kind of observation it is: one of R4's categories. */
   readonly category?: (typeof CATEGORIES)[number]
-  /** What a number is counted in: UCUM's code, and the unit as a person reads it. The question asks for the number in this unit and no other. */
+  /** What a number is counted in, which every number needs: UCUM's code -- `1` for a count -- and the unit as a person reads it. The question asks for the number in this unit and no other. */
   readonly unit?: { readonly code: string; readonly text: string }
 }
 
@@ -55,6 +57,9 @@ export interface CheckedObservation {
 
 /** The item types an answer of which is a value R4's Observation has. */
 const OBSERVED: ReadonlySet<ItemType> = new Set(['boolean', 'decimal', 'integer', 'date', 'dateTime', 'time', 'string', 'text', 'choice'])
+
+/** Those of them that are numbers, which are counted in something. */
+const NUMBERS: ReadonlySet<ItemType> = new Set(['decimal', 'integer'])
 
 function codingAt(given: unknown, at: string, refusals: Refusals): ResponseCoding | undefined {
   if (!known(given, ['system', 'code', 'display'], at, refusals)) return undefined
@@ -85,18 +90,19 @@ function definitionAt(given: unknown, at: string, refusals: Refusals): CheckedOb
   return { at, code: read.filter((coding) => coding !== undefined), category, unit }
 }
 
-/** The definitions of a context at `at`, by field key, each checked as the host's words are; which fields they name is the form's to say (`observedAt`). */
-export function checkObservations(context: object, at: string, refusals: Refusals): ReadonlyMap<string, CheckedObservation> {
-  const given: unknown = valueAt(context, 'observations')
+/**
+ * The definitions `given` at `at`, by field key, each checked as the host's
+ * words are; which fields they name is the form's to say (`holdToFields`).
+ * What names none -- an empty object, a list, a Map -- is refused as absent,
+ * as an empty list of profiles is, and not read as none given.
+ */
+export function checkObservations(given: unknown, at: string, refusals: Refusals): ReadonlyMap<string, CheckedObservation> {
   const checked = new Map<string, CheckedObservation>()
   if (given === undefined) return checked
-  const path = member(at, 'observations')
-  if (typeof given !== 'object' || given === null || Array.isArray(given)) {
-    refusals.add('absent', path)
-    return checked
-  }
-  for (const [key, definition] of Object.entries(given)) {
-    const each = definitionAt(definition, member(path, key), refusals)
+  const named = typeof given === 'object' && given !== null && !Array.isArray(given) ? Object.entries(given) : []
+  if (named.length === 0) refusals.add('absent', at)
+  for (const [key, definition] of named) {
+    const each = definitionAt(definition, member(at, key), refusals)
     if (each !== undefined) checked.set(key, each)
   }
   return checked
@@ -117,8 +123,9 @@ export function holdToFields(
     // A type the form's own mapping refuses is refused there, and says why.
     else if (type === undefined) continue
     else if (!OBSERVED.has(type) || place.within.some(({ field }) => field.type === 'repeater')) refusals.add('unmapped', at)
-    else if (type === 'decimal' && unit === undefined) refusals.add('absent', member(at, 'unit'))
-    else if (type !== 'decimal' && type !== 'integer' && unit !== undefined) refusals.add('unmapped', member(at, 'unit'))
+    else if (NUMBERS.has(type) && unit === undefined) refusals.add('absent', member(at, 'unit'))
+    else if (!NUMBERS.has(type) && unit !== undefined) refusals.add('unmapped', member(at, 'unit'))
+    if (place?.field.default !== undefined) refusals.add('unmapped', member(place.path, 'default'))
   }
 }
 

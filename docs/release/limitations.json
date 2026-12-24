@@ -854,17 +854,27 @@
       ]
     },
     "0043": {
-      "reviewed": "sha256:215af4f0296139a3afaedac31ef4bbb09c8bd21cad6d6022620ffa6776935ce6",
+      "reviewed": "sha256:7b658570d3c4ddf685c7caf2fd320a6a8c3b044b5b57762fe2398b417bf03c39",
       "limitations": [
         {
           "area": "answers",
-          "says": "Whether LOINC, UCUM or a host's code system has a code an observation is given, and whether the question asks for what the code says, is checked by nothing here: the codes are the host's.",
+          "says": "Whether LOINC, UCUM or a host's code system has a code an observation is given, and whether the question asks for what the code says, about the response's subject, is checked by nothing here: the codes are the host's.",
           "heldBy": "scripts/terminology.test.mjs"
         },
         {
           "area": "answers",
           "says": "An Observation has one value: a group's fields are no members or components of one, so blood pressure cannot be taken out as R4's profile wants it, and a field in a repeater is refused.",
           "heldBy": "packages/health-questionnaire/src/observations.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "A field with a default cannot be an observation, since a submission does not say whether anybody answered it; a computed value can, and nothing in its Observation says it was computed.",
+          "heldBy": "packages/health-questionnaire/src/observations.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "An answer the host filled in from an Observation it had comes out as a new Observation, and an encounter, an order or a procedure is on none: SDC's extraction asks otherwise of both.",
+          "heldBy": "packages/health-questionnaire/src/extract.test.ts"
         },
         {
           "area": "answers",

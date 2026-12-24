@@ -84,7 +84,7 @@ export function checkContext(context: QuestionnaireContext, refusals: Refusals, 
     // would be two answers to which text a reader of it sees.
     if (tag !== undefined && !languages.includes(tag)) languages.push(tag)
   }
-  const observations = checkObservations(context, at, refusals)
+  const observations = checkObservations(context.observations, member(at, 'observations'), refusals)
   if (refusals.count > before || base === undefined || status === undefined) return undefined
   return { base, version, status, languages, observations }
 }

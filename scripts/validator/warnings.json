@@ -7,7 +7,7 @@
     },
     {
       "id": "TERMINOLOGY_TX_WARNING",
-      "reason": "Questionnaire.language, a BCP 47 tag such as de-CH, which the validator cannot validate in full offline: 'Resolved system urn:ietf:bcp:47 (v2.0.1), but the definition doesn't include any codes, so the code has not been validated' (measured with -tx n/a, 0005). A tag it cannot read at all -- de_CH, de-ch, zz -- is an error instead, not this warning (measured in review, 0006). A translation's language, the translation extension's lang, is information there, not a warning. A Questionnaire of a form with catalogues says its language, so every translated export raises it. health-core's language() holds the tag to its form and canonical case; whether its subtags are registered nothing here checks."
+      "reason": "Questionnaire.language, a BCP 47 tag such as de-CH, which the validator cannot validate in full offline: 'Resolved system urn:ietf:bcp:47 (v2.0.1), but the definition doesn't include any codes, so the code has not been validated' (measured with -tx n/a, 0005). A tag it cannot read at all -- de_CH, de-ch, zz -- is an error instead, not this warning (measured in review, 0006). A translation's language, the translation extension's lang, is information there, not a warning. A Questionnaire of a form with catalogues says its language, so every translated export raises it. health-core's language() holds the tag to its form and canonical case; whether its subtags are registered nothing here checks. And the unit of a vital sign, UCUM's kg and cm on an Observation's quantity, which R4's profile binds to a value set of UCUM's codes and the validator cannot look up offline (0043): each unit is recorded in scripts/terminology.test.mjs."
     },
     {
       "id": "http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnairecommon#sdc-3",
@@ -27,9 +27,11 @@
         "questionnaire-vitals.json",
         "observation-weight.json",
         "observation-height.json",
+        "observation-cups.json",
+        "observation-weight-in-centimetres.json",
         "observation-performed-by-a-device.json"
       ],
-      "reason": "'Unable to validate code ... because the validator is running without terminology services', on the codes of a vital sign: LOINC's 29463-7 and 8302-2 and UCUM's kg and cm, which no registered package holds whole (0043). R4's own profiles for body weight and body height, which the validator holds an Observation of these codes to, fix the codes and bind the units, so an Observation of another unit is refused; what goes unchecked is that LOINC and UCUM have them. Each LOINC code is recorded with its name in scripts/terminology.test.mjs. Accepted in these files alone: a code nobody recorded, in any other, is still refused."
+      "reason": "'Unable to validate code ... because the validator is running without terminology services', on LOINC's 29463-7 and 8302-2 and UCUM's kg, cm and /d, which no registered package holds whole (0043). R4's own profiles for body weight and body height, which the validator holds an Observation of these codes to, fix the codes and bind the units, so an Observation of another unit is refused, as observation-weight-in-centimetres.json is; what goes unchecked is that LOINC and UCUM have them. The validator raises it of a Questionnaire's codes and of a quantity's unit, and not of an Observation's own LOINC code, of which it says nothing: that each LOINC code and each unit is recorded is scripts/terminology.test.mjs's to hold. Accepted in these files alone."
     },
     {
       "id": "UNKNOWN_CODESYSTEM",

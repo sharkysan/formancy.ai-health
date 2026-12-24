@@ -616,7 +616,7 @@ describe('the observations the validator gate judges', () => {
         ),
     )
     // A guard on the guard: a derivation that wrote nothing would be held by any corpus.
-    expect([...derived].sort()).toEqual(['valueBoolean', 'valueCodeableConcept', 'valueDateTime', 'valueInteger', 'valueQuantity', 'valueString', 'valueTime'])
+    expect([...derived].sort()).toEqual(['valueBoolean', 'valueCodeableConcept', 'valueDateTime', 'valueQuantity', 'valueString', 'valueTime'])
     const accepted = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch }).filter((entry) => entry.expect === 'accepted')
     const held = new Set(accepted.filter(({ resource }) => resource.resourceType === 'Observation').flatMap(({ resource }) => valued(resource)))
     expect([...derived].filter((name) => !held.has(name))).toEqual([])

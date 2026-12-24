@@ -77,14 +77,15 @@ describe('an answer that is an observation', () => {
       { key: 'side', type: 'radio', label: 'Side', options },
     ]
     const answers = { smokes: false, cups: 3, rate: 60, since: '2026-10-01', at: '09:30', seen: '2026-10-02T08:00:00Z', words: 'as before', side: 'left' }
-    const definitions = Object.fromEntries(fields.map(({ key }) => [key, coded(key, key === 'rate' ? { unit: { code: '/min', text: 'per minute' } } : {})]))
+    const units: Record<string, ObservationDefinition['unit']> = { cups: { code: '1', text: 'cups' }, rate: { code: '/min', text: 'per minute' } }
+    const definitions = Object.fromEntries(fields.map(({ key }) => [key, coded(key, units[key] === undefined ? {} : { unit: units[key] })]))
     const values = taken(form(fields), answers, context(definitions)).map(({ linkId, observation }) => [
       linkId,
       Object.fromEntries(Object.entries(observation).filter(([name]) => name.startsWith('value'))),
     ])
     expect(Object.fromEntries(values)).toEqual({
       smokes: { valueBoolean: false },
-      cups: { valueInteger: 3 },
+      cups: { valueQuantity: { value: 3, unit: 'cups', system: 'http://unitsofmeasure.org', code: '1' } },
       rate: { valueQuantity: { value: 60, unit: 'per minute', system: 'http://unitsofmeasure.org', code: '/min' } },
       since: { valueDateTime: '2026-10-01' },
       at: { valueTime: '09:30:00' },
@@ -92,6 +93,27 @@ describe('an answer that is an observation', () => {
       words: { valueString: 'as before' },
       side: { valueCodeableConcept: { coding: [{ system: `${HOST.base}/Questionnaire/intake/side`, code: 'left', display: 'Left' }] } },
     })
+  })
+
+  // One thing under two systems' codes: a receiver files it by the one it knows.
+  test('has each coding of its definition', () => {
+    const code = [
+      { system: SYSTEM, code: 'weight', display: 'Weight' },
+      { system: 'https://other.synthetic.invalid', code: 'w-1' },
+    ]
+    const [only] = taken(form([weight]), { weight: 72 }, context({ weight: { ...KG, code } }))
+    expect(only?.observation['code']).toEqual({ coding: code })
+  })
+
+  // A practice's own people, its patients and their relatives all write
+  // answers down, and an animal's, a group's or a device's are answers too:
+  // R4's lists, whole, or a response it allows would give nothing.
+  test('is of every subject and by every author R4 allows', () => {
+    const of = (more: Partial<ResponseContext>) => taken(form([weight]), { weight: 72 }, context({ weight: KG }, more))[0]?.observation
+    for (const type of ['Patient', 'Group', 'Device', 'Location'])
+      expect(of({ subject: { reference: `${type}/1` } }), type).toMatchObject({ subject: { reference: `${type}/1` } })
+    for (const type of ['Practitioner', 'PractitionerRole', 'Organization', 'Patient', 'RelatedPerson'])
+      expect(of({ author: { reference: `${type}/1` } }), type).toMatchObject({ performer: [{ reference: `${type}/1` }] })
   })
 
   // SDC: "If a question has multiple answers, each answer SHALL be a separate
@@ -160,6 +182,25 @@ describe('what is taken out of no response', () => {
     expect(refusals(form([weight]), answers, given, { reference: 'Patient/1' })).toEqual(['reference derivedFrom.reference'])
     expect(refusals(form([weight]), answers, given, { reference: 'https://praxis.example/QuestionnaireResponse/1' })).toEqual([
       'reference derivedFrom.reference',
+    ])
+  })
+
+  // R4's vital signs say on which day (vs-1), and a year alone says of no
+  // measurement when it was made.
+  test('one authored in a year or a month, and on no day', () => {
+    for (const authored of ['2026', '2026-10'])
+      expect(refusals(form([weight]), answers, { ...given, authored }), authored).toEqual(['unmapped context.authored'])
+  })
+
+  // A host that puts one thing right and is told of the next each time asks
+  // four times: what is wrong with the context is said beside the answers'.
+  test('one refused for its answers, its status, its day and its subject, all at once', () => {
+    const { subject: _, ...nobody } = given
+    expect(refusals(form([weight]), { weight: 'heavy' }, { ...nobody, status: 'in-progress', authored: '2026' })).toEqual([
+      'answer-type answers.weight',
+      'unmapped context.status',
+      'unmapped context.authored',
+      'absent context.subject',
     ])
   })
 

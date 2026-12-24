@@ -43,7 +43,8 @@ import { item as indexed, member, Refusals, uri, type Refusal } from '@formancy/
 import { ROW_ID, type FormSchema } from '@formancy/spec'
 import { answersOf, unanswered } from './answers.js'
 import { isEnabled } from './enablement.js'
-import { mapForm, type Mapped, type Pair } from './questionnaire.js'
+import type { CheckedContext } from './context.js'
+import { mapForm, type Pair } from './questionnaire.js'
 import type { Questionnaire, QuestionnaireItem } from './resource.js'
 import { checkResponseContext, type ResponseContext, type ResponseElements } from './response-context.js'
 import {
@@ -195,23 +196,30 @@ function responseOf(questionnaire: Questionnaire, elements: ResponseElements, it
   }
 }
 
-/** A submission read: its response, and the definitions of the observations it may hold. */
+/**
+ * A submission read: its response, undefined where anything was refused, and
+ * what the host said of it, each undefined where that itself was refused, so
+ * that what is asked of it beside is still read, and refused at once.
+ */
 export interface Answered {
-  readonly response: QuestionnaireResponse
-  readonly observations: Mapped['observations']
+  readonly response: QuestionnaireResponse | undefined
+  readonly elements: ResponseElements | undefined
+  /** The fields the host says are observations, by key, which is their item's linkId. */
+  readonly observations: CheckedContext['observations'] | undefined
 }
 
 /**
- * `answers` read as the response to `form`, or undefined, with every reason
- * there is none in `refusals`: the one reading the response's export and the
- * observations' (extract.ts) share.
+ * `answers` read as the response to `form`, with every reason there is none
+ * in `refusals`: the one reading the response's export and the observations'
+ * (extract.ts) share.
  */
-export function answeredOf(form: FormSchema, answers: unknown, context: ResponseContext, refusals: Refusals): Answered | undefined {
+export function answeredOf(form: FormSchema, answers: unknown, context: ResponseContext, refusals: Refusals): Answered {
   const before = refusals.count
   const checked = checkResponseContext(context, refusals)
   const questionnaire = checked.questionnaire
+  const said = { elements: checked.elements, observations: questionnaire?.observations }
   const mapped = mapForm(form, questionnaire, refusals)
-  if (mapped === undefined || questionnaire === undefined) return undefined
+  if (mapped === undefined || questionnaire === undefined) return { response: undefined, ...said }
   const walk: Walk = { written: new Map(), complete: checked.complete, base: questionnaire.base, refusals }
   let items: QuestionnaireResponseItem[] = []
   if (!isHolder(answers)) refusals.add('answer-type', ANSWERS)
@@ -219,8 +227,8 @@ export function answeredOf(form: FormSchema, answers: unknown, context: Response
     checkNames(answers, mapped.pairs, ANSWERS, refusals)
     items = itemsOf(mapped.pairs, answers, ANSWERS, walk)
   }
-  if (checked.elements === undefined || refusals.count > before) return undefined
-  return { response: responseOf(mapped.questionnaire, checked.elements, items), observations: mapped.observations }
+  const refused = checked.elements === undefined || refusals.count > before
+  return { response: refused ? undefined : responseOf(mapped.questionnaire, checked.elements, items), ...said }
 }
 
 /**
@@ -231,6 +239,6 @@ export function answeredOf(form: FormSchema, answers: unknown, context: Response
  */
 export function toQuestionnaireResponse(form: FormSchema, answers: unknown, context: ResponseContext): QuestionnaireResponseExport {
   const refusals = new Refusals()
-  const answered = answeredOf(form, answers, context, refusals)
-  return answered === undefined ? { ok: false, refusals: refusals.list } : { ok: true, questionnaireResponse: answered.response }
+  const { response } = answeredOf(form, answers, context, refusals)
+  return response === undefined ? { ok: false, refusals: refusals.list } : { ok: true, questionnaireResponse: response }
 }

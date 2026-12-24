@@ -243,15 +243,24 @@ observations out of the response the first three make, one Observation each
 | `category`, `code` | the definition's |
 | `subject`, `performer` | the response's subject, which it needs, and its author, where it has one |
 | `effectiveDateTime`, `issued` | when the response was authored; `issued` only where that is a moment and not a day |
-| `value[x]` | the answer: a number with a unit a Quantity, a whole number without one an integer, a choice a CodeableConcept, a date a dateTime of that day |
+| `value[x]` | the answer: a number a Quantity in its unit, a choice a CodeableConcept of the form's own code, a date a dateTime of that day |
 | `derivedFrom` | the response, by the name the host gives it |
 
 A definition is `{ code: [{ system, code, display? }], category?, unit?: { code, text } }`,
-the unit in UCUM. Refused, each at its place: a decimal without a unit, a unit
-on what is no number, a group, a page, a static text, a field in a repeater and
-one the form does not have. The codes are the host's, and so is whether the
-question asks for what they say, in that unit, and about now: nothing here
-looks one up.
+the unit in UCUM, and a count's `1`. Refused, each at its place: a number
+without a unit, whole or not (`absent`); a unit on what is no number; a field
+with a default, at the default, since a submission does not say whether anybody
+answered it; and a group, a page, a static text, a field in a repeater and one
+the form does not have, all `unmapped` at the definition. Definitions that name
+no field are refused as `absent`, and so is a context without any, by
+`toObservations` alone: ask it only of a form that has observations. The
+response has to be completed, of a subject, and authored on a day.
+
+The codes are the host's, and so is whether the question asks for what they
+say, in that unit, about now, and about the response's subject: nothing here
+looks one up. Do not name a field your application fills in from an Observation
+it has, which would come out as a new one. The codes are in the Questionnaire,
+so name the fields before a version is published, or with the next.
 
 ## What it does not prove
 
