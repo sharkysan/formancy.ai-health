@@ -16,6 +16,10 @@ later.
   with npm, since Node 25 and later ship no corepack. No package's code
   changed.
   ([0031](docs/decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md))
+- **Fixed, in the demo: Escape no longer fetches the keyboard back.** The page
+  gave it to the control that had opened a dialog a second time, a moment
+  after the browser had: whoever had gone on by then was brought back, and
+  Enter opened the dialog just closed again.
 - **The demo shows the program that makes your Questionnaire.** Beside the
   results stands a module with the call as you set it up on the page, the
   base, the version, the status and the languages in it, to copy or to

@@ -59,6 +59,19 @@ async function theDialog({ check }, at, measured) {
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'detached' })
   check('the dialog for a form keeps the keyboard, and gives it back to what opened it on Escape', kept ?? (await focused(page, opener)))
+  // Closed as Escape closes it, and another control gone to before the frame in which the page is told so.
+  await enter(opener)
+  await dialog.waitFor()
+  const chooser = page.getByRole('combobox', { name: w.example.label, exact: true })
+  await chooser.evaluate(async (next) => {
+    const closed = document.querySelector('dialog')
+    const told = new Promise((resolve) => closed.addEventListener('close', resolve))
+    closed.close()
+    next.focus()
+    await told
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)))
+  })
+  check('the dialog closed, the keyboard stays where its visitor has gone since', await focused(page, chooser))
 }
 
 /** Until the form of `title` is what is open, by the list's name. */
