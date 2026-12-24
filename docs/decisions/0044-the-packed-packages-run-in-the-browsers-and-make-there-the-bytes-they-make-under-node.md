@@ -29,7 +29,9 @@
   the observations of
   [0043](0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md)
   in the corpus, run again the same day under Node 26.15.1: 74 texts of
-  645,812 bytes, the same in both.
+  645,812 bytes, the same in both. And on GitHub's runner that day, in the
+  first run of the pull request: the same 74 texts and bytes under Node
+  22.23.5, in Chromium 160.0.8195.19, in Firefox 162.0 and in WebKit 27.2.
 
   Watched failing that day, faults planted one at a time, each file put back
   and its SHA-256 compared. Nine with the whole gate run on each: in the
@@ -128,9 +130,9 @@ open for one reason in place of two.
   it now downloads three browsers, which took the last three runs of
   `release.yml`, whose legs restore no cache, 13 to 21 s together, and
   WebKit's libraries, which took WebKit's leg 31 to 47 s in those four runs.
-  No runner had run it when this was written, and WebKit had not run the
-  page at all, which only CI's job does. WebKit's leg, 140 to 157 s in those
-  runs, is expected to stay the longer one.
+  Its first run on a runner took 117 s: 13 s for the browsers, 41 s for
+  WebKit's libraries and 32 s for the gate, WebKit's page among it. WebKit's
+  leg took 140 to 157 s in those four runs.
 - **apt, in two jobs of every run and every release.** It has hung before
   (0014); the step is bounded, and the remedy is a rerun.
 - **A contributor's `pnpm test:e2e:install` needs Playwright's browsers**,

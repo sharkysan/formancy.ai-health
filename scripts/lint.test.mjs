@@ -51,8 +51,9 @@ const lintOwn = (file) => {
   return eslint.lintText(readFileSync(file, 'utf8'), { filePath: file }).then(([result]) => result.messages)
 }
 
-/** A package's source, which every rule holds, beside which the install fixtures are read. */
+/** A package's source, which every rule holds, beside which the install fixtures' TypeScript is read; and a script, beside which their JavaScript is. */
 const SOURCE = 'packages/health-core/src/numbers.ts'
+const SCRIPT = 'scripts/validator.mjs'
 
 /** A test, by its name, as the size budget knows one; the capture is the name its source would have. */
 const TEST = /\.(test|spec)(\.[cm]?[jt]sx?)$/
@@ -139,7 +140,7 @@ describe('the linter', TYPED, () => {
   // to what its kind is held to: TypeScript to both recommended sets at
   // error, its typed half off only in the install fixtures, which differ
   // from a package's source by that half and nothing else; JavaScript to
-  // the sets' rules that need no types; a test to its source's rules but
+  // the sets' rules that need no types, the fixtures' as any script's; a test to its source's rules but
   // the seven relaxations, and `require-await` off in every file; and a file of a workspace that declares React to
   // the hooks rules.
   test('every TypeScript and JavaScript file git holds is linted, by the rules its kind is held to', async () => {
@@ -149,7 +150,10 @@ describe('the linter', TYPED, () => {
       javascript: atError(await rulesOf([js.configs.recommended, ...tseslint.configs.recommended], 'reference.mjs')),
     }
     const react = reactWorkspaces()
-    const source = (await eslint.calculateConfigForFile(join(root, SOURCE))).rules
+    const beside = {
+      typescript: { file: SOURCE, rules: (await eslint.calculateConfigForFile(join(root, SOURCE))).rules },
+      javascript: { file: SCRIPT, rules: (await eslint.calculateConfigForFile(join(root, SCRIPT))).rules },
+    }
     const problems = []
     const seen = { source: 0, test: 0, javascript: 0, untyped: 0, react: 0 }
     for (const { file, typescript } of await trackedSources()) {
@@ -175,8 +179,9 @@ describe('the linter', TYPED, () => {
         if (!isDeepStrictEqual(differ, relaxed)) problems.push(`${file}: differs from its source by ${differ.join(', ') || 'nothing'}`)
       }
       if (untyped) {
-        const beyond = differing(rules, source).filter((rule) => !TYPED_RULES.includes(rule))
-        if (beyond.length > 0) problems.push(`${file}: differs from ${SOURCE} by ${beyond.join(', ')}`)
+        const other = beside[typescript ? 'typescript' : 'javascript']
+        const beyond = differing(rules, other.rules).filter((rule) => !TYPED_RULES.includes(rule))
+        if (beyond.length > 0) problems.push(`${file}: differs from ${other.file} by ${beyond.join(', ')}`)
       }
       const inReact = typescript && react.some((workspace) => file.startsWith(workspace))
       if (inReact) for (const rule of HOOKS) if (severity(rules[rule]) !== 2) problems.push(`${file}: ${rule} is not at error`)
