@@ -54,6 +54,23 @@ describe('a translated form', () => {
     expect(refused(form([reason], { i18n: i18n({ 'de-CH': { 'reason.label': '' } }) }))).toEqual(['missing form.model.fields[0].label'])
   })
 
+  // A label pasted with a vertical tab in it, or a translation file cut in
+  // the middle of a character, is a resource no XML can carry, and one
+  // nobody sees is wrong: the character shows as nothing. Named where the
+  // text is asked for, and in the language it is wrong in.
+  test('refuses a text holding a character a resource cannot carry, in its language, and in the title', () => {
+    const cut = i18n({ fr: { 'reason.label': 'Mo\ud83d' }, 'de-CH': { 'urgent.yes': 'J\u000ba' } })
+    expect(refused(form([reason, urgent], { i18n: cut }), SWISS)).toEqual([
+      'grammar form.model.fields[0].label (fr)',
+      'grammar form.model.fields[1].options[0].label',
+    ])
+    expect(refused(form([{ key: 'reason', type: 'text', label: 'Reason', placeholder: 'x\u0000', description: 'y\u001b' }], { specVersion: '7' }))).toEqual([
+      'grammar form.model.fields[0].placeholder',
+      'grammar form.model.fields[0].description',
+    ])
+    expect(refused(form([{ key: 'reason', type: 'text', label: 'Reason' }], { title: 'In\u000btake' }))).toEqual(['grammar form.title'])
+  })
+
   // A language asked for twice is asked for once: two translations into
   // one language would be two answers to which text its reader sees.
   test('translates into a language asked for twice once', () => {

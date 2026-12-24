@@ -897,6 +897,16 @@
           "heldBy": "scripts/install-browser.test.mjs"
         }
       ]
+    },
+    "0045": {
+      "reviewed": "sha256:c07fed371c17cdd247babf9dcf7b1057d8a982bfe87e6353dbfe709c7af30353",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A form's text or an answer that holds a control character but the tab and the line breaks, a surrogate alone, U+FFFE or U+FFFF refuses the whole export, at its field: nothing here takes the character out.",
+          "heldBy": "packages/health-questionnaire/src/answers.test.ts"
+        }
+      ]
     }
   }
 }
