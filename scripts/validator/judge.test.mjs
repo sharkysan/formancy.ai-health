@@ -160,6 +160,22 @@ describe('the run', () => {
     ])
   })
 
+  // A warning accepted everywhere is one the gate no longer sees anywhere.
+  // An entry that names its files accepts it there alone (0043), and each
+  // file it names has to need it, or the name outlives its reason.
+  test('accepts a warning whose entry names its files in those alone, and fails for one it names that did not raise it', () => {
+    const warnings = [{ id: 'OFFLINE', reason: 'r', files: ['a.json', 'c.json'] }]
+    const corpus = [accepted('a.json'), accepted('b.json'), accepted('c.json')]
+    const raising = (...files) => corpus.map(({ file }) => outcome(file, files.includes(file) ? [warn('OFFLINE')] : []))
+    expect(run(corpus, raising('a.json', 'c.json'), { warnings }).problems).toEqual([])
+    expect(run(corpus, raising('a.json', 'b.json', 'c.json'), { warnings }).problems).toEqual([
+      'b.json is refused: warning OFFLINE at Questionnaire: a warning',
+    ])
+    expect(run(corpus, raising('a.json'), { warnings }).problems).toEqual([
+      'the registered warning OFFLINE names c.json, which did not raise it: take the name out of scripts/validator/warnings.json',
+    ])
+  })
+
   // The register is what a conformance claim says the run was judged
   // against; the validator's own load is what it was judged against. They
   // must be one list, both ways, and a console that names none is not a
@@ -222,5 +238,11 @@ describe('the warnings register', () => {
       'scripts/validator/warnings.json: X is registered twice',
       'scripts/validator/warnings.json: an entry names no message id',
     ])
+    // Files that are none, or named twice, would accept nothing or hide that one is gone.
+    for (const files of [[], 'a.json', ['a.json', 'a.json'], [7]])
+      expect(warningProblems([{ id: 'X', reason: 'r', files }])).toEqual([
+        'scripts/validator/warnings.json: X names files that are no list of file names, each once',
+      ])
+    expect(warningProblems([{ id: 'X', reason: 'r', files: ['a.json', 'b.json'] }])).toEqual([])
   })
 })

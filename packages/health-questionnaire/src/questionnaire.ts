@@ -21,9 +21,19 @@ import { code, member, Refusals, uri, type Refusal } from '@formancy/health-core
 import type { FormSchema } from '@formancy/spec'
 import { validateSchema } from '@formancy/spec/validate'
 import { checkContext, type CheckedContext, type QuestionnaireContext } from './context.js'
+import { itemTypeOf } from './item-types.js'
 import { helpLinkId, itemsOf } from './items.js'
+import { holdToFields } from './observations.js'
 import { placesOf, type Place } from './places.js'
-import { EXTENSION, SDC_QUESTIONNAIRE, VERSION_ALGORITHM, type Extension, type Questionnaire, type QuestionnaireItem } from './resource.js'
+import {
+  EXTENSION,
+  SDC_EXTRACT_OBSERVATIONS,
+  SDC_QUESTIONNAIRE,
+  VERSION_ALGORITHM,
+  type Extension,
+  type Questionnaire,
+  type QuestionnaireItem,
+} from './resource.js'
 import { FORM, fromPointer } from './refusals.js'
 import { ruleEffects } from './rules.js'
 import { Texts } from './texts.js'
@@ -65,7 +75,7 @@ function questionnaireOf(form: FormSchema, context: CheckedContext, url: string,
   }
   return {
     resourceType: 'Questionnaire',
-    meta: { profile: [SDC_QUESTIONNAIRE] },
+    meta: { profile: [SDC_QUESTIONNAIRE, ...(context.observations.size === 0 ? [] : [SDC_EXTRACT_OBSERVATIONS])] },
     ...(texts.language === undefined ? {} : { language: texts.language }),
     ...(context.version === undefined ? {} : { extension: [versionAlgorithm] }),
     url: uri(url, member(FORM, 'id')),
@@ -127,7 +137,8 @@ export function mapForm(form: FormSchema, context: CheckedContext | undefined, r
   const places = placesOf(read)
   const texts = new Texts(read, context.languages, refusals)
   const effects = ruleEffects(read, places, url, context.base, refusals)
-  const items = itemsOf(places.roots, { places, effects, texts, base: context.base, url, refusals })
+  holdToFields(context.observations, places.all, (place) => itemTypeOf(place.field), refusals)
+  const items = itemsOf(places.roots, { places, effects, texts, base: context.base, url, observations: context.observations, refusals })
   if (refusals.count > before) return undefined
   return { questionnaire: questionnaireOf(read, context, url, texts, items), pairs: pairsOf(places.roots, items) }
 }

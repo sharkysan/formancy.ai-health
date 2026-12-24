@@ -10,6 +10,16 @@ later.
 
 ## Unreleased
 
+- **Answers that are measurements come out as Observations.** Say which fields
+  are observations -- a code, and for a number its unit -- in the context you
+  export the form with, `observations`, and the new `toObservations` hands back
+  an Observation for each answer, of the response's patient, author and time.
+  The Questionnaire carries the codes and units too, as SDC's
+  observation-based extraction reads them. A number without a unit is
+  refused, a count's being `1`, as are a field with a default, which nobody may
+  have answered, an unfinished response and one of nobody. A context without
+  `observations` gives the Questionnaire it gave before.
+  ([0043](docs/decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md))
 - **CI and the release run Node 26, and what a host needs stays Node 22.13.**
   The install gate, which packs, installs and runs the packages as a host
   does, runs Node 22, so that floor is still tested. A clone installs pnpm

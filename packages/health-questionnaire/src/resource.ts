@@ -41,7 +41,7 @@ export type Coding = {
   readonly _display?: PrimitiveElement
 }
 
-/** A concept by its codings: here, only an item control's one. */
+/** A concept by its codings: an item control's one, or an observation's category. */
 export type CodeableConcept = {
   readonly coding: readonly Coding[]
 }
@@ -77,6 +77,8 @@ export type Initial = QuestionnaireResponseAnswer
 export type QuestionnaireItem = {
   readonly extension?: readonly Extension[]
   readonly linkId: string
+  /** What the item asks for, by the host's codes, where it says its answer is an observation (0043). */
+  readonly code?: readonly Coding[]
   readonly text?: string
   readonly _text?: PrimitiveElement
   readonly type: FhirCode
@@ -112,7 +114,13 @@ export type Questionnaire = {
  */
 export const SDC_QUESTIONNAIRE = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire|4.0.0'
 
-/** The R4 core extensions the mapping writes, by their canonical. Never fetched. */
+/**
+ * SDC's profile of the observation-based extraction, claimed beside the
+ * other where the host says a field is an observation (0043).
+ */
+export const SDC_EXTRACT_OBSERVATIONS = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-extr-obsn|4.0.0'
+
+/** The extensions the mapping writes, R4 core's and, for an observation, SDC's, by their canonical. Never fetched. */
 export const EXTENSION = {
   entryFormat: 'http://hl7.org/fhir/StructureDefinition/entryFormat',
   hidden: 'http://hl7.org/fhir/StructureDefinition/questionnaire-hidden',
@@ -122,8 +130,11 @@ export const EXTENSION = {
   minLength: 'http://hl7.org/fhir/StructureDefinition/minLength',
   minOccurs: 'http://hl7.org/fhir/StructureDefinition/questionnaire-minOccurs',
   minValue: 'http://hl7.org/fhir/StructureDefinition/minValue',
+  observationCategory: 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observation-extract-category',
+  observationExtract: 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract',
   optionExclusive: 'http://hl7.org/fhir/StructureDefinition/questionnaire-optionExclusive',
   translation: 'http://hl7.org/fhir/StructureDefinition/translation',
+  unit: 'http://hl7.org/fhir/StructureDefinition/questionnaire-unit',
   versionAlgorithm: 'http://hl7.org/fhir/StructureDefinition/artifact-versionAlgorithm',
 } as const
 
@@ -133,6 +144,12 @@ export const EXTENSION = {
  * not in R4's, and the validator refuses it (items.ts).
  */
 export const ITEM_CONTROL = 'http://hl7.org/fhir/questionnaire-item-control'
+
+/** R4's code system of observation categories, whose codes a host chooses from (observations.ts). */
+export const OBSERVATION_CATEGORY = 'http://terminology.hl7.org/CodeSystem/observation-category'
+
+/** The Unified Code for Units of Measure, the system a quantity's unit is coded in. */
+export const UCUM = 'http://unitsofmeasure.org'
 
 /** The code system of `versionAlgorithm`'s codes. */
 export const VERSION_ALGORITHM = 'http://hl7.org/fhir/version-algorithm'
