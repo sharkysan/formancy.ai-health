@@ -174,6 +174,12 @@ export function warningProblems(warnings) {
     else if (ids.has(warning.id)) problems.push(`${WARNINGS}: ${warning.id} is registered twice`)
     ids.add(warning?.id)
     if (typeof warning?.reason !== 'string' || warning.reason.trim() === '') problems.push(`${WARNINGS}: ${String(warning?.id)} gives no reason it is accepted`)
+    const { files } = warning ?? {}
+    if (
+      files !== undefined &&
+      !(Array.isArray(files) && files.length > 0 && files.every((file) => typeof file === 'string') && new Set(files).size === files.length)
+    )
+      problems.push(`${WARNINGS}: ${String(warning?.id)} names files that are no list of file names, each once`)
   }
   return problems
 }

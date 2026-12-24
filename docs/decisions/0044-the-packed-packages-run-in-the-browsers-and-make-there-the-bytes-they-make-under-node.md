@@ -25,7 +25,11 @@
 
   Run on 24 December 2026 on Windows 11, under Node 26.15.1 and Node
   22.24.0, the lowest major a host may run: 58 texts of 629,315 bytes, the
-  same in Chromium 160.0.8195.19 and Firefox 162.0 as under either Node.
+  same in Chromium 160.0.8195.19 and Firefox 162.0 as under either Node. With
+  the observations of
+  [0043](0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md)
+  in the corpus, run again the same day under Node 26.15.1: 74 texts of
+  645,812 bytes, the same in both.
 
   Watched failing that day, faults planted one at a time, each file put back
   and its SHA-256 compared. Nine with the whole gate run on each: in the

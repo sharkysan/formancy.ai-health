@@ -31,6 +31,10 @@ import { corpus } from './validator/corpus.mjs'
  *   corresponding identifier from LOINC ... and include the corresponding
  *   LOINC display name" (https://loinc.org/license/, section 10, read on
  *   17 October 2026).
+ * - **UCUM**, each unit recorded here with what counts in it. Its licence
+ *   lets software that communicates in its units use them, and asks a notice
+ *   of whoever distributes the specification, which nothing here does
+ *   (https://ucum.org/license, read on 24 December 2026).
  * - **SNOMED CT**, each code recorded here with the decision that admits
  *   it. None is: whether a constant needs an affiliate licence for this
  *   repository's distribution is eHealth Suisse's question, asked before
@@ -42,7 +46,7 @@ import { corpus } from './validator/corpus.mjs'
  * What it cannot see: a code a package writes that no corpus resource
  * holds, which review holds, and whether a code under a system it admits
  * is one the system has, which the validator checks for HL7's own and
- * nothing here checks for LOINC. It reads `packages/*\/dist`, so it needs
+ * nothing here checks for LOINC or UCUM. It reads `packages/*\/dist`, so it needs
  * `pnpm build`, as the corpus guard does.
  */
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -54,7 +58,7 @@ const entries = corpus({ core, questionnaire, documents, letters, ch })
  * Each LOINC code a resource here may hold, why, and the LOINC display
  * name every coding of it carries: the long common name, as LOINC 2.82
  * gives it (HL7's terminology server's `$lookup`, read on 17 October
- * 2026). A code LOINC does not have has no name, and is written with none.
+ * 2026), and the vital signs' as 2.83 does (the same, on 24 December 2026). A code LOINC does not have has no name, and is written with none.
  */
 const LOINC_CODES = new Map([
   [
@@ -65,12 +69,33 @@ const LOINC_CODES = new Map([
     },
   ],
   [
+    '29463-7',
+    {
+      name: 'Body weight',
+      why: "an observation of the corpus's synthetic vitals form: R4's bodyweight profile fixes it, and the validator holds an Observation of it to that profile (0043)",
+    },
+  ],
+  [
+    '8302-2',
+    {
+      name: 'Body height',
+      why: "an observation of the corpus's synthetic vitals form: R4's bodyheight profile fixes it (0043)",
+    },
+  ],
+  [
     '0000-0',
     {
       name: undefined,
       why: "a code that does not exist (tx.fhir.org: \"Unknown code '0000-0'\"), in hand-built resources broken to show the validator does not check LOINC offline and in the CH ORF document broken for its section's code (0005, 0009)",
     },
   ],
+])
+
+/** Each unit of UCUM's a resource here may hold, and what counts in it. */
+const UCUM_UNITS = new Map([
+  ['kg', "the corpus's synthetic body weight (0043)"],
+  ['cm', "the corpus's synthetic body height, and the weight broken by it (0043)"],
+  ['/d', "the corpus's synthetic cups a day (0043)"],
 ])
 
 /** Each SNOMED CT code a resource here may hold, and the decision that admits it: none. */
@@ -90,6 +115,7 @@ function admitted(system, code, display, notice) {
     const recorded = LOINC_CODES.get(code)
     return holds(notice, LOINC_NOTICE) && recorded !== undefined && display === recorded.name ? recorded.why : undefined
   }
+  if (system === 'http://unitsofmeasure.org') return UCUM_UNITS.get(code)
   if (system === 'http://snomed.info/sct') return SNOMED_CT_CODES.get(code)
   const host = /^https?:\/\/([^/]+)\//.exec(system)?.[1]
   return host !== undefined && RESERVED.test(host) ? 'a host’s own, under a domain reserved for examples' : undefined

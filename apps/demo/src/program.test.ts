@@ -67,6 +67,11 @@ describe('the program the page shows', { timeout: 30_000 }, () => {
       { base: 'https://praxis.example/fhir', status: 'retired' },
       { base: 'https://praxis.example/fhir', version: '12', status: 'draft', languages: ['fr', 'it'] },
       { base: 'https://praxis.example/fhir', version: 12n, status: 'active', languages: [] },
+      {
+        base: 'https://praxis.example/fhir',
+        status: 'draft',
+        observations: { question: { code: [{ system: 'https://praxis.example/codes', code: 'q', display: "The patient's" }], category: 'survey' } },
+      },
     ] satisfies Sample['questionnaireContext'][])
       expect(await run({ ...sample, questionnaireContext })).toEqual(shown({ ...sample, questionnaireContext }))
   })

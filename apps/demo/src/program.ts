@@ -32,17 +32,22 @@ export function programFiles(form: FormSchema): { readonly program: string; read
 /** `text` as JavaScript's own text, in single quotes: JSON's escapes are JavaScript's, whatever a person typed. */
 const quoted = (text: string): string => `'${JSON.stringify(text).slice(1, -1).replaceAll('\\"', '"').replaceAll("'", "\\'")}'`
 
-/** A member of what is said beside a form, as a program says it. */
-function literal(value: string | bigint | readonly string[]): string {
+/** A member of what is said beside a form, as a program says it: a name is a text too, since a field's key may be no name of JavaScript's. */
+function literal(value: unknown): string {
   if (typeof value === 'bigint') return `${String(value)}n`
-  return typeof value === 'string' ? quoted(value) : `[${value.map(quoted).join(', ')}]`
+  if (typeof value === 'string') return quoted(value)
+  if (Array.isArray(value)) return `[${value.map(literal).join(', ')}]`
+  const members = Object.entries(value as object).filter(([, each]) => each !== undefined)
+  return `{ ${members.map(([name, each]) => `${/^[a-z]\w*$/i.test(name) ? name : quoted(name)}: ${literal(each)}`).join(', ')} }`
 }
 
 export function programOf(form: FormSchema, context: QuestionnaireContext): string {
-  const { base, version, status, languages, ...none } = context
+  const { base, version, status, languages, observations, ...none } = context
   // A member the context comes to have is missing here until the program says it.
   none satisfies Record<string, never>
-  const said = Object.entries({ base, version, status, languages }).flatMap(([name, value]) => (value === undefined ? [] : [`  ${name}: ${literal(value)},`]))
+  const said = Object.entries({ base, version, status, languages, observations }).flatMap(([name, value]) =>
+    value === undefined ? [] : [`  ${name}: ${literal(value)},`],
+  )
   return [
     "import { writeJson } from '@formancy/health-core'",
     "import { toQuestionnaire } from '@formancy/health-questionnaire'",

@@ -5,6 +5,7 @@
  * is made here (CLAUDE.md, "Identity comes from the host").
  */
 import { code, item, known, language, member, positiveInt, uri, type FhirCode, type FhirPositiveInt, type FhirUri, type Refusals } from '@formancy/health-core'
+import { checkObservations, type CheckedObservation, type ObservationDefinition } from './observations.js'
 import { CONTEXT } from './refusals.js'
 
 /** R4's PublicationStatus, the codes `Questionnaire.status` is bound to, required. */
@@ -37,6 +38,13 @@ export interface QuestionnaireContext {
    * translation, and naming it here asks for nothing more.
    */
   readonly languages?: readonly string[]
+  /**
+   * The fields whose answers are observations, by key: what each is, by a
+   * code of the host's, and what it is counted in (0043). The
+   * Questionnaire says so for a receiver, and `toObservations` takes them
+   * out by it.
+   */
+  readonly observations?: Readonly<Record<string, ObservationDefinition>>
 }
 
 /** The context, checked: every value of the type it is written as. */
@@ -45,12 +53,13 @@ export interface CheckedContext {
   readonly version: FhirPositiveInt | undefined
   readonly status: FhirCode
   readonly languages: readonly FhirCode[]
+  readonly observations: ReadonlyMap<string, CheckedObservation>
 }
 
 const KNOWN_STATUS: ReadonlySet<string> = new Set(STATUSES)
 
 /** The members of the context, and no others. */
-const MEMBERS = ['base', 'version', 'status', 'languages']
+const MEMBERS = ['base', 'version', 'status', 'languages', 'observations']
 
 /**
  * The context checked, or undefined with each thing wrong with it in
@@ -75,6 +84,7 @@ export function checkContext(context: QuestionnaireContext, refusals: Refusals, 
     // would be two answers to which text a reader of it sees.
     if (tag !== undefined && !languages.includes(tag)) languages.push(tag)
   }
+  const observations = checkObservations(context.observations, member(at, 'observations'), refusals)
   if (refusals.count > before || base === undefined || status === undefined) return undefined
-  return { base, version, status, languages }
+  return { base, version, status, languages, observations }
 }

@@ -67,6 +67,7 @@ import {
   minimalContext,
   minimalResponseContext,
 } from './forms.mjs'
+import { observationOutput } from './observations.mjs'
 
 /** The canonical base of the hand-built corpus: IANA's example domain, never fetched. */
 const BASE = 'http://example.org'
@@ -511,6 +512,7 @@ export function corpus({ core, questionnaire: questionnairePackage, documents, l
     ...documentOutput(core, questionnairePackage, documents, letters),
     ...chOrfOutput(core, questionnairePackage, ch, copy),
     ...demoOutput(questionnairePackage, ch),
+    ...observationOutput(core, questionnairePackage, copy),
     { file: 'questionnaire.json', expect: 'accepted', definition: true, resource: questionnaire() },
     { file: 'questionnaireresponse.json', expect: 'accepted', resource: questionnaireResponse() },
     { file: 'bundle.json', expect: 'accepted', resource: bundle() },
