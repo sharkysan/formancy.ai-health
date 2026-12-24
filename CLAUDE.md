@@ -404,7 +404,8 @@ it:
   over everything, a list of the form's fields, and the result beside it at
   the lines of the field chosen. A visitor opens a form of their own beside
   the examples (0039): read in the page, bounded, kept and sent nowhere, and
-  untrusted. What it would not go through, an example does not either.
+  untrusted. What it would not go through, an example does not either. Two
+  versions of a form are compared as the Questionnaires made of them (0040).
 - **Its suite**, in the `test` job, in jsdom: the first resources the
   corpus's entries byte for byte, the Questionnaire read out from the
   bytes the page shows and never from the form (0013), but where it is

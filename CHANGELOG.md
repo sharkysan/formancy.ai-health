@@ -16,6 +16,12 @@ later.
   with npm, since Node 25 and later ship no corepack. No package's code
   changed.
   ([0031](docs/decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md))
+- **The demo compares two versions of a form.** Open your form, change it,
+  open it again: the page lists which fields are new, removed, moved or
+  changed in the Questionnaire, and shows the lines that went and came. It
+  compares what a receiver meets, not the form's own JSON, so a change that
+  is none to them is not listed.
+  ([0040](docs/decisions/0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md))
 - **The demo opens a form of your own.** Choose its JSON file, paste it or let
   it go on the page, and see its Questionnaire, or each field that cannot be
   one and why, at its line in the form: the first question a vendor has, and

@@ -5,9 +5,9 @@ import { LINKS } from './links.js'
 import { LANGUAGES, WORDS, type Language, type Words } from './words/index.js'
 
 /** What the page's main part shows. */
-export type View = 'fields' | 'fill'
+export type View = 'fields' | 'fill' | 'compare'
 
-const VIEWS: readonly View[] = ['fields', 'fill']
+const VIEWS: readonly View[] = ['fields', 'fill', 'compare']
 
 interface BarProps {
   readonly example: OpenedId

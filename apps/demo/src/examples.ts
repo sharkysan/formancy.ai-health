@@ -81,3 +81,35 @@ function changed(id: ExampleId, sample: Sample, letters: Letters): Omit<Opened, 
       return { ...whole, letter: letters.plain }
   }
 }
+
+/** `texts` for `id`, in the four languages of the referral's catalogue, in its order. */
+const say = (form: FormSchema, id: string, texts: readonly string[]): FormSchema => ({
+  ...form,
+  i18n: {
+    ...form.i18n,
+    messages: Object.fromEntries(Object.entries(form.i18n?.messages ?? {}).map(([language, words], at) => [language, { ...words, [id]: texts[at] ?? '' }])),
+  } as NonNullable<FormSchema['i18n']>,
+})
+
+/**
+ * The referral as it might have been before it was published as version 1: a
+ * draft that still asked for a fax number and not yet for a day, with one
+ * specialty fewer and a shorter question. Made up, for the page to compare
+ * two versions with before anybody brings their own (0040).
+ */
+export function earlierOf(sample: Sample): Sample {
+  const { version: _, ...context } = sample.questionnaireContext
+  const fields = sample.form.model.fields.flatMap<unknown>((field) => {
+    if (field.key === 'specialty' && 'options' in field && Array.isArray(field.options)) return [{ ...field, options: field.options.slice(0, -1) }]
+    if (field.key === 'available_from') return [{ key: 'fax', type: 'text', label: { $t: 'fax.label' } }]
+    return [field]
+  }) as FormSchema['model']['fields']
+  const form = { ...sample.form, model: { ...sample.form.model, fields } }
+  const worded = say(say(form, 'fax.label', ['Fax der Praxis', 'Fax du cabinet', 'Fax dello studio', 'Practice fax']), 'question.label', [
+    'Frage',
+    'Question',
+    'Domanda',
+    'Question',
+  ])
+  return { ...sample, form: worded, questionnaireContext: { ...context, status: 'draft' } }
+}

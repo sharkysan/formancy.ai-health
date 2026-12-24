@@ -322,12 +322,14 @@ a visitor opens formancy.ai/health/
    ├─ 8. a form of the visitor's own opened ─▶ its text read here, bounded, and
    │     steps 4 to 7 over it, for the Questionnaire and the response alone;
    │     what is said beside it, theirs to change       (own.ts, open-form.tsx)
-   ├─ 9. a language chosen ─▶ a new engine, from the answers the old one held,
+   ├─ 9. two versions compared ─▶ their Questionnaires read, item by item; a form
+   │     opened again, with the last other of its id  (compare.ts, comparing.ts)
+   ├─ 10. a language chosen ─▶ a new engine, from the answers the old one held,
    │     and the Questionnaire read out again in that language
-   ├─ 10. an item's way pressed ─▶ the control the engine names for its key
+   ├─ 11. an item's way pressed ─▶ the control the engine names for its key
    │     scrolled to the middle of the window, and the keyboard on it;
    │     nothing written in the address
-   ├─ 11. the bytes shown taken along: from memory, as a Blob's object URL, or
+   ├─ 12. the bytes shown taken along: from memory, as a Blob's object URL, or
    │     on the clipboard when a person asks
    ▼
 closed or reloaded: the answers and the form are gone, and neither was sent
@@ -365,7 +367,8 @@ node scripts/pictures.mjs [--check]                   after pnpm build
    │     with --check, every font file refused
    ├─ 3. one act per scene, in order, by role and name: a field chosen as the
    │     page opens; the question changed; the question cleared; an example
-   │     broken on purpose; the sample again, with the letter's document
+   │     broken on purpose; the sample again, compared with the draft before it,
+   │     and with the letter's document
    ├─ 4. at each, the accessibility text of the page's work read, whole
    │       capture: whole sections clipped, refused if anything else is
    │       drawn in the clip, shot until it settles, encoded as WebP; each

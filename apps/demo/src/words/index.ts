@@ -86,7 +86,7 @@ export interface Words {
   /** The way back to formancy.ai, at the head of the page. */
   readonly home: string
   /** What the page's main part shows: the list of fields, or the form to fill in. */
-  readonly views: { readonly label: string; readonly fields: string; readonly fill: string }
+  readonly views: { readonly label: string; readonly fields: string; readonly fill: string; readonly compare: string }
   /** The choice of what is open; the referral broken on purpose is named by `refused`. */
   readonly example: { readonly label: string; readonly sample: string; readonly own: (title: string) => string }
   /** Opening a form of the visitor's own (0039). */
@@ -159,6 +159,32 @@ export interface Words {
   readonly why: Readonly<Record<Reached, string>>
   /** That a text is missing in a language asked for, by its tag: the refusal names it, and so does the page. */
   readonly missingIn: (tag: string) => string
+  /** Two versions of a form, compared as their Questionnaires (0040). */
+  readonly compare: {
+    readonly heading: string
+    readonly detail: string
+    readonly change: string
+    readonly what: string
+    /** The Questionnaire apart from its items. */
+    readonly whole: string
+    readonly example: string
+    readonly none: string
+    readonly openBefore: string
+    readonly unmade: Readonly<Record<'before' | 'after', string>>
+    readonly nothing: string
+    readonly nothingBeside: string
+    readonly kinds: Readonly<Record<'added' | 'removed' | 'moved' | 'changed', string>>
+    /** The items that are the same: a field's help is one of its own, so they are not said to be fields. */
+    readonly same: Counted
+    /** Lines that are the same, folded. */
+    readonly unchanged: Counted
+    readonly asJson: string
+    readonly lines: (gone: number, come: number) => string
+    /** R4's members the page has a word for; any other is named as R4 names it. */
+    readonly members: Readonly<
+      Record<'text' | '_text' | 'type' | 'required' | 'repeats' | 'answerOption' | 'enableWhen' | 'title' | 'version' | 'status', string>
+    >
+  }
   /** What was made, beside the list or the form. */
   readonly results: {
     readonly label: string
@@ -168,6 +194,9 @@ export interface Words {
     readonly previous: string
     readonly next: string
     readonly close: string
+    /** The lines not drawn, before those that are and after them. */
+    readonly earlier: Counted
+    readonly later: Counted
     readonly more: Counted
     readonly placeInForm: string
     readonly translations: Counted

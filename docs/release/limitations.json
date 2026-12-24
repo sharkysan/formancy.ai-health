@@ -776,7 +776,7 @@
       ]
     },
     "0038": {
-      "reviewed": "sha256:59811899d3cfbdcf4aba2c1015c3a245fcccc0e4df494c6374e3491843fde6e9",
+      "reviewed": "sha256:f1548eb1f1bf539e7851aa4965027fb803b630c668d2c511a7f313ea44a31852",
       "limitations": [
         {
           "area": "demo",
@@ -796,7 +796,7 @@
       ]
     },
     "0039": {
-      "reviewed": "sha256:9cfaca1b375db0898096f80162c57dd69d6ab99d355aae96f0c14c4dd1c33769",
+      "reviewed": "sha256:e39b3e9f5e15a86e6fd15ca9671f23a2f6ae2cf9a65bcb3b0c72dad3e459cf73",
       "limitations": [
         {
           "area": "demo",
@@ -810,7 +810,7 @@
         },
         {
           "area": "demo",
-          "says": "The demo opens no form longer than 250,000 letters, nested deeper than 200 brackets or of more than 1,000 fields.",
+          "says": "The demo opens no form longer than 250,000 letters, nested deeper than 200 brackets, of more than 1,000 fields, of more than 10,000 objects and lists, or of more than 20,000 texts, each counted in every language it has.",
           "heldBy": "apps/demo/src/own.test.ts"
         },
         {
@@ -820,6 +820,21 @@
         {
           "area": "demo",
           "says": "A form opened in the demo is gone once the page is closed or reloaded: nothing keeps it, and nothing opens one from an address."
+        }
+      ]
+    },
+    "0040": {
+      "reviewed": "sha256:1fabe6d12882cd93d226ebd8c7e19aae2f529f398d4e013244ac44d0078decaf",
+      "limitations": [
+        {
+          "area": "demo",
+          "says": "The demo compares two versions of a form as the Questionnaires made of them, and says nothing of what a change breaks: not that answers already given to an item removed have no question any more, and not that an item whose linkId changed is the same question.",
+          "heldBy": "apps/demo/src/compare.test.ts"
+        },
+        {
+          "area": "demo",
+          "says": "The demo compares a form with the last other version of it opened before in the same visit, by the form's id, or with one opened to compare with, and only where the package makes a Questionnaire of both.",
+          "heldBy": "apps/demo/src/compare-journey.test.tsx"
         }
       ]
     }

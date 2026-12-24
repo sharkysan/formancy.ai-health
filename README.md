@@ -92,8 +92,11 @@ its JSON at the lines of the field you choose; change an answer, and the
 lines it brought are marked. Any result can be copied or downloaded.
 Open a form of your own, from a file or pasted, and it goes through the same
 packages: its Questionnaire, or each place where there is none and why. It
-is read in your browser, and sent and kept nowhere
+is read in your browser, and sent and kept nowhere. Open its next version,
+and the page says which fields are new, removed or changed in the
+Questionnaire, and in which lines
 ([0039](./docs/decisions/0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md),
+[0040](./docs/decisions/0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md),
 [0038](./docs/decisions/0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md)).
 The list is no FHIR renderer and validates nothing, and Formancy Health
 draws no Questionnaire
@@ -112,6 +115,10 @@ draws no Questionnaire
 <img src="./docs/images/readme/demo-on-purpose.webp" width="1440" alt="The demo with the example chosen: the line over everything saying that one place is refused; the form's own fields in the list, the refusal under the language to interpret; and on the right the refusal over the form's JSON, at the line of the rule.">
 
 *One of the demo's five examples broken on purpose: a rule an SDC enableWhen cannot say, so the whole form is refused. The row it is about says why, “The Questionnaire has nothing that says this.”, and beside it stand the package's own words, which name where and never a value, and the rule's line in the form. The other four are a form in a spec version nothing here reads, an AHV number and a GLN whose check digits are wrong, which the HL7 FHIR validator only warns of, and a plain letter declared PDF/A-2b, which its own metadata contradicts ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md), [0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md), [0008](./docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md), [0019](./docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).*
+
+<img src="./docs/images/readme/demo-compare.webp" width="1440" alt="The demo's comparison: on the left the Questionnaire itself, the question, the specialty, the practice fax and the appointment, each new, removed or changed; on the right the specialty's JSON, the lines of its new option in teal, each with a plus sign.">
+
+*The synthetic referral beside a draft it might have been: what is new, removed or changed, in the form's order, and the lines of the Questionnaire's JSON in which it is. “4 items are the same.” A form of your own is compared with the version you opened before it ([0040](./docs/decisions/0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md)).*
 
 <details>
 <summary>More: The letter in its document</summary>

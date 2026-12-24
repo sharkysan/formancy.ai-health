@@ -45,6 +45,10 @@ table {
   border-collapse: collapse;
 }
 
+caption span {
+  color: var(--muted);
+}
+
 caption {
   padding: 0.5rem 1rem;
   text-align: start;
@@ -103,6 +107,25 @@ td.when {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The two columns with words in them share what is left. */
+.compared th:first-child,
+.compared .in {
+  inline-size: 50%;
+}
+
+/* How a field differs between two versions, in the colours its lines have. */
+.how {
+  white-space: nowrap;
+}
+
+.how.added {
+  color: var(--server);
+}
+
+.how.removed {
+  color: var(--invalid);
 }
 
 /* Where no condition stands, the field's name takes what is left. */
@@ -187,6 +210,11 @@ tr.bad td:first-child {
 }
 
 @media (max-width: 64rem) {
+  .compared th:first-child {
+    inline-size: 100%;
+  }
+
+  .in,
   .required {
     display: none;
   }

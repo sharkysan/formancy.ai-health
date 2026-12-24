@@ -156,6 +156,32 @@
   color: var(--server);
 }
 
+/* What went and what came, each by its sign as well as its colour. */
+.diff del,
+.diff ins {
+  text-decoration: none;
+}
+
+.diff .line::before {
+  content: '';
+}
+
+.diff .went {
+  color: var(--invalid);
+}
+
+.diff .went::before {
+  content: '−';
+}
+
+.diff .came {
+  color: var(--server);
+}
+
+.diff .came::before {
+  content: '+';
+}
+
 .unfold {
   min-block-size: 1.5rem;
   padding: 0 0.5rem;

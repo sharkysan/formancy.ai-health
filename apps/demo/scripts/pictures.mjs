@@ -12,8 +12,9 @@
 // acts run in their table's order, each starting where the last one left
 // the page, as a person would go -- the fields as the page opens, one of
 // them chosen; the question for the specialist changed; the question
-// cleared, which refuses the response; an example broken on purpose; and
-// the sample again, with the letter's document. Elements are found by role
+// cleared, which refuses the response; an example broken on purpose; the
+// sample again, compared with the draft before it; and the letter's
+// document. Elements are found by role
 // and accessible name, in English, the language the camera's locale opens
 // the page in. Every picture is of one part, the page's work whole -- the
 // verdict, the list or the form, and the result beside it, as tall as the
@@ -61,6 +62,13 @@ const literally = (text) => new RegExp(text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\
 /** Once the page's work says `text`: a state is waited for by what the page says of it, and the comparison says whether the rest is as it was. */
 const until = (page, text, what) => untilSnapshot(parts(page).Workbench, literally(text), { within: WITHIN, what })
 
+/**
+ * Once formancy has said to a screen reader how many letters are left, which
+ * it does a second after the answer last changed: a picture taken before it
+ * records a page that is about to say something else.
+ */
+const lettersSaid = (page, sentence) => until(page, `status: ${sentence}`, 'the letters left said to a screen reader')
+
 const acts = {
   'demo-fields': async (page) => {
     await until(page, 'Everything is made', 'the sample’s resources made')
@@ -74,6 +82,7 @@ const acts = {
     await question(page).fill(CHANGED)
     // Made again from the answers, no longer the corpus's entry, and its new line counted.
     await until(page, 'is new from your last change', 'the response made of the changed answers')
+    await lettersSaid(page, 'You have 1964 characters remaining.')
     return { parts: parts(page) }
   },
 
@@ -83,7 +92,10 @@ const acts = {
     await field.press('Tab')
     // The state, not its words: a sentence reworded is the comparison's to say, with its diff.
     await until(page, 'No QuestionnaireResponse', 'the response refused')
-    await field.focus()
+    await lettersSaid(page, 'You can enter up to 2000 characters.')
+    // The question it is refused for, beside the form: leaving the field chose the one after it.
+    await press(page, 'Previous field')
+    await until(page, 'To the field in the form: Question for the specialist', 'the question chosen beside the form')
     return { parts: parts(page) }
   },
 
@@ -93,10 +105,18 @@ const acts = {
     return { parts: parts(page) }
   },
 
-  'demo-letter': async (page) => {
+  'demo-compare': async (page) => {
     // Back to the sample, as a person leaves an example.
     await page.getByRole('combobox', { name: 'Example', exact: true }).selectOption('sample')
     await until(page, 'Everything is made', 'the sample’s resources again')
+    await press(page, 'Compare')
+    await press(page, 'Specialty')
+    await until(page, 'ophthalmology', 'the option that came')
+    return { parts: parts(page) }
+  },
+
+  'demo-letter': async (page) => {
+    await press(page, 'Fields')
     await press(page, 'Letter')
     await until(page, 'Made by @formancy/health-document', 'the letter’s document')
     return { parts: parts(page) }

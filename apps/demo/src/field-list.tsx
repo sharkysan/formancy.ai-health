@@ -7,12 +7,13 @@
  */
 import type { Refusal } from '@formancy/health-core'
 import { foldForMatch } from '@formancy/spec'
-import { useId, useMemo, type KeyboardEvent } from 'react'
+import { useId, useMemo } from 'react'
+import { Choice, listed, type Chooses } from './choice.js'
 import type { OpenedId } from './examples.js'
 import { Icon } from './icons.js'
 import { Condition, Said, Untranslated } from './item-facts.js'
 import type { ReadOut } from './read-out.js'
-import { eachOnce, placeId, samePlace, type Place, type Row } from './rows.js'
+import { eachOnce, placeId, type Place, type Row } from './rows.js'
 import type { Reached, Words } from './words/index.js'
 
 /** A refusal and what it is about. */
@@ -68,18 +69,7 @@ export function FieldList({ rows: all, read, title, refused, chosen, onChoose, o
   // What no field is about comes first, once each: a refusal of the whole form is above every field.
   const above = eachOnce(refused.map(({ place }) => place)).filter(({ kind }) => kind !== 'field')
   const order: readonly Place[] = [...above, ...rows.map(({ key }): Place => ({ kind: 'field', key }))]
-  const onKeyDown = (event: KeyboardEvent) => {
-    const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
-    const next = by === 0 ? undefined : order[order.findIndex((place) => samePlace(place, chosen)) + by]
-    if (next === undefined) return
-    event.preventDefault()
-    onChoose(next)
-    document.getElementById(placeId(next))?.focus()
-  }
-  // One stop for the keyboard in the list: the row chosen, or the first where none of these is.
-  const stop = order.find((place) => samePlace(place, chosen)) ?? order[0]
-  const isStop = (place: Place) => stop !== undefined && samePlace(place, stop)
-  const choice = (place: Place) => ({ place, chosen: samePlace(place, chosen), stop: isStop(place), onPress })
+  const { onKeyDown, choice } = listed(order, chosen, onChoose, onPress)
   const at = (place: Place) => placed.get(placeId(place)) ?? NONE
   // When a field is shown is the Questionnaire's to say: of the form's own fields a column of it, empty, would say always.
   const conditions = read?.ok === true
@@ -139,23 +129,6 @@ function Title({ wording, words }: { readonly wording: NonNullable<Extract<ReadO
 }
 
 const classOf = (chosen: boolean, refused: boolean): string => [...(chosen ? ['chosen'] : []), ...(refused ? ['bad'] : [])].join(' ')
-
-interface Chooses {
-  readonly place: Place
-  readonly chosen: boolean
-  /** Whether Tab stops here: at one row of the list. */
-  readonly stop: boolean
-  readonly onPress: (place: Place) => void
-}
-
-/** The control of a row, which a keyboard presses; a pointer may press the row anywhere, so the row hears both. */
-function Choice({ place, chosen, stop, why, children }: Omit<Chooses, 'onPress'> & { readonly why: string | undefined; readonly children: React.ReactNode }) {
-  return (
-    <button type="button" id={placeId(place)} aria-current={chosen} aria-describedby={why} tabIndex={stop ? 0 : -1}>
-      {children}
-    </button>
-  )
-}
 
 /** The row of what no field is about: the form as a whole, the referral's details, the letter. */
 function PlaceRow({ name, refused, choice, words }: Omit<FieldRowProps, 'row'> & { readonly name: string }) {
