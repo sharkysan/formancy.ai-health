@@ -56,9 +56,9 @@ pnpm build && pnpm typecheck && pnpm test:coverage && pnpm check:pkg && pnpm tes
 pnpm lint && pnpm format:check
 node scripts/verify-licenses.mjs
 node scripts/dependency-licences.mjs
-pnpm test:e2e:install
-node scripts/validator.mjs --java <path to java 17 or later>
 pnpm --filter @formancy/health-demo exec playwright install chromium firefox webkit   # once, the builds Playwright pins; WebKit runs on Linux alone
+pnpm test:e2e:install                              # under Node, and in every browser this machine runs
+node scripts/validator.mjs --java <path to java 17 or later>
 pnpm --filter @formancy/health-demo test:browser   # every browser this machine runs
 #    and, to read the report of what ran on this machine, "The release report"
 #    below
@@ -112,6 +112,7 @@ anything that cannot be taken back:
    [`gates.yml`](.github/workflows/gates.yml)** — build, types, packaging,
    licences and the repository guards; each package's suite on a runner of
    its own; the install gate, which packs, installs and runs the tarballs,
+   under Node and in the browsers ([0044](docs/decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md)),
    and the getting-started guide's program beside them, and keeps them; and
    the validator gate, which fetches the pinned HL7 FHIR
    validator and guide packages from where their registers say and judges
@@ -205,7 +206,8 @@ holds and what fails it). In short:
   `scripts/pictures/scenes.json` gives, each saying what it was taken
   saying ([0016](docs/decisions/0016-the-readmes-pictures-of-the-demo-are-taken-by-a-script-and-held-to-the-text-they-show.md));
 - the install gate, each project held to what `scripts/install-hosts.mjs`
-  plans, and the validator gate's verdict held to the registers;
+  plans, its page in each browser at the build Playwright pins, and the
+  validator gate's verdict held to the registers;
 - each tarball's built files against the `dist/` every job built;
 - the release gates from [`gates.json`](docs/release/gates.json);
 - the known limitations: the run's, then those the decision records state,
@@ -222,7 +224,7 @@ VALIDATOR_GATE_RAN=true pnpm test:repo                   # the guards, the regis
 pnpm exec turbo run test:coverage --force --summarize   # every package, fresh, with its wall time
 pnpm --filter @formancy/health-demo test:browser        # the demo's browser gate, in every browser this machine runs
 node scripts/pictures.mjs --check                       # the README's pictures, in Chromium
-node scripts/install-test.mjs
+node scripts/install-test.mjs                           # the packed packages, in the same browsers
 node scripts/release-report/collect.mjs --local --since "$since"
 node scripts/release-report/report.mjs --local --allow-missing verify,install,validator
 ```
@@ -240,9 +242,11 @@ validator gate's own files are read whatever it allows. On a machine
 without a Java, leave out the validator and its `VALIDATOR_GATE_RAN`: the
 registers' cases that read its downloads skip, and are allowed by
 `--allow-missing validator` alone, which the banner says; on one without
-the browsers, leave out the browser gate and add `browser`, and on one
+the browsers, leave out the browser gate, and the install gate, which
+opens its page in them (0044), and add `browser`; and on one
 that is not Linux, which runs no WebKit, add `browser` too: the files of
-the browsers that ran are read and held all the same, and the banner says
+the browsers that ran are read and held all the same, as is the install
+gate's record, which says it left WebKit out, and the banner says
 the gate was allowed missing, WebKit's file with it (0014); the pictures'
 check is the browser reader's too, and its file is read whenever it is
 there (0016). The browser gate builds the demo itself, first; with its eight

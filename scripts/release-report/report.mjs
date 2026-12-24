@@ -86,12 +86,18 @@ function releaseOf(report, { release = '', version, changelog, run, repository }
 
 /**
  * The projects scripts/install-hosts.mjs plans, as the report holds the
- * install gate to them: each by name, the steps it runs, in order, and the
- * kind of host whose part of the guide it builds, or null. The gate records
+ * install gate to them: each by name, the steps it runs, in order, the
+ * kind of host whose part of the guide it builds, or null, and which of the
+ * steps open its page in a browser, and in which (0044). The gate records
  * the same names (install-test.mjs), so the two are compared by them.
  */
 export const installPlanOf = (hosts) =>
-  Object.entries(hosts).map(([project, host]) => ({ project, steps: host.steps.map((step) => step.name), guide: host.guide?.kind ?? null }))
+  Object.entries(hosts).map(([project, host]) => ({
+    project,
+    steps: host.steps.map((step) => step.name),
+    guide: host.guide?.kind ?? null,
+    pages: host.steps.filter((step) => step.browser !== undefined).map((step) => ({ step: step.name, browser: step.browser })),
+  }))
 
 /**
  * The scene ids scripts/pictures/scenes.json (`scenes`) gives each of

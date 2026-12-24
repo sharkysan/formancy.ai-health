@@ -16,10 +16,15 @@
  * (`install-hosts.mjs` says what, and why apart); every entry point
  * resolves; the types resolve with `skipLibCheck` off, so a declaration file
  * that imports a type its consumer does not have is found here rather than
- * by a customer; and the code runs under Node. One kind of host, Node's,
- * because every package here is a library a host calls from Node;
- * formancy.ai-report's gate plans a project per kind of host, and that
- * arrives here with a package a browser imports, if one ever does.
+ * by a customer; and the code runs under Node.
+ *
+ * **In a browser too** (0044). The third project is a page's: no Node type,
+ * the DOM's instead, its program bundled by Vite, a warning of the build an
+ * error, and run in the browsers scripts/browsers.mjs names, where what it
+ * makes must be what it made under Node, byte for byte. `FORMANCY_BROWSERS`
+ * narrows the browsers, and WebKit runs on Linux alone, as for the demo's
+ * gate (0014); a browser left out is a step the record says was not done,
+ * and the release report fails a run of the gates that left one.
  *
  * **The guide's code too** (0011; formancy.ai-report 0015).
  * docs/getting-started.md's blocks are read once, by getting-started.mjs,
@@ -38,7 +43,8 @@
  * and, per project, every `@formancy/*` package its clean `npm install`
  * resolved, what it installed beside the tarballs, the tools that checked
  * it, the guide's blocks it was given and the line each opens on, how far
- * it got and what each step said -- what the release report reads and
+ * it got, what each step said and, of a step in a browser, the one it
+ * launched and the Playwright that did -- what the release report reads and
  * holds to install-hosts.mjs's plan (0011; formancy.ai-report 0014), which
  * shows a consumer's project's resolutions apart from the guide's. With
  * `--keep-tarballs <dir>` the tarballs are copied there before the work
@@ -50,7 +56,9 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gateBrowsers, ranIn } from './browsers.mjs'
 import { readGuide } from './getting-started.mjs'
+import { runInBrowser, writeCorpus } from './install-browser.mjs'
 import { GUIDE_HOSTS, HOSTS } from './install-hosts.mjs'
 import { distHash, distOfTarball } from './release/dist-hash.mjs'
 import { installed } from './release/installed.mjs'
@@ -169,18 +177,30 @@ function writeGuide(host, dir, guide) {
 }
 
 /**
+ * Runs one step of `host` in its project at `dir` and answers what its
+ * entry records of it: a command's output, or, of a step in a browser, what
+ * runInBrowser answers, and nothing for a browser this run leaves out.
+ */
+async function runStep(host, step, dir) {
+  if (step.browser === undefined) return { done: true, said: inProject(step.command, dir).trim() }
+  if (!browsers.includes(step.browser)) return { done: false, said: null }
+  return { done: true, ...(await runInBrowser(step.browser, join(dir, host.page.build), readFileSync(join(dir, host.page.made)))) }
+}
+
+/**
  * Installs the project `name` in a directory of its own under `work` --
  * the tarballs, what its host installs beside them and its tools -- and
  * runs its steps in order, filling `entry` in as each passes. Answers what
  * to print.
  */
-function check(name, host, entry, tarballs, guide) {
+async function check(name, host, entry, tarballs, guide) {
   const dir = join(work, name)
   mkdirSync(dir, { recursive: true })
   // The fixture is copied rather than generated: TypeScript inside a template
   // literal inside a script is the shape that cost upstream two broken attempts.
   cpSync(join(here, 'install-fixture'), dir, { recursive: true })
   if (host.guide !== undefined) entry.guide = writeGuide(host.guide, dir, guide)
+  if (host.page !== undefined) await writeCorpus(join(dir, host.page.corpus))
   writeFileSync(
     join(dir, 'package.json'),
     json({
@@ -202,6 +222,12 @@ function check(name, host, entry, tarballs, guide) {
   entry.installed = Object.fromEntries(Object.keys(host.with).map((package_) => [package_, installed(dir, package_)?.version ?? null]))
   entry.tools = Object.fromEntries(Object.keys(host.tools).map((tool) => [tool, installed(dir, tool)?.version ?? null]))
 
+  // Node's types beside a page's code, brought by a dependency of a package's
+  // or of a tool's, would let a declaration that names one pass here and
+  // fail in a browser's host.
+  if (host.page !== undefined && installed(dir, '@types/node') !== undefined)
+    throw new Error(`the ${name} project has @types/node installed, which a browser host's code is checked without`)
+
   const beside = Object.entries(entry.installed)
     .map(([package_, version]) => `${package_} ${String(version)}`)
     .join(', ')
@@ -211,10 +237,9 @@ function check(name, host, entry, tarballs, guide) {
       `  the guide's ${entry.guide.kind} blocks, from lines ${entry.guide.blocks.join(', ')} of docs/getting-started.md, in guide/${entry.guide.files.join(', guide/')}`,
     )
   for (const [at, step] of host.steps.entries()) {
-    const said = inProject(step.command, dir).trim()
-    entry.steps[at].done = true
-    entry.steps[at].said = said
-    lines.push(`  ${step.name}: ${said === '' ? 'passed' : said.replaceAll('\n', '\n    ')}`)
+    Object.assign(entry.steps[at], await runStep(host, step, dir))
+    const { done, said } = entry.steps[at]
+    lines.push(`  ${step.name}: ${!done ? 'left out' : said === '' ? 'passed' : said.replaceAll('\n', '\n    ')}`)
   }
   return lines.join('\n')
 }
@@ -222,6 +247,11 @@ function check(name, host, entry, tarballs, guide) {
 const keepAt = process.argv.indexOf('--keep-tarballs')
 const keep = keepAt === -1 ? undefined : resolve(process.argv[keepAt + 1] ?? '')
 if (keepAt !== -1 && process.argv[keepAt + 1] === undefined) throw new Error('--keep-tarballs needs a directory')
+
+// Which browsers this run opens the page in, refused here where it names
+// none or one that does not run on this machine, before anything is packed.
+const browsers = gateBrowsers({ command: 'pnpm test:e2e:install' })
+console.log(ranIn(browsers))
 
 const work = mkdtempSync(join(tmpdir(), 'formancy-health-install-'))
 const record = { startedAt: new Date().toISOString(), node: process.version, npm: null, tarballs: [], consumers: [] }
@@ -267,14 +297,14 @@ try {
     tools: {},
     resolved: [],
     guide: null,
-    steps: host.steps.map((step) => ({ step: step.name, done: false, said: null })),
+    steps: host.steps.map((step) => ({ step: step.name, ...(step.browser === undefined ? {} : { browser: step.browser }), done: false, said: null })),
   }))
   console.log(`installing the tarballs into ${String(projects.length)} plain npm projects, each with what its host has, and checking each…`)
   // Each project's clean install resolved what its own entry records: the
   // report reads a consumer's apart from the guide's, which installs
   // Report's packages beside the tarballs (versions.mjs), so no list here
   // merges the two.
-  for (const [at, [name, host]] of projects.entries()) console.log(check(name, host, record.consumers[at], tarballs, guide))
+  for (const [at, [name, host]] of projects.entries()) console.log(await check(name, host, record.consumers[at], tarballs, guide))
 
   console.log('\ninstall test passed: the packed tarballs, and the guide, work in projects that are not this one')
 } catch (error) {

@@ -180,7 +180,7 @@ and refused every PDF/A.
 - **FHIRPath, FHIR's expression language, anywhere.** A visibility rule beyond a simple comparison refuses the form, and a computed field is exported read-only, never as a calculated item.
 - **Parts of CH ORF.** The Questionnaire is not put in the Bundle; the response names it by its url and version. A PDF, the Composition's receivers and contacts, and the rest [0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md) lists are refused.
 - **A page, a server, or any transport.** It is a library; a vendor's application sends what it writes. The demo is a page beside the packages, in no release.
-- **A claim for browsers.** Every gate that runs the packed packages runs them under Node, so no other engine is claimed; the demo's browser gate runs them as the workspace builds them, not as published.
+- **A claim for browsers.** 0.2.0's own gates ran its packages, as packed, under Node alone. Since then the install gate also bundles the packed packages with Vite and runs them in Chromium, Firefox and WebKit, in the builds Playwright pins, where one program makes the validator gate's corpus byte for byte as it does under Node ([0044](./docs/decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md)). That is what is shown: not Safari, a phone, another bundler or another engine.
 
 ## Intended purpose
 
@@ -310,15 +310,18 @@ Prettier would write otherwise
 
 The demo, `apps/demo`, is developed on Vite's dev server, which sends none
 of the deploy's headers. Its browser gate runs in Chromium, Firefox and
-WebKit, WebKit on Linux alone. Install the browsers Playwright pins once
+WebKit, WebKit on Linux alone, and so does the install gate, on a page of
+the packed packages. Install the browsers Playwright pins once
 per machine; `FORMANCY_BROWSERS`, such as `chromium,firefox`, narrows a run
-to the ones it names
-([0014](./docs/decisions/0014-the-demos-browser-gate-runs-in-chromium-firefox-and-webkit-and-each-fact-the-browsers-disagree-on-is-named-and-held.md)):
+of either to the ones it names
+([0014](./docs/decisions/0014-the-demos-browser-gate-runs-in-chromium-firefox-and-webkit-and-each-fact-the-browsers-disagree-on-is-named-and-held.md),
+[0044](./docs/decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md)):
 
 ```bash
 pnpm --filter @formancy/health-demo dev                                               # Vite's server, after pnpm build
 pnpm --filter @formancy/health-demo exec playwright install chromium firefox webkit   # once per machine
 pnpm test:browser                                                                     # the demo's browser gate, which builds what it measures
+pnpm test:e2e:install                                                                 # the install gate: the packed packages, under Node and in the browsers, after pnpm build
 node scripts/pictures.mjs --check                                                     # the README's pictures, walked again in Chromium, after pnpm build
 ```
 

@@ -10,6 +10,16 @@ later.
 
 ## Unreleased
 
+- **The packages, as packed, run in browsers, and a gate shows it.** Until
+  now every gate that ran the tarballs ran them under Node. The install gate
+  has a third project, a page's: the tarballs with no Node type beside them,
+  type-checked against the DOM's, bundled by Vite, and run in Chromium,
+  Firefox and WebKit, where one program makes the validator gate's corpus
+  byte for byte as it does under Node. A package that imports a module of
+  Node's fails it, where Vite alone would put an empty one in its place and
+  build. No package's code changed. A contributor's `pnpm test:e2e:install`
+  needs Playwright's browsers downloaded.
+  ([0044](docs/decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md))
 - **CI and the release run Node 26, and what a host needs stays Node 22.13.**
   The install gate, which packs, installs and runs the packages as a host
   does, runs Node 22, so that floor is still tested. A clone installs pnpm
