@@ -347,7 +347,7 @@
       "none": "It documents the architecture and holds the documents to the repository; it costs a contributor an edit per change, and nothing a release ships costs a user, an integrator or an operator anything because of it."
     },
     "0011": {
-      "reviewed": "sha256:38335fd9ae35f8f1cab23f8a8b1ee61a8a7b93331c26e1ff9ceff983da175e04",
+      "reviewed": "sha256:d09ae1125dd90c587b2978fd123db290c30afd5a44830f1e44dac8eba8b04754",
       "limitations": [
         {
           "area": "release",
@@ -361,7 +361,7 @@
         },
         {
           "area": "release",
-          "says": "The release's SBOM lists the published packages and what a consumer's install of them brought on the day of the release, resolved then and unlocked; it is held to the report's packages and versions, and the rest of its closure to nothing.",
+          "says": "The release's SBOM lists the published packages and what a consumer's install of them brought on the day of the release, resolved then and unlocked; it is held to the report's packages and versions, and the rest of its closure to what npm installed that day and to no version a suite ran.",
           "heldBy": "scripts/release-report/verify-publish.test.mjs"
         },
         {
@@ -770,6 +770,15 @@
     "0036": {
       "reviewed": "sha256:ff91b037164fa67d12074f4f82f66e59fae65d6631b72c512b4ed31187c361e8",
       "none": "Which job of this repository's release does what: the files a release carries, their signatures and whose they are, and the packages on npm are as before."
+    },
+    "0037": {
+      "reviewed": "sha256:76ada2fb105a9ba706bee782b7c35fca2384688e446f8e77862699ecf849f97c",
+      "limitations": [
+        {
+          "area": "release",
+          "says": "What a release's SBOM says of a package beyond its name, its version and what it depends on, a licence or a hash among it, is the word of the tool that made it, and is held to nothing."
+        }
+      ]
     }
   }
 }

@@ -610,10 +610,13 @@ and `security.yml` runs CodeQL and dependency review.
   checked before the SBOM is made, signs, publishes and attaches nothing
   else, the signatures pinned too, and attaches the report, signed, beside
   the SBOM;
-- `check` installs no workspace, and makes the SBOM from the tarballs it
-  pinned, installed by npm outside the checkout with no lifecycle script,
-  and holds it to the report before pinning it (formancy.ai-report 0017);
-  the scripts it and the jobs after it run import only Node's built-ins;
+- cdxgen, whose dependencies nothing locks, runs in `sbom` alone, after
+  `check` has pinned the report and the tarballs; that job makes the SBOM
+  from those tarballs, installed by npm outside the checkout with no
+  lifecycle script (formancy.ai-report 0017), and has no output;
+  `check-sbom` holds it to the report and to a lockfile npm writes there,
+  before pinning it (0037); no job after the gates installs the workspace,
+  and the scripts they run import only Node's built-ins;
 - a release holds no secret and no npm token: npm takes the identity of
   `npm-identity`, which asks for every package beside the gates, and of
   `publish`, both in the `npm` environment (0035), and those two run nothing

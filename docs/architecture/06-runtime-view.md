@@ -226,11 +226,13 @@ push of a v* tag
    ├─ check    no workspace installed · the report, this run's, green and whole;
    │           the install job's tarballs, at the version, carrying their
    │           licence, byte for byte the ones the report says the install gate
-   │           ran; the body, short enough for GitHub -- all pinned by SHA-256 ·
-   │           then the SBOM: those tarballs installed by npm outside the
-   │           checkout, no script run, cdxgen over that install, held to the
-   │           report's packages and versions and to npm's lockfile of that
-   │           install, and pinned
+   │           ran; the body, short enough for GitHub -- all pinned by SHA-256
+   ├─ sbom     those tarballs installed by npm outside the checkout, no script
+   │           run, and cdxgen over that install: one file, and no job takes
+   │           this one's word for it
+   ├─ check-sbom   on a runner cdxgen never had: the report and the tarballs as
+   │           pinned; the SBOM held to the report's packages and versions, and
+   │           to a lockfile npm writes there of the same tarballs, and pinned
    ▼
 sign             the SBOM and the report, keyless, each signature pinned
    │
@@ -238,8 +240,8 @@ publish          npm, with provenance: the one job whose identity npm takes, and
    │             nothing in it but GitHub's own actions and one script
 github-release   the body, the SBOM, the report and their signatures: the one
                  job that may write to the repository
-                 each of the three first refuses a file check did not pin, or
-                 pinned otherwise, and a report that is not this run's
+                 each of the three first refuses a file check or check-sbom did
+                 not pin, or pinned otherwise, and a report that is not this run's
 ```
 
 [`.github/workflows/release.yml`](../../.github/workflows/release.yml), and
@@ -247,7 +249,8 @@ github-release   the body, the SBOM, the report and their signatures: the one
 is [0011](../decisions/0011-a-release-report-is-derived-from-the-run-that-gated-it.md)'s:
 every run of the gates ends in one, a pull request's included; so is the
 SBOM's making, from what a consumer installs rather than from the
-workspace. A dispatch rehearses everything but `npm-identity`
+workspace, and [0037](../decisions/0037-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md)
+gives the making and the judging a job each. A dispatch rehearses everything but `npm-identity`
 ([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md))
 and those three ([0036](../decisions/0036-signing-npm-and-the-github-release-are-a-job-each.md)),
 which were one job, `publish`, at both releases by 23 December 2026.

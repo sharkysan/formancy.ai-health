@@ -229,12 +229,14 @@ commit, run, release or version, partial, local, or with problems -- a
 report directory holding anything but the report and the body, a tarball
 that is not byte for byte the one the report says the install gate
 installed, and a body that is missing or too long. It pins the report and
-the tarballs by sha256 before cdxgen runs, then makes the SBOM of those
-tarballs, installed by npm outside the checkout as a consumer installs
-them, and holds it to the report -- every published package at the
-release's version, every upstream package the report marks shipped at the
-version the suites loaded -- and to npm's lockfile of that install, no
-component more or less, before it pins it (formancy.ai-report 0017).
+the tarballs by sha256 before cdxgen runs in any job. `sbom` then makes the
+SBOM of those tarballs, installed by npm outside the checkout as a consumer
+installs them; and `check-sbom`, where cdxgen never ran, holds it to the
+report -- every published package at the release's version, every upstream
+package the report marks shipped at the version the suites loaded -- and to
+a lockfile npm writes there of the same tarballs, no component more or less,
+before it pins it (formancy.ai-report 0017;
+[0037](../decisions/0037-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md)).
 The jobs after it, `sign`, `publish` and `github-release`, each refuse
 anything they downloaded that is not what was pinned, and the report again,
 before they sign, publish or attach anything (`scripts/release/pins.mjs`,

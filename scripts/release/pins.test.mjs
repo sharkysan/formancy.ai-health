@@ -129,7 +129,7 @@ describe('the command line, as the release runs it', () => {
       join(dir, 'release-sbom', 'sbom.cdx.json'),
       JSON.stringify({ bomFormat: 'CycloneDX', components: [{ purl: 'pkg:npm/%40formancy/health-core@0.1.0' }, { purl: 'pkg:npm/%40formancy/spec@0.5.0' }] }),
     )
-    // npm's lockfile of the project the SBOM step installed the tarballs into.
+    // npm's lockfile of the tarballs installed into a project of their own.
     mkdirSync(join(dir, 'sbom-project'))
     writeFileSync(
       join(dir, 'sbom-project', 'package-lock.json'),
@@ -149,7 +149,7 @@ describe('the command line, as the release runs it', () => {
   const CHECK = ['check', '--release', 'v0.1.0', '--version', '0.1.0', '--report', 'release-report', 'release-tarballs']
   const checked = (dir) =>
     /^checked=(.+)$/m.exec(execFileSync(process.execPath, [script, ...CHECK], { cwd: dir, encoding: 'utf8', env: { ...inherited, ...RUN } }))[1]
-  const SBOM = ['sbom', '--report', 'release-report', '--installed', 'sbom-project/package-lock.json', 'release-sbom/sbom.cdx.json']
+  const SBOM = ['sbom', '--report', 'release-report', '--installed', 'sbom-project/package-lock.json', 'release-sbom']
   const sbomPin = (dir) =>
     /^checked=(.+)$/m.exec(execFileSync(process.execPath, [script, ...SBOM], { cwd: dir, encoding: 'utf8', env: { ...inherited, ...RUN } }))[1]
 
@@ -203,7 +203,7 @@ describe('the command line, as the release runs it', () => {
     expect(missing.status).toBe(1)
     expect(missing.stdout).not.toContain('checked=')
     expect(missing.stderr).toContain('the SBOM names no @formancy/health-core 0.1.0, which this release publishes')
-    const unheld = run(dir, ['sbom', 'release-sbom/sbom.cdx.json'])
+    const unheld = run(dir, ['sbom', 'release-sbom'])
     expect(unheld.status).toBe(1)
     expect(unheld.stdout).not.toContain('checked=')
     expect(unheld.stderr).toContain('pins.mjs sbom needs --report')
@@ -227,7 +227,7 @@ describe('the command line, as the release runs it', () => {
     expect(extra.status).toBe(1)
     expect(extra.stdout).not.toContain('checked=')
     expect(extra.stderr).toContain('the SBOM names vitest 5.0.5, which the install it describes does not hold')
-    const uninstalled = run(dir, ['sbom', '--report', 'release-report', 'release-sbom/sbom.cdx.json'])
+    const uninstalled = run(dir, ['sbom', '--report', 'release-report', 'release-sbom'])
     expect(uninstalled.status).toBe(1)
     expect(uninstalled.stdout).not.toContain('checked=')
     expect(uninstalled.stderr).toContain('pins.mjs sbom needs --installed')
@@ -239,7 +239,7 @@ describe('the command line, as the release runs it', () => {
   test('passes, after check, exactly what it pinned, and refuses a file changed since', () => {
     const dir = release()
     const env = { CHECKED: checked(dir), CHECKED_SBOM: sbomPin(dir) }
-    const args = ['downloads', '--release', 'v0.1.0', '--version', '0.1.0', '--report', 'release-report', 'release-tarballs', 'release-sbom']
+    const args = ['downloads', '--release', 'v0.1.0', '--version', '0.1.0', '--report', 'release-report', 'release-tarballs', '--sbom', 'release-sbom']
     expect(run(dir, args, env).status).toBe(0)
     writeFileSync(join(dir, 'release-report', 'RELEASE_NOTES.md'), '## 0.1.0\n\nSomething else.\n')
     const changed = run(dir, args, env)
@@ -255,10 +255,57 @@ describe('the command line, as the release runs it', () => {
     writeFileSync(join(dir, 'release-sbom', 'extra-sbom.cdx.json'), '{}')
     mkdirSync(join(dir, 'release-sbom', 'scripts'))
     writeFileSync(join(dir, 'release-sbom', 'scripts', 'pins.mjs'), 'process.exit(0)')
-    const extra = run(dir, ['downloads', '--release', 'v0.1.0', '--version', '0.1.0', '--report', 'release-report', 'release-tarballs', 'release-sbom'], env)
+    const extra = run(
+      dir,
+      ['downloads', '--release', 'v0.1.0', '--version', '0.1.0', '--report', 'release-report', 'release-tarballs', '--sbom', 'release-sbom'],
+      env,
+    )
     expect(extra.status).toBe(1)
-    expect(extra.stderr).toContain('release-sbom/extra-sbom.cdx.json was not checked by the check job')
-    expect(extra.stderr).toContain('release-sbom/scripts/pins.mjs was not checked by the check job')
+    expect(extra.stderr).toContain('release-sbom/extra-sbom.cdx.json was not checked by the check-sbom job')
+    expect(extra.stderr).toContain('release-sbom/scripts/pins.mjs was not checked by the check-sbom job')
+  })
+
+  // The SBOM's pin comes from another job than the tarballs'. One that never
+  // arrived is '', or nothing at all, and an SBOM nobody judged would be signed.
+  test('refuses the SBOM when check-sbom pinned nothing', () => {
+    const dir = release()
+    const args = ['downloads', '--release', 'v0.1.0', '--version', '0.1.0', '--report', 'release-report', 'release-tarballs', '--sbom', 'release-sbom']
+    for (const pin of [{}, { CHECKED_SBOM: '' }]) {
+      const unpinned = run(dir, args, { CHECKED: checked(dir), ...pin })
+      expect(unpinned.status).toBe(1)
+      expect(unpinned.stderr).toContain('the check-sbom job pinned no file')
+    }
+  })
+
+  // The job that makes the SBOM is trusted with nothing, so the one that
+  // judges it takes its artefact as it finds it (0037). A second file would be
+  // pinned beside the SBOM without anybody having read it, and none at all is
+  // no bill of materials.
+  test('refuses, at the SBOM stage, an artefact that is not one file, and pins nothing of it', () => {
+    const dir = release()
+    writeFileSync(join(dir, 'release-sbom', 'extra-sbom.cdx.json'), '{}')
+    const two = run(dir, SBOM)
+    expect(two.status).toBe(1)
+    expect(two.stdout).not.toContain('checked=')
+    expect(two.stderr).toContain('release-sbom holds 2 files, not one SBOM: release-sbom/extra-sbom.cdx.json, release-sbom/sbom.cdx.json')
+    rmSync(join(dir, 'release-sbom'), { recursive: true })
+    mkdirSync(join(dir, 'release-sbom'))
+    expect(run(dir, SBOM).stderr).toContain('release-sbom holds 0 files, not one SBOM')
+  })
+
+  // The job that judges the SBOM holds the report and the tarballs to what
+  // `check` pinned before it reads either: the job that ran cdxgen could have
+  // written both artefacts again, with a report its own SBOM agrees with
+  // (0037). The SBOM is not yet pinned there, so it is not asked about.
+  test('holds the report and the tarballs to the pin with no SBOM named, before one is pinned', () => {
+    const dir = release()
+    const env = { CHECKED: checked(dir) }
+    const args = ['downloads', '--release', 'v0.1.0', '--version', '0.1.0', '--report', 'release-report', 'release-tarballs']
+    expect(run(dir, args, env).status).toBe(0)
+    writeFileSync(join(dir, 'release-tarballs', 'formancy-health-core-0.1.0.tgz'), packageTarball({ ...CORE, description: 'written again' }))
+    const again = run(dir, args, env)
+    expect(again.status).toBe(1)
+    expect(again.stderr).toContain('release-tarballs/formancy-health-core-0.1.0.tgz is not the file the check job checked')
   })
 
   // The signatures cross from the job that makes them to the one that
@@ -274,7 +321,7 @@ describe('the command line, as the release runs it', () => {
     const pinned = run(dir, ['signatures', 'release-signatures'])
     expect(pinned.status).toBe(0)
     const env = { CHECKED: checked(dir), CHECKED_SBOM: sbomPin(dir), CHECKED_SIGNATURES: /^checked=(.+)$/m.exec(pinned.stdout)[1] }
-    const args = ['downloads', '--release', 'v0.1.0', '--version', '0.1.0', '--report', 'release-report', 'release-tarballs', 'release-sbom']
+    const args = ['downloads', '--release', 'v0.1.0', '--version', '0.1.0', '--report', 'release-report', 'release-tarballs', '--sbom', 'release-sbom']
     const attach = (given = env) => run(dir, [...args, '--signatures', 'release-signatures'], given)
     expect(attach().status).toBe(0)
     expect(attach({ ...env, CHECKED_SIGNATURES: '' }).stderr).toContain('the sign job pinned no file')

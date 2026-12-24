@@ -58,10 +58,12 @@ legs, one per browser, each installing its browser -- WebKit's alone its
 system libraries -- before its gate, naming its browser to the gate and to
 collect, and keeping the gate's file under its own name, and the pictures' check in Chromium's leg alone, between the gate and its collect step; every job's collect step
 and upload, and the report waiting for all of them; and a release that
-checks the report before it pins, makes the SBOM of the tarballs it pinned
--- installed by npm outside the checkout, no workspace installed -- and
-holds it to the report and to npm's lockfile of that install, and signs
-and attaches the report beside the SBOM
+checks the report before it pins, makes the SBOM of the tarballs
+-- installed by npm outside the checkout, no workspace installed -- in a job
+on whose word nothing rests, holds it in another to the report and to a
+lockfile npm writes there of the same tarballs
+([0037](../decisions/0037-the-sbom-is-judged-in-another-job-than-the-one-that-makes-it.md)),
+and signs and attaches the report beside the SBOM
 ([`verify-publish.test.mjs`](../../scripts/release-report/verify-publish.test.mjs)
 holds what the SBOM must name, and that it names nothing the install does
 not hold); and a release that holds no secret

@@ -1,7 +1,7 @@
 // What a release checks of the report before anything permanent happens
 // (0011; formancy.ai-report 0014's verify-publish), in release.yml's `check`
-// job, which holds `contents: read` and no secret, and again in each job
-// after it, before anything is signed, sent or attached.
+// and `check-sbom` jobs, which hold `contents: read` and no secret, and again
+// in each job after them, before anything is signed, sent or attached.
 // scripts/release/pins.mjs runs these beside its own checks of the tarballs,
 // and pins what passed; scripts/release/publish.mjs runs reportProblems
 // again in the step that publishes to npm.
@@ -19,8 +19,8 @@
 // (formancy.ai-report 0017); and an SBOM
 // that names a component the install it describes does not hold, or leaves
 // out one it holds. The SBOM is made of the tarballs `check` pinned,
-// installed as a consumer installs them, and held to npm's lockfile of that
-// install; what only the private health-corpus declares -- Formancy
+// installed as a consumer installs them, and held to npm's lockfile of the
+// same tarballs, written where cdxgen never ran (0037); what only the private health-corpus declares -- Formancy
 // Report's packages -- is not asked of it.
 //
 // Pure, and Node's built-ins only: the jobs that run this install nothing.
@@ -171,7 +171,7 @@ export function lockedPackages(lockfile) {
 
 /**
  * The SBOM against the install it describes, `lockfile` being npm's
- * lockfile of the project `check` installed the tarballs into: every
+ * lockfile of the tarballs in a project of their own (0037): every
  * component an npm package that install holds, at that version, and every
  * package it holds a component. The report says what the SBOM must name;
  * this says it names nothing else -- no tool, no package of another tree.
