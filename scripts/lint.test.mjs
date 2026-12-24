@@ -228,7 +228,10 @@ describe('the linter', TYPED, () => {
   })
 })
 
-describe('the formatter', () => {
+// The last case starts Prettier's command line, a process of its own, which
+// waits on the disk: 3 to 13 s on a desktop (Windows 11, Node 26.15.1,
+// 25 December 2026), twice past vitest's 5 s and failed on nothing it checks.
+describe('the formatter', { timeout: 30_000 }, () => {
   // Two repositories formatted differently would reformat each other's
   // files on every change. A .prettierrc in a directory, or an
   // .editorconfig, which Prettier's command line reads, would change the
