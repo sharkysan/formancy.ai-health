@@ -57,7 +57,7 @@ export async function downloaded(page, link) {
 }
 
 /** What every step reads the page with, in the pass's language. */
-export async function on(page, { language, words, languages, files, pdfFile, results, examples, narrow, expected }) {
+export async function on(page, { language, words, languages, files, pdfFile, results, examples, narrow, readsClipboard, expected }) {
   const w = words[language]
   const button = (name) => page.getByRole('button', { name, exact: true })
   const detail = (result, those = w) => page.getByRole('region', { name: those[result].heading, exact: true, includeHidden: true })
@@ -70,6 +70,7 @@ export async function on(page, { language, words, languages, files, pdfFile, res
     pdfFile,
     results,
     examples,
+    readsClipboard,
     expected,
     w,
     // Whether the result covers the page while it is looked at: the page's own condition, asked of the browser.

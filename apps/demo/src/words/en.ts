@@ -44,6 +44,7 @@ export const en = {
     unmapped: 'The Questionnaire has nothing that says this.',
     required: 'The question is required and has no answer.',
     bound: 'The answer is outside what the question allows.',
+    grammar: 'The answer does not have the form its type asks for.',
     'check-digit': 'The check digit does not fit the other digits.',
     mismatch: 'The PDF says something else of itself than is declared of it.',
     other: 'The package refuses this place.',

@@ -1,6 +1,6 @@
 import { FORM_WORDS } from '@formancy/core/words'
 import { fromBase64Binary, readJson } from '@formancy/health-core'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import facts from 'virtual:formancy-health-demo/facts'
@@ -45,8 +45,8 @@ afterEach(() => {
   document.documentElement.lang = ''
 })
 
-function open(language: Language = 'en') {
-  return render(<Demo sample={sample} pdf={pdf} plain={plain} facts={facts} language={language} />)
+function open(language: Language = 'en', { of = sample, stating = facts } = {}) {
+  return render(<Demo sample={of} pdf={pdf} plain={plain} facts={stating} language={language} />)
 }
 
 /** The demo form's label of `key` in `language`, as its catalogue gives it, which the Questionnaire translates. */
@@ -368,6 +368,19 @@ describe('a visitor changing the answers', () => {
     expect(screen.getByText(/answers\.question/)).toBeDefined()
   })
 
+  // A date input takes a year of five digits, and R4 has none: a refusal a
+  // visitor can type has words of the page's, as every one they can has.
+  test('says in its own words why a date that is none of the standard’s is refused', async () => {
+    const user = userEvent.setup()
+    open()
+    await fill(user)
+    fireEvent.change(screen.getByLabelText(label('en', 'available_from')), { target: { value: '12026-01-01' } })
+    expect(verdict()).toEqual([en.verdict.refused.response(1)])
+    const response = within(screen.getByRole('region', { name: en.response.heading }))
+    expect(response.getByText('grammar').tagName).toBe('CODE')
+    expect(response.queryByText(en.why.other)).toBeNull()
+  })
+
   // A refusal between two responses is no text to compare with: the change
   // that mends it is marked against the one before it.
   test('marks a mended answer against the last response made', async () => {
@@ -445,6 +458,8 @@ describe('an example broken on purpose', () => {
     expect(shown.getByRole('heading', { name: at })).toBeDefined()
     const row = within(screen.getByRole('table')).getByRole('button', { name: at })
     expect(row.getAttribute('aria-current')).toBe('true')
+    // The reason stands in the row under it: a screen reader the verdict led here hears it with the field's name.
+    expect(screen.getByRole('button', { name: at, description: en.why[rule as 'version'] })).toBe(row)
     expect(row.closest('tr')?.nextElementSibling?.textContent).toBe(en.why[rule as 'version'])
     expect(await audited()).toEqual([])
   })
@@ -459,6 +474,26 @@ describe('an example broken on purpose', () => {
     expect([...form.querySelectorAll('.chosen')].map(({ textContent }) => textContent.trim())).toEqual([`"cel": "interpreter == true && language != 'de'"`])
     await show(user, 'response')
     expect(screen.getByText(en.response.notMade)).toBeDefined()
+  })
+
+  // Two refusals of one field are one place to go to: gone through one by
+  // one, the way to the next would never leave it.
+  test('is led through place by place, a place with two refusals once', async () => {
+    const user = userEvent.setup()
+    const cel = "interpreter == true && language != 'de'"
+    const rules = [
+      { target: 'interpreter_language', kind: 'visible' as const, cel },
+      { target: 'interpreter_language', kind: 'required' as const, cel },
+      { target: 'contact_phone', kind: 'visible' as const, cel },
+    ]
+    open('en', { of: { ...sample, form: { ...sample.form, logic: { rules } } } })
+    expect(verdict()).toEqual([en.verdict.refused.questionnaire(3)])
+    const visited: (string | null | undefined)[] = []
+    for (let press = 0; press < 3; press += 1) {
+      await user.click(screen.getByRole('button', { name: en.verdict.toNextPlace }))
+      visited.push(document.activeElement?.textContent)
+    }
+    expect(visited).toEqual(['interpreter_language', 'contact_phone', 'interpreter_language'].map((key) => label('en', key)))
   })
 
   // Every package's own words stand in English on a page in another
@@ -628,8 +663,68 @@ describe('in a window too narrow for the list and the result at once', () => {
     // Gone on to the next field over the list, back is to that field's row.
     await user.click(row)
     await user.click(screen.getByRole('button', { name: en.results.next }))
+    // The keyboard stays on the control, and what it brought is said.
+    expect(verdict()).toContain(label('en', 'language'))
     await user.click(screen.getByRole('button', { name: en.results.close }))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: label('en', 'language') }))
+    expect(verdict()).toEqual([en.verdict.made])
+  })
+
+  // A press on plain text puts the keyboard on what holds it, and a control
+  // that goes takes the keyboard with it: Escape is the way back from
+  // anywhere, and not only from where the result put the keyboard.
+  test('Escape goes back wherever the keyboard is', async () => {
+    narrow()
+    const user = userEvent.setup()
+    open()
+    const row = screen.getByRole('button', { name: label('en', 'specialty') })
+    await user.click(row)
+    ;(document.activeElement as HTMLElement).blur()
+    await user.keyboard('{Escape}')
+    expect(covered()).toEqual([])
+    expect(document.activeElement).toBe(row)
+    // Beside the list there is nothing to go back from.
+    await user.keyboard('{Escape}')
+    expect(document.activeElement).toBe(row)
+  })
+
+  // Safari gives a pressed control no focus, so the keyboard was on what
+  // holds it: closed, the result must leave it on a control all the same.
+  test('closed over the form, the result leaves the keyboard on the way to it where the press gave that no focus', async () => {
+    narrow()
+    const user = userEvent.setup()
+    open()
+    await fill(user)
+    for (const holder of [screen.getByRole('main'), document.body]) {
+      if (holder === document.body) (document.activeElement as HTMLElement).blur()
+      else holder.focus()
+      fireEvent.click(screen.getByRole('button', { name: en.results.show }))
+      await user.keyboard('{Escape}')
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: en.results.show }))
+    }
+  })
+
+  // A page that stopped while the result covered it would leave its notices
+  // and links under a result that is no longer there.
+  test('stopped by an error, the page takes the keyboard again', async () => {
+    narrow()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const user = userEvent.setup()
+    let broken = false
+    const corpus = {
+      includes: (file: string) => {
+        if (broken) throw new Error('a bug')
+        return facts.corpus.includes(file)
+      },
+    } as unknown as typeof facts.corpus
+    open('en', { stating: { ...facts, corpus } })
+    await user.click(screen.getByRole('button', { name: label('en', 'specialty') }))
+    expect(covered()).not.toEqual([])
+    broken = true
+    await user.click(screen.getByRole('button', { name: en.results.next }))
+    expect(screen.getByRole('alert').textContent).toBe(en.broken)
+    expect(covered()).toEqual([])
+    vi.restoreAllMocks()
   })
 
   // The form has no rows to press: the page offers the result over it, and

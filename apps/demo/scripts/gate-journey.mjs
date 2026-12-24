@@ -266,6 +266,17 @@ async function change({ check }, at) {
     (await page.getByText(w.form.changed, { exact: true }).count()) === 1 &&
     (await at.detail('response').getByText(w.resources.corpus(files.response), { exact: false }).count()) === 0
   check('and the page says the answers are changed, and no longer the corpus’s', said ? null : 'the status or the corpus sentence says otherwise')
+  // Another field gone to: what the change brought is still marked, and no longer what is in view.
+  await page.getByRole('textbox', { name: named(at.language, 'contact_phone.label') }).focus()
+  await bring(at, 'response')
+  const next = await linesDrawn(at.json('response'), 'chosen')
+  await putAway(at)
+  check(
+    'and the field gone to after it brings its own lines into view',
+    next.text.includes('"linkId": "contact_phone"') && next.inView
+      ? null
+      : `the ${String(next.count)} lines chosen are ${next.inView ? 'another’s' : 'out of view'}`,
+  )
   return changed
 }
 
@@ -464,9 +475,19 @@ async function downloads({ check }, at) {
     wrong.length === 0 ? null : `not so: ${wrong.join(', ')}`,
   )
   await enter(at.button(w.results.copy))
-  const answered = page.getByText(w.results.copied, { exact: true }).or(page.getByText(w.results.notCopied, { exact: true }))
-  await answered.waitFor()
-  check('the copy control says what came of it', (await answered.count()) === 1 ? null : 'it says nothing, or both')
+  const [copied, refused] = [w.results.copied, w.results.notCopied].map((said) => page.getByText(said, { exact: true }))
+  await copied.or(refused).waitFor()
+  const said = (await copied.count()) === 1
+  // Read back where the browser lets the gate (browser-test.mjs grants it in Chromium, the one that takes the grant).
+  const held = at.readsClipboard && said ? await page.evaluate(() => navigator.clipboard.readText()) : null
+  check(
+    'the copy control puts the bytes shown on the clipboard, and says so',
+    said && (held === null || held === (await at.bytesOf('letter')))
+      ? null
+      : said
+        ? 'the clipboard holds other bytes'
+        : 'the browser refused, and the page says so',
+  )
   const letter = await downloaded(page, at.link(at.pdfFile))
   const isPdf = text(letter.bytes.subarray(0, 5)) === '%PDF-' && sameBytes(letter.bytes, expected.pdf)
   check(
@@ -496,13 +517,43 @@ async function inABinary({ check }, at, pdf) {
 }
 
 /**
+ * A window as short as 256 pixels, which is 1280 by 1024 at 400% (WCAG 2.2
+ * SC 1.4.10): what stands over the letter's JSON is taller than that. The
+ * JSON and what takes it along can each be brought whole into the window,
+ * with nothing over them, and the JSON is tall enough to read.
+ */
+async function inAShortWindow({ check }, at) {
+  const { page, w } = at
+  const size = page.viewportSize()
+  await page.setViewportSize({ width: size.width, height: 256 })
+  const lost = []
+  for (const [name, part] of [
+    ['the JSON', at.json('letter')],
+    ['the copy control', at.button(w.results.copy)],
+  ]) {
+    await part.scrollIntoViewIfNeeded()
+    const stands = await part.evaluate((element) => {
+      const { top, bottom, left, right, height } = element.getBoundingClientRect()
+      const over = document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+      return { top, bottom, height, clear: element.contains(over) }
+    })
+    const least = name === 'the JSON' ? 150 : 24
+    if (stands.top < -1 || stands.bottom > 257 || stands.height < least || !stands.clear)
+      lost.push(`${name} at ${Math.round(stands.top)} to ${Math.round(stands.bottom)} of 256${stands.clear ? '' : ', under something'}`)
+  }
+  await page.setViewportSize(size)
+  check('in a window 256 pixels tall, the JSON and what takes it along can each be brought into view', lost.length === 0 ? null : lost.join('; '))
+}
+
+/**
  * The journey, in the page's `language`, held to `expected` (corpusBytes()).
  * `page` has the keyboard on the first control of <main>, the list's first
  * row. `words` are the page's (src/words), `files` and `pdfFile` the names
  * src/exports.ts downloads them as, `results` and `examples` the page's own
  * (src/results.ts, src/examples.ts), `narrow` the condition under which the
- * result covers the page (src/narrow.ts), `measured` the layout and axe of
- * a state, said under its name.
+ * result covers the page (src/narrow.ts), `readsClipboard` whether the gate
+ * may read what was copied, `measured` the layout and axe of a state, said
+ * under its name.
  */
 export async function journey(gate, page, { measured, ...options }) {
   const at = await on(page, options)
@@ -527,4 +578,5 @@ export async function journey(gate, page, { measured, ...options }) {
   const pdf = await downloads(gate, at)
   await inABinary(gate, at, pdf)
   await measured('letter in a Binary')
+  await inAShortWindow(gate, at)
 }

@@ -65,7 +65,7 @@ export default defineConfig({
     // and main's that day: @formancy/spec 269.5 kB, 74.6 kB more, and
     // formancy's renderer, engine and expressions 155.2 kB, 47.2 kB more;
     // the Italian words for formancy's counts and errors are 0.5 kB. On
-    // 2026-12-24 the workbench (0038) makes it 947.31 kB, all of what it
+    // 2026-12-24 the workbench (0038) makes it 948.41 kB, all of what it
     // adds the page's own: no dependency came with it. The limit leaves
     // about 5 kB over the last measurement, so a dependency that grows
     // still warns.

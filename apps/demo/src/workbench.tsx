@@ -12,13 +12,13 @@ import { targetOf, type FieldTarget } from './engine.js'
 import type { ExampleId, Letters } from './examples.js'
 import type { Sample } from './exports.js'
 import type { Facts } from './facts.js'
-import { FieldList, rowId, samePlace } from './field-list.js'
+import { FieldList, rowId } from './field-list.js'
 import { Fill } from './fill.js'
 import { firstVerdict, useMade, type Made } from './made.js'
 import { useNarrow } from './narrow.js'
 import type { ResultId } from './results.js'
-import type { Place } from './rows.js'
-import { VerdictLine } from './verdict-line.js'
+import { eachOnce, samePlace, type Place } from './rows.js'
+import { TO_RESULT, VerdictLine } from './verdict-line.js'
 import { useWork, type Work } from './work.js'
 import type { Language, Words } from './words/index.js'
 
@@ -57,6 +57,8 @@ interface Showing {
   readonly view: View
   readonly result: ResultId
   readonly chosen: Place
+  /** Whether the field chosen was gone to by the result's own controls, which keep the keyboard. */
+  readonly stepped: boolean
 }
 
 const field = (key: string | undefined): Place => ({ kind: 'field', key: key ?? '' })
@@ -88,8 +90,8 @@ interface WaysOver {
 function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): Ways {
   const { engine } = work
   const { rows, refused, verdict } = made
-  const [showing, setShowing] = useState<Showing>(() => ({ view: 'fields', result: 'questionnaire', chosen: field(rows[0]?.key) }))
-  const show = (change: Partial<Showing>) => setShowing((was) => ({ ...was, ...change }))
+  const [showing, setShowing] = useState<Showing>(() => ({ view: 'fields', result: 'questionnaire', chosen: field(rows[0]?.key), stepped: false }))
+  const show = (change: Partial<Showing>) => setShowing((was) => ({ ...was, stepped: false, ...change }))
   const after = useAfterDrawing()
   const cameFrom = useRef<HTMLElement | null>(null)
   const { view, result, chosen } = showing
@@ -100,7 +102,8 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
     target,
     show,
     toNextPlace: () => {
-      const next = refused[(refused.findIndex(({ place }) => samePlace(place, chosen)) + 1) % refused.length]?.place
+      const places = eachOnce(refused.map(({ place }) => place))
+      const next = places[(places.findIndex((place) => samePlace(place, chosen)) + 1) % places.length]
       if (next === undefined || verdict.kind !== 'refused') return
       // In the form where the form draws the field; else at its row, where the refusal stands.
       const control = view === 'fill' ? targetAt(next) : undefined
@@ -115,7 +118,9 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
       after(() => toControl(target.id))
     },
     toResult: () => {
-      cameFrom.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      // The control pressed, where the browser gave it the keyboard: Safari does not, and leaves it on what holds the control.
+      const from = document.activeElement
+      cameFrom.current = from instanceof HTMLElement && from.tabIndex >= 0 ? from : null
       onCovered(narrow)
       after(() => refs.heading.current?.focus())
     },
@@ -134,15 +139,16 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
       after(() => refs.answers.current?.focus())
     },
     step: (by) => {
-      const places = [...refused.map(({ place }) => place).filter(({ kind }) => kind !== 'field'), ...rows.map(({ key }) => field(key))]
+      const places = [...eachOnce(refused.map(({ place }) => place)).filter(({ kind }) => kind !== 'field'), ...rows.map(({ key }) => field(key))]
       const next = places[places.findIndex((place) => samePlace(place, chosen)) + by]
-      if (next !== undefined) show({ chosen: next })
+      if (next !== undefined) show({ chosen: next, stepped: true })
     },
     close: () => {
       onCovered(false)
-      // In the list, to the row now chosen, which the steps may have moved on: a browser that gives a pressed control no
-      // focus, as Safari does not, would otherwise leave the keyboard nowhere.
-      after(() => (view === 'fields' ? document.getElementById(rowId(chosen))?.focus() : cameFrom.current?.focus()))
+      show({})
+      // In the list, to the row now chosen, which the steps may have moved on; over the form, to the control that brought the
+      // result up, or the way to it where the browser gave that no keyboard.
+      after(() => (view === 'fields' ? document.getElementById(rowId(chosen)) : (cameFrom.current ?? document.getElementById(TO_RESULT)))?.focus())
     },
   }
 }
@@ -236,6 +242,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
               isCorpus={made.isCorpus}
               headingRef={heading}
               covering={covered}
+              stepped={ways.stepped}
               words={words}
             />
           </div>

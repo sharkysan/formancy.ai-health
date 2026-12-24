@@ -9,6 +9,8 @@ import { Component, type ReactNode } from 'react'
 
 interface ErrorBoundaryProps {
   readonly fallback: ReactNode
+  /** Told once something threw, for what else must change with it. */
+  readonly onFailed?: () => void
   readonly children: ReactNode
 }
 
@@ -17,6 +19,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, { readonly fail
 
   static getDerivedStateFromError(): { readonly failed: boolean } {
     return { failed: true }
+  }
+
+  override componentDidCatch(): void {
+    this.props.onFailed?.()
   }
 
   override render(): ReactNode {

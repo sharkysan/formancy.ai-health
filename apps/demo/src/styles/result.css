@@ -10,8 +10,14 @@
   flex-direction: column;
   min-inline-size: 0;
   min-block-size: 0;
+  overflow-y: auto;
   background: var(--wb-panel);
   border-inline-start: 1px solid var(--edge);
+}
+
+/* The JSON gives way first; in a window too short for what is left of it, the whole result goes by instead. */
+.detail > * {
+  flex: none;
 }
 
 .detail > header {
@@ -107,8 +113,8 @@
 
 .json {
   position: relative;
-  flex: 1;
-  min-block-size: 0;
+  flex: 1 1 0;
+  min-block-size: 12rem;
   margin: 0.5rem 0 0;
   padding-block: 0.25rem 0.75rem;
   overflow-x: hidden;

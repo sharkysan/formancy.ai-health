@@ -6,12 +6,12 @@
  * arrow keys go from row to row (0038).
  */
 import type { Refusal } from '@formancy/health-core'
-import { Fragment, type KeyboardEvent } from 'react'
+import { useId, type KeyboardEvent } from 'react'
 import type { ExampleId } from './examples.js'
 import { Icon } from './icons.js'
 import { Condition, Said, Untranslated } from './item-facts.js'
 import type { ReadOut } from './read-out.js'
-import type { Place, Row } from './rows.js'
+import { eachOnce, samePlace, type Place, type Row } from './rows.js'
 import type { Reached, Words } from './words/index.js'
 
 /** A refusal and what it is about. */
@@ -20,10 +20,8 @@ export interface Placed {
   readonly place: Place
 }
 
-export const samePlace = (a: Place, b: Place): boolean => a.kind === b.kind && (a.kind !== 'field' || (b.kind === 'field' && a.key === b.key))
-
 /** The id of the control that chooses `place`, for the keyboard to be put on. */
-export const rowId = (place: Place): string => (place.kind === 'field' ? `field ${place.key}` : `place ${place.kind}`)
+export const rowId = (place: Place): string => (place.kind === 'field' ? `field-${place.key}` : `place-${place.kind}`)
 
 /** What `rule` means, in the page's words, or that the package refuses. */
 export const whyOf = (rule: string, words: Words): string => (Object.hasOwn(words.why, rule) ? words.why[rule as Reached] : words.why.other)
@@ -46,7 +44,7 @@ interface FieldListProps {
 
 export function FieldList({ rows, read, title, refused, chosen, onChoose, onPress, example, words }: FieldListProps) {
   // What no field is about comes first, once each: a refusal of the whole form is above every field.
-  const above = refused.map(({ place }) => place).filter((place, at, all) => place.kind !== 'field' && all.findIndex((other) => samePlace(other, place)) === at)
+  const above = eachOnce(refused.map(({ place }) => place)).filter(({ kind }) => kind !== 'field')
   const order: readonly Place[] = [...above, ...rows.map(({ key }): Place => ({ kind: 'field', key }))]
   const onKeyDown = (event: KeyboardEvent) => {
     const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
@@ -88,14 +86,7 @@ export function FieldList({ rows, read, title, refused, chosen, onChoose, onPres
         </thead>
         <tbody onKeyDown={onKeyDown}>
           {above.map((place) => (
-            <Fragment key={place.kind}>
-              <tr className={classOf(samePlace(place, chosen), true)} onClick={() => onPress(place)}>
-                <td colSpan={5}>
-                  <Choice {...choice(place)}>{place.kind === 'field' ? null : words.places[place.kind]}</Choice>
-                </td>
-              </tr>
-              <Why refused={at(place)} chosen={samePlace(place, chosen)} words={words} />
-            </Fragment>
+            <PlaceRow key={place.kind} name={place.kind === 'field' ? '' : words.places[place.kind]} refused={at(place)} choice={choice(place)} words={words} />
           ))}
           {rows.map((row) => (
             <FieldRow key={row.key} row={row} refused={at({ kind: 'field', key: row.key })} choice={choice({ kind: 'field', key: row.key })} words={words} />
@@ -129,11 +120,28 @@ interface Chooses {
 }
 
 /** The control of a row, which a keyboard presses; a pointer may press the row anywhere, so the row hears both. */
-function Choice({ place, chosen, stop, children }: Omit<Chooses, 'onPress'> & { readonly children: React.ReactNode }) {
+function Choice({ place, chosen, stop, why, children }: Omit<Chooses, 'onPress'> & { readonly why: string | undefined; readonly children: React.ReactNode }) {
   return (
-    <button type="button" id={rowId(place)} aria-current={chosen} tabIndex={stop ? 0 : -1}>
+    <button type="button" id={rowId(place)} aria-current={chosen} aria-describedby={why} tabIndex={stop ? 0 : -1}>
       {children}
     </button>
+  )
+}
+
+/** The row of what no field is about: the form as a whole, the referral's details, the letter. */
+function PlaceRow({ name, refused, choice, words }: Omit<FieldRowProps, 'row'> & { readonly name: string }) {
+  const why = useId()
+  return (
+    <>
+      <tr className={classOf(choice.chosen, true)} onClick={() => choice.onPress(choice.place)}>
+        <td colSpan={5}>
+          <Choice {...choice} why={why}>
+            {name}
+          </Choice>
+        </td>
+      </tr>
+      <Why id={why} refused={refused} chosen={choice.chosen} words={words} />
+    </>
   )
 }
 
@@ -150,11 +158,12 @@ const DEEPEST = 4
 function FieldRow({ row, refused, choice, words }: FieldRowProps) {
   const { label, item } = row
   const bad = refused.length > 0
+  const why = useId()
   return (
     <>
       <tr className={classOf(choice.chosen, bad)} onClick={() => choice.onPress(choice.place)}>
         <td className={`depth-${String(Math.min(row.depth, DEEPEST))}`}>
-          <Choice {...choice}>
+          <Choice {...choice} why={bad ? why : undefined}>
             {bad ? <Icon name="refused" /> : null}
             <span>{label === undefined ? words.readOut.noText : <Said wording={label} />}</span>
           </Choice>
@@ -178,17 +187,17 @@ function FieldRow({ row, refused, choice, words }: FieldRowProps) {
           </td>
         )}
       </tr>
-      <Why refused={refused} chosen={choice.chosen} words={words} />
+      <Why id={why} refused={refused} chosen={choice.chosen} words={words} />
     </>
   )
 }
 
-/** Why each refusal at a row is one, under the row: the page's words, and the package's beside the list. */
-function Why({ refused, chosen, words }: { readonly refused: readonly Placed[]; readonly chosen: boolean; readonly words: Words }) {
+/** Why each refusal at a row is one, under the row and said with its control: the page's words, and the package's beside the list. */
+function Why({ id, refused, chosen, words }: { readonly id: string; readonly refused: readonly Placed[]; readonly chosen: boolean; readonly words: Words }) {
   if (refused.length === 0) return null
   return (
     <tr className={`why ${classOf(chosen, false)}`}>
-      <td colSpan={5}>
+      <td colSpan={5} id={id}>
         {[...new Set(refused.map(({ refusal }) => whyOf(refusal.rule, words)))].map((why) => (
           <p key={why}>{why}</p>
         ))}

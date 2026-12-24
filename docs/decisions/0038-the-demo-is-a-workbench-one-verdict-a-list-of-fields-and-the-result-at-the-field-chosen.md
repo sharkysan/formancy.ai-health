@@ -32,7 +32,10 @@
     the verdict in the window from the form's first field to its last
     control; the way from it to the answer refused; the result over the
     page keeping the keyboard until it is closed; and each example refused
-    for its rule at its row.
+    for its rule at its row; a field gone to after a change bringing its
+    own lines into view; the bytes shown on the clipboard, read back in
+    Chromium, which lets the gate; and, in a window 256 pixels tall, the
+    JSON and what takes it along each brought whole into view.
 
   Watched failing on 24 December 2026: 21 faults planted in the page one
   at a time, each file put back and its SHA-256 compared -- every row a
@@ -54,8 +57,14 @@
   The browser gate failed on the page as it was first built: a download's
   name past the window's edge at 320 pixels, a radio button under the
   verdict at 641, a field at the window's very edge, and, in Firefox, a
-  stop for Tab on the list's frame before its first row. Each was mended in
-  the page.
+  stop for Tab on the list's frame before its first row. Each was mended
+  in the page. A review with fresh eyes, before the page was merged,
+  found what neither the suite nor the gate had asked: after an answer
+  was changed, the JSON stayed at the change whatever field was chosen;
+  Escape was heard only from inside the result; in a short window the
+  JSON and the controls under it were out of reach; the gate took the
+  clipboard's refusal for its success; and six smaller ones. Each has a
+  case now, watched failing before it was mended.
 
   **Not mechanically enforced:** that the page is pleasant to work in, its
   spacing, and that its words are the shortest that are true. A person's
@@ -87,8 +96,10 @@ whether everything is all right.
 
 - **One verdict, at the head of the page, always in view:** that everything
   is made, or which result is not and how many places are refused, with the
-  way to the next of them. It is the page's one status, so a screen reader
-  hears each outcome once. Beside it stands whose answers these are.
+  way to the next of them. It is the one status that says an outcome, so a
+  screen reader hears each once; the others say only what a control has
+  just done, that the bytes are copied and which field it went on to.
+  Beside the verdict stands whose answers these are.
 - **A list of the fields,** a row each: the item's text, linkId, type,
   whether it is required, and when it is shown. It is what 0013's read-out
   says, read from the same bytes and never from the form. **Where the
@@ -100,8 +111,9 @@ whether everything is all right.
   The JSON is laid out with a number at each line, the chosen field's lines
   drawn apart and brought into view, the lines the last change brought
   marked and counted, and a text's translations and a PDF's base64 folded
-  into one line until they are asked for. What is copied and downloaded is
-  the bytes, folded or not.
+  into one line until they are asked for. What a person did last decides
+  what is in view: a change shows what it brought, and a field chosen after
+  it that field. What is copied and downloaded is the bytes, folded or not.
 - **The form is the list's other view.** The field the keyboard is in is the
   field chosen, so the result follows what a person fills in.
 - **A refusal is said twice, in one place:** what it means, in the page's
@@ -114,8 +126,9 @@ whether everything is all right.
   says of itself -- HL7's and LOINC's notices, what the product is not, the
   licence -- stands under the work, on the same page and word for word.
 - **Below 56rem the result covers the list** while it is looked at. The page
-  under it takes no keyboard, Escape or its close control goes back, and the
-  keyboard returns to the row.
+  under it takes no keyboard; Escape, from wherever the keyboard is, or its
+  close control goes back, and the keyboard returns to the row. In a window
+  too short for what stands over the JSON, the whole result goes by.
 - **The colours are the room's** ([0015](0015-the-demo-wears-formancy-ais-room-imported-from-formancy-0-6-0-and-the-packages-read-forms-through-the-same-release.md)),
   its headings in the family's text face, as formancy's dense tools set
   theirs; violet for what a person acts on and has chosen, teal for what
@@ -149,12 +162,12 @@ field's come up when its row is chosen.
   the package says, and only for the rules the examples and the form can
   reach; any other rule is said to be the package's refusal and no more.
   Its French and Italian no native reader has read.
-- **The page's own script grew by about 25 kB** minified, as
+- **The page's own script grew by about 26 kB** minified, as
   `apps/demo/vite.config.ts` measures it, with no new dependency.
 
 **What it forecloses.** A resource shown with no field of the form it
-belongs to; a second status beside the verdict; and an example drawn by
-code that a visitor's own form would not go through.
+belongs to; an outcome said anywhere but in the verdict; and an example
+drawn by code that a visitor's own form would not go through.
 
 ## Alternatives considered
 

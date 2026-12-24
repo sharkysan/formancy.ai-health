@@ -1,14 +1,17 @@
 /**
  * The one line at the head of the page that says whether everything is
  * made, and the way to what is refused; and beside it whose answers these
- * are, with the way back to the example's own (0038). It is the page's only
- * status: its words change when the outcome does, not on every keystroke,
- * so a screen reader says each outcome once.
+ * are, with the way back to the example's own (0038). It is the only status
+ * that says an outcome: its words change when the outcome does, not on every
+ * keystroke, so a screen reader says each once.
  */
 import type { Ref } from 'react'
 import { Icon } from './icons.js'
 import type { Verdict } from './results.js'
 import type { Words } from './words/index.js'
+
+/** The id of the way to the result, for the keyboard to be put on. */
+export const TO_RESULT = 'to-result'
 
 interface VerdictLineProps {
   readonly verdict: Verdict
@@ -44,7 +47,7 @@ export function VerdictLine({ verdict, answers, answersRef, onNextPlace, onReset
           </button>
         ) : null}
         {onShow === undefined ? null : (
-          <button type="button" className="quiet show" onClick={onShow}>
+          <button type="button" id={TO_RESULT} className="quiet show" onClick={onShow}>
             {words.results.show}
           </button>
         )}

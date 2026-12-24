@@ -42,6 +42,7 @@ const pane = (results: DetailProps['results'], result: DetailProps['result']) =>
     isCorpus={() => false}
     headingRef={null}
     covering={false}
+    stepped={false}
     words={en}
   />
 )
@@ -90,6 +91,14 @@ describe('a failure the page did not expect', () => {
     cleanup()
     render(pane({ questionnaire: { kind: 'refused', refusals: [] }, response: undefined, document: undefined, letter: undefined }, 'document'))
     expect(screen.getByText(en.document.notMade)).toBeDefined()
+  })
+
+  // What was not asked for since its maker failed was not refused: said to
+  // be, the page would send a person looking for a refusal there is not.
+  test('leaves what is made of it unmade for the failure, and for no refusal', () => {
+    render(pane({ questionnaire: { kind: 'failed' }, response: undefined, document: undefined, letter: undefined }, 'response'))
+    expect(screen.getByText(en.resources.failed)).toBeDefined()
+    expect(screen.queryByText(en.response.notMade)).toBeNull()
   })
 
   // The verdict is what a screen reader hears: a failure said as "made"

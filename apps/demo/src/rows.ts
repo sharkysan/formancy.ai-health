@@ -62,6 +62,12 @@ export function rowsOf(read: ReadOut | undefined, form: FormSchema, language: st
 /** What a refusal is about: a field by its key, or what no row is: the form as a whole, what the host says of the referral, or the letter. */
 export type Place = { readonly kind: 'field'; readonly key: string } | { readonly kind: 'form' | 'context' | 'letter' }
 
+export const samePlace = (a: Place, b: Place): boolean => a.kind === b.kind && (a.kind !== 'field' || (b.kind === 'field' && a.key === b.key))
+
+/** `places` in their order, each once: two refusals of one field are one place to go to. */
+export const eachOnce = (places: readonly Place[]): readonly Place[] =>
+  places.filter((place, at) => places.findIndex((other) => samePlace(other, place)) === at)
+
 /** The names and indices of a refusal's path, as health-core writes one, past its root. */
 const steps = (path: string): readonly (string | number)[] =>
   [...path.matchAll(/\[(\d+)\]|\[("(?:[^"\\]|\\.)*")\]|([^.[\]]+)/g)]

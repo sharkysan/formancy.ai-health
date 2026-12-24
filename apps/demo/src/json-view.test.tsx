@@ -23,6 +23,43 @@ const translated =
 const lines = (className: string): (string | null)[] => [...document.querySelectorAll(`.${className}`)].map((line) => line.getAttribute('data-line'))
 
 describe('a resource shown', () => {
+  // The lines come into view for whatever a person did last: a change of
+  // an answer shows what it brought, and a field chosen after it shows that
+  // field -- the change must not hold the view for as long as it is marked.
+  // jsdom lays nothing out: each line is said to stand at its number.
+  test('goes to the lines a change brought when it comes, and to the field chosen when one is chosen after it', () => {
+    const at = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return Number(this.dataset.line ?? 0)
+    })
+    const json = `{"item":[${['a', 'b', 'c', 'd'].map((id) => `{"linkId":"${id}"}`).join()}]}`
+    const view = (focus: string, asked: object, fresh?: ReadonlySet<number>) => (
+      <JsonView json={json} name="JSON" focus={focus} asked={asked} fresh={fresh} up={false} words={en} />
+    )
+    const { rerender } = render(view('item[3]', { chosen: 'd' }))
+    const top = () => screen.getByRole('region', { name: 'JSON' }).scrollTop
+    const ofD = top()
+    expect(ofD).toBeGreaterThan(9)
+    const chosen = { chosen: 'd' }
+    rerender(view('item[3]', chosen))
+    const fresh = new Set([6])
+    rerender(view('item[3]', chosen, fresh))
+    expect(top()).toBe(5)
+    const next = { chosen: 'c' }
+    rerender(view('item[2]', next, fresh))
+    expect(top()).toBe(ofD - 3)
+    // The same field chosen again, after a person scrolled its lines away.
+    screen.getByRole('region', { name: 'JSON' }).scrollTop = 0
+    rerender(view('item[2]', next, fresh))
+    expect(top()).toBe(0)
+    rerender(view('item[2]', { chosen: 'c' }, fresh))
+    expect(top()).toBe(ofD - 3)
+    // Shown anew, as another result is and then this one: at the field, and not at a change long past.
+    cleanup()
+    render(view('item[3]', { chosen: 'd' }, fresh))
+    expect(top()).toBe(ofD)
+    at.mockRestore()
+  })
+
   // The lines of the field chosen are what a person came for: drawn apart,
   // and no neighbour's with them.
   test('draws apart the lines of the place chosen, and marks those a change brought', () => {
@@ -41,6 +78,8 @@ describe('a resource shown', () => {
     expect(region.getAttribute('data-json')).toBe(translated)
     await user.click(within(region).getByRole('button', { name: en.results.translations(1) }))
     expect(JSON.parse(region.textContent)).toEqual(JSON.parse(translated))
+    // The control is gone with what it opened: the keyboard is where the text now is, and not nowhere.
+    expect(document.activeElement).toBe(region)
   })
 
   // A change inside a fold is a change not seen.

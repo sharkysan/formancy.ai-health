@@ -50,7 +50,7 @@ export type OnPurpose = Exclude<ExampleId, 'sample'>
 export type Counted = (count: number) => string
 
 /** The rules of a refusal the page has words of its own for; `other` for the rest. */
-export type Reached = 'version' | 'unmapped' | 'required' | 'bound' | 'check-digit' | 'mismatch' | 'other'
+export type Reached = 'version' | 'unmapped' | 'required' | 'bound' | 'grammar' | 'check-digit' | 'mismatch' | 'other'
 
 export interface Words {
   /** The language's name in itself, as the language select offers it. */

@@ -7,18 +7,18 @@
 import type { Refusal } from '@formancy/health-core'
 import type { Placement } from '@formancy/health-corpus/documents'
 import type { FormSchema } from '@formancy/spec'
-import { useMemo, type ReactNode, type Ref } from 'react'
+import { useEffect, useMemo, type ReactNode, type Ref } from 'react'
 import { Copy } from './copy.js'
 import { Download } from './download.js'
 import type { FieldTarget } from './engine.js'
 import { PDF_FILE, type Outcome } from './exports.js'
-import { samePlace, whyOf } from './field-list.js'
+import { whyOf } from './field-list.js'
 import { Icon } from './icons.js'
 import { ItemFacts, Said, Untranslated } from './item-facts.js'
 import { JsonView } from './json-view.js'
 import { itemOf, linesOf, nearest } from './lines.js'
 import { fileOf, MAKERS, RESULTS, type ResultId, type Results } from './results.js'
-import { placeOf, type Place, type Row } from './rows.js'
+import { placeOf, samePlace, type Place, type Row } from './rows.js'
 import type { Words } from './words/index.js'
 
 export interface DetailProps {
@@ -42,20 +42,26 @@ export interface DetailProps {
   readonly headingRef: Ref<HTMLHeadingElement>
   /** Whether it stands over the rest of the page, in a window too narrow for both. */
   readonly covering: boolean
+  /** Whether the field chosen was gone to from here, by a control that keeps the keyboard: then it is said. */
+  readonly stepped: boolean
   readonly words: Words
 }
 
 export function Detail(props: DetailProps) {
   const { results, result, onResult, onClose, covering, words } = props
   const outcome = results[result]
+  // Heard from anywhere: a press on plain text puts the keyboard on what
+  // holds the result, and not in it.
+  useEffect(() => {
+    if (!covering) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [covering, onClose])
   return (
-    <section
-      className="detail"
-      aria-label={words[result].heading}
-      onKeyDown={(event) => {
-        if (covering && event.key === 'Escape') onClose()
-      }}
-    >
+    <section className="detail" aria-label={words[result].heading}>
       <Head {...props} />
       <div className="tabs" role="group" aria-label={words.results.label}>
         {RESULTS.map((each) => (
@@ -72,7 +78,7 @@ export function Detail(props: DetailProps) {
 }
 
 /** The field chosen, the way to it in the form, and to its neighbours. */
-function Head({ row, chosen, target, onField, onStep, onClose, headingRef, words }: DetailProps) {
+function Head({ row, chosen, target, onField, onStep, onClose, headingRef, stepped, words }: DetailProps) {
   const label = row?.label
   const name = row === undefined ? (chosen.kind === 'field' ? chosen.key : words.places[chosen.kind]) : (label?.text ?? row.key)
   return (
@@ -90,6 +96,10 @@ function Head({ row, chosen, target, onField, onStep, onClose, headingRef, words
           <span className="not-shown">{words.readOut.notShown}</span>
         )}
       </div>
+      {/* The control pressed keeps the keyboard, so a screen reader would not hear which field it brought. */}
+      <span className="heard" role="status">
+        {stepped ? name : ''}
+      </span>
       <Tool name="previous" label={words.results.previous} onPress={() => onStep(-1)} />
       <Tool name="next" label={words.results.next} onPress={() => onStep(1)} />
       <Tool name="close" label={words.results.close} onPress={onClose} />
@@ -106,8 +116,12 @@ function Tool({ name, label, onPress }: { readonly name: 'previous' | 'next' | '
 }
 
 function Body(props: DetailProps & { readonly outcome: Outcome | undefined }) {
-  const { outcome, result, words } = props
-  if (outcome === undefined) return <p className="unmade">{result === 'response' || result === 'document' ? words[result].notMade : words.resources.failed}</p>
+  const { outcome, result, results, words } = props
+  if (outcome === undefined) {
+    // Not asked for: since what it is made of was refused, or since that failed.
+    const failed = RESULTS.some((each) => results[each]?.kind === 'failed')
+    return <p className="unmade">{!failed && (result === 'response' || result === 'document') ? words[result].notMade : words.resources.failed}</p>
+  }
   switch (outcome.kind) {
     case 'failed':
       return <p className="unmade">{words.resources.failed}</p>
@@ -149,7 +163,16 @@ function Made({
           <ItemFacts item={row.item} words={words.readOut} />
         </>
       ) : null}
-      <JsonView key={file} json={json} name={words.resources.asJson(words[result].heading)} focus={focus} fresh={fresh} up={covering} words={words} />
+      <JsonView
+        key={file}
+        json={json}
+        name={words.resources.asJson(words[result].heading)}
+        focus={focus}
+        asked={chosen}
+        fresh={fresh}
+        up={covering}
+        words={words}
+      />
     </>
   )
 }
@@ -179,7 +202,9 @@ function Refused({ result, refusals, chosen, form, covering, words }: DetailProp
           </li>
         ))}
       </ul>
-      {at === undefined || at === '' ? null : <JsonView key="form" json={json} name={words.results.placeInForm} focus={at} up={covering} words={words} />}
+      {at === undefined || at === '' ? null : (
+        <JsonView key="form" json={json} name={words.results.placeInForm} focus={at} asked={chosen} up={covering} words={words} />
+      )}
     </>
   )
 }

@@ -233,6 +233,10 @@ async function keyboard(gate, page, w) {
 async function pass(gate, { browser, name }, { url, headers }, { label, width, height, language, refuseFonts = false }, modules) {
   gate.pass({ label, width, height })
   const context = await browser.newContext({ locale: language, viewport: { width, height } })
+  // A person's press may write to the clipboard; Chromium without a window asks for the grant as well, and gives the gate the
+  // reading of it with it. Firefox and WebKit take no such grant from Playwright.
+  const readsClipboard = name === 'chromium'
+  if (readsClipboard) await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin })
   await context.addInitScript(recordViolations)
   await context.addInitScript(recordReact)
   const page = await context.newPage()
@@ -271,6 +275,7 @@ async function pass(gate, { browser, name }, { url, headers }, { label, width, h
       results: modules.results.RESULTS,
       examples: modules.examples.EXAMPLES,
       narrow: modules.narrow.NARROW,
+      readsClipboard,
       expected: modules.expected,
       measured: (state) => measured(gate, page, state),
     })

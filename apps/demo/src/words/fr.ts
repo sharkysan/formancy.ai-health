@@ -51,6 +51,7 @@ export const fr = {
     unmapped: 'Le Questionnaire n’a rien qui dise cela.',
     required: 'La question est obligatoire et n’a pas de réponse.',
     bound: 'La réponse est hors de ce que la question permet.',
+    grammar: 'La réponse n’a pas la forme que demande son type.',
     'check-digit': 'Le chiffre de contrôle ne correspond pas aux autres chiffres.',
     mismatch: 'Le PDF dit de lui-même autre chose que ce qui en est déclaré.',
     other: 'Le paquet refuse cet endroit.',

@@ -46,6 +46,7 @@ export const de = {
     unmapped: 'Dafür gibt es im Questionnaire nichts Entsprechendes.',
     required: 'Die Frage ist Pflicht und hat keine Antwort.',
     bound: 'Die Antwort liegt ausserhalb dessen, was die Frage zulässt.',
+    grammar: 'Die Antwort hat nicht die Form, die ihr Typ verlangt.',
     'check-digit': 'Die Prüfziffer passt nicht zu den übrigen Ziffern.',
     mismatch: 'Das PDF sagt von sich etwas anderes, als von ihm erklärt wird.',
     other: 'Das Paket lehnt diese Stelle ab.',

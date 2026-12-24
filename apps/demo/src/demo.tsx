@@ -39,6 +39,8 @@ export function Demo({ sample, pdf, plain, facts, language: opening }: DemoProps
         {words.skip}
       </a>
       <ErrorBoundary
+        // What covered the page went with what threw, and the page takes the keyboard again.
+        onFailed={() => setCovered(false)}
         fallback={
           <main id="demo" tabIndex={-1}>
             <h1>{words.title}</h1>

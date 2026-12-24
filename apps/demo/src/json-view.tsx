@@ -16,6 +16,8 @@ interface JsonViewProps {
   readonly name: string
   /** The path of the lines to bring to the top and draw apart: the field's chosen. */
   readonly focus?: string | undefined
+  /** What was chosen: a new value each time something is, so that the same field chosen again is gone to again. */
+  readonly asked?: unknown
   /** The lines the last change brought, by their index. */
   readonly fresh?: ReadonlySet<number> | undefined
   /** Whether it has come up over the page: until then it is not drawn, and has nothing to scroll. */
@@ -46,24 +48,33 @@ function shownOf(lines: readonly Line[], opened: ReadonlySet<string>, fresh: Rea
   return shown
 }
 
-export function JsonView({ json, name, focus, fresh = NONE, up, words }: JsonViewProps) {
+export function JsonView({ json, name, focus, asked, fresh = NONE, up, words }: JsonViewProps) {
   const lines = useMemo(() => linesOf(json), [json])
   const [opened, setOpened] = useState<ReadonlySet<string>>(NONE_OPENED)
   const shown = useMemo(() => shownOf(lines, opened, fresh), [lines, opened, fresh])
   const pre = useRef<HTMLPreElement>(null)
-  // The first line the last change brought, or the first of the field chosen.
-  const first = fresh.size > 0 ? Math.min(...fresh) : focus === undefined ? -1 : lines.findIndex(({ path }) => within(path, focus))
+  const chosen = useMemo(() => (focus === undefined ? -1 : lines.findIndex(({ path }) => within(path, focus))), [lines, focus])
+  // What a person did last decides what is in view: a change shows what it
+  // brought, once, as it comes; anything after it, the field chosen.
+  const seen = useRef(fresh)
   useEffect(() => {
     const region = pre.current
     if (region === null) return
+    const first = fresh !== seen.current && fresh.size > 0 ? Math.min(...fresh) : chosen
+    seen.current = fresh
     const line = first < 0 ? null : region.querySelector<HTMLElement>(`[data-line="${String(Math.max(0, first - ABOVE) + 1)}"]`)
     region.scrollTop = line === null ? 0 : line.offsetTop
-  }, [first, up])
+  }, [chosen, asked, fresh, up])
+  const unfold = (path: string) => {
+    setOpened(new Set([...opened, path]))
+    // The control goes with its fold, and the keyboard would go with it.
+    pre.current?.focus({ preventScroll: true })
+  }
   return (
     <pre className="json" tabIndex={0} role="region" aria-label={name} data-json={json} ref={pre}>
       {shown.map(({ at, line, fold }) => (
         <span key={at} className={classOf(line, at, focus, fresh)} data-line={at + 1}>
-          {fold === undefined ? line.text : <Folded fold={fold} words={words} onOpen={() => setOpened(new Set([...opened, fold.path]))} />}
+          {fold === undefined ? line.text : <Folded fold={fold} words={words} onOpen={() => unfold(fold.path)} />}
           {'\n'}
         </span>
       ))}
