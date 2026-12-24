@@ -15,8 +15,14 @@ export const TO_RESULT = 'to-result'
 
 interface VerdictLineProps {
   readonly verdict: Verdict
-  /** What the page says of the answers: the corpus's own, changed, or of an example broken on purpose. */
-  readonly answers: 'sample' | 'changed' | 'broken'
+  /** What the page says of the answers: the corpus's own, changed, of an example broken on purpose, or of a form of the visitor's own. */
+  readonly answers: 'sample' | 'changed' | 'broken' | 'own'
+  /** Whether there are first answers to go back to. */
+  readonly changed: boolean
+  /** The required answers a form of the visitor's own still lacks. */
+  readonly missing: number
+  /** To what is said beside a form of the visitor's own; undefined where nothing is the visitor's to say. */
+  readonly onDetails: (() => void) | undefined
   readonly answersRef: Ref<HTMLParagraphElement>
   readonly onNextPlace: () => void
   readonly onReset: () => void
@@ -26,10 +32,15 @@ interface VerdictLineProps {
   readonly words: Words
 }
 
-export function VerdictLine({ verdict, answers, answersRef, onNextPlace, onReset, onShow, covered, words }: VerdictLineProps) {
+export function VerdictLine({ verdict, answers, changed, missing, answersRef, onNextPlace, onReset, onShow, onDetails, covered, words }: VerdictLineProps) {
+  const { own } = words.verdict
   const said =
     verdict.kind === 'made'
-      ? words.verdict.made
+      ? answers !== 'own'
+        ? words.verdict.made
+        : missing === 0
+          ? own.made
+          : own.missing(missing)
       : verdict.kind === 'failed'
         ? words.resources.failed
         : words.verdict.refused[verdict.result](verdict.refusals.length)
@@ -58,7 +69,12 @@ export function VerdictLine({ verdict, answers, answersRef, onNextPlace, onReset
           {words.form[answers]}
         </p>
         {/* Only while there is something to go back to: a control nobody can act on says nothing. */}
-        {answers === 'changed' ? (
+        {onDetails === undefined ? null : (
+          <button type="button" className="link" onClick={onDetails}>
+            {words.details.change}
+          </button>
+        )}
+        {changed ? (
           <button type="button" className="link" onClick={onReset}>
             {words.form.reset}
           </button>

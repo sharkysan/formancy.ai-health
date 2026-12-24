@@ -89,8 +89,12 @@ document, and the document Bundle of a referral letter Formancy Report
 rendered. One line says whether everything is made, or what is refused and
 where. The Questionnaire's items stand in a list, and the result beside it,
 its JSON at the lines of the field you choose; change an answer, and the
-lines it brought are marked. Any result can be copied or downloaded
-([0038](./docs/decisions/0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md)).
+lines it brought are marked. Any result can be copied or downloaded.
+Open a form of your own, from a file or pasted, and it goes through the same
+packages: its Questionnaire, or each place where there is none and why. It
+is read in your browser, and sent and kept nowhere
+([0039](./docs/decisions/0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md),
+[0038](./docs/decisions/0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md)).
 The list is no FHIR renderer and validates nothing, and Formancy Health
 draws no Questionnaire
 ([0013](./docs/decisions/0013-the-demo-reads-its-questionnaire-out-from-the-bytes-it-shows-and-renders-no-questionnaire.md)).

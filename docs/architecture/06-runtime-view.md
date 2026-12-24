@@ -319,15 +319,18 @@ a visitor opens formancy.ai/health/
    │     to the place
    ├─ 7. an example broken on purpose opened ─▶ the same page over it: where the
    │     form is refused, the list is of the form's own fields, and says so
-   ├─ 8. a language chosen ─▶ a new engine, from the answers the old one held,
+   ├─ 8. a form of the visitor's own opened ─▶ its text read here, bounded, and
+   │     steps 4 to 7 over it, for the Questionnaire and the response alone;
+   │     what is said beside it, theirs to change       (own.ts, open-form.tsx)
+   ├─ 9. a language chosen ─▶ a new engine, from the answers the old one held,
    │     and the Questionnaire read out again in that language
-   ├─ 9. an item's way pressed ─▶ the control the engine names for its key
+   ├─ 10. an item's way pressed ─▶ the control the engine names for its key
    │     scrolled to the middle of the window, and the keyboard on it;
    │     nothing written in the address
-   ├─ 10. the bytes shown taken along: from memory, as a Blob's object URL, or
+   ├─ 11. the bytes shown taken along: from memory, as a Blob's object URL, or
    │     on the clipboard when a person asks
    ▼
-closed or reloaded: the answers are gone, and none was sent
+closed or reloaded: the answers and the form are gone, and neither was sent
 ```
 
 Every resource is made by

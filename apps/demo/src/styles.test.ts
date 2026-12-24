@@ -173,8 +173,8 @@ function stylesWritten(file: string, text: string): string[] {
 describe("the demo's stylesheets", () => {
   // A guard on the guard: a walk that found no stylesheet would hold
   // nothing to every rule below.
-  test('are read, the frame, its two parts and the faces', () => {
-    expect(stylesheets.map(({ file }) => file)).toEqual(['styles/demo.css', 'styles/fields.css', 'styles/fonts.css', 'styles/result.css'])
+  test('are read, the frame, its parts and the faces', () => {
+    expect(stylesheets.map(({ file }) => file)).toEqual(['styles/asked.css', 'styles/demo.css', 'styles/fields.css', 'styles/fonts.css', 'styles/result.css'])
   })
 
   // A colour written here is a palette of the page's own, which drifts
@@ -297,6 +297,7 @@ describe('the stylesheets main.tsx imports', () => {
       './styles/demo.css',
       './styles/fields.css',
       './styles/result.css',
+      './styles/asked.css',
     ])
   })
 

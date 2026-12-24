@@ -1,23 +1,56 @@
 /** The page in Swiss German: Swiss orthography, so no ß, and "Sie", as a form addresses a stranger. */
 import type { Words } from './index.js'
+import { languageName } from './language-name.js'
 
 export const de = {
   name: 'Deutsch',
   language: 'Sprache',
   skip: 'Zur Demo springen',
   title: 'Formancy Health – Demo',
-  lead: 'Formancy Health exportiert formancy-Formulare, die Antworten einer Person darauf und die PDFs von Formancy Report als Ressourcen des HL7® FHIR®-Standards, zugeschnitten auf die Profile eines Landes: bisher CH Core und CH ORF der Schweiz. Hier läuft es in Ihrem Browser, an einer erfundenen Zuweisung.',
+  lead: 'Formancy Health exportiert formancy-Formulare, die Antworten einer Person darauf und die PDFs von Formancy Report als Ressourcen des HL7® FHIR®-Standards, zugeschnitten auf die Profile eines Landes: bisher CH Core und CH ORF der Schweiz. Hier läuft es in Ihrem Browser, an einer erfundenen Zuweisung oder an Ihrem eigenen Formular.',
   banner:
-    'Diese Demo läuft mit erfundenen Daten, und echte Patientendaten gehören nicht hinein. Was Sie eingeben, wird hier in Ihrem Browser in FHIR-Ressourcen umgewandelt: Diese Seite sendet es nirgendwohin und behält nichts davon. Laden Sie die Seite neu oder schliessen Sie sie, sind Ihre Antworten weg.',
+    'Diese Demo läuft mit erfundenen Daten, und echte Patientendaten gehören nicht hinein. Was Sie eingeben oder öffnen, wird hier in Ihrem Browser in FHIR-Ressourcen umgewandelt: Diese Seite sendet es nirgendwohin und behält nichts davon. Laden Sie die Seite neu oder schliessen Sie sie, ist es weg.',
   formancy: { 'form.submit': 'Zu den Ressourcen' },
   home: 'Zu formancy.ai',
   views: { label: 'Ansicht', fields: 'Felder', fill: 'Ausfüllen' },
-  example: { label: 'Beispiel', sample: 'Zuweisung' },
+  example: { label: 'Beispiel', sample: 'Zuweisung', own: (title) => `Ihr Formular: ${title}` },
+  open: {
+    button: 'Formular öffnen',
+    heading: 'Ihr Formular öffnen',
+    file: 'JSON-Datei wählen',
+    orLetGo: 'oder irgendwo auf der Seite loslassen',
+    paste: 'Oder das JSON hier einfügen',
+    go: 'Öffnen',
+    stays: 'Das Formular bleibt in diesem Browser: Diese Seite sendet es nirgendwohin und behält es nicht. Echte Patientendaten gehören nicht hinein.',
+    letGo: 'Formular hier loslassen',
+    why: {
+      long: 'Das ist zu gross oder zu tief verschachtelt für diese Seite.',
+      json: 'Das ist kein JSON.',
+      form: 'Dieses JSON ist kein formancy-Formular: Es hat kein „model“.',
+      unread: 'Der Browser kann die Datei nicht lesen.',
+    },
+  },
+  details: {
+    heading: 'Angaben zum Questionnaire',
+    intro: 'Das sagt ein Formular nicht von sich. In Ihrer Anwendung gibt es der Aufruf mit.',
+    base: 'Basis der Canonicals',
+    baseIs: 'Ein Name, unter dem Ihre Definitionen stehen. Niemand ruft ihn ab.',
+    version: 'Version',
+    versionIs: 'Die Nummer der veröffentlichten Version; leer, solange es keine gibt.',
+    status: 'Status',
+    statuses: { draft: 'Entwurf (draft)', active: 'Aktiv (active)', retired: 'Zurückgezogen (retired)', unknown: 'Unbekannt (unknown)' },
+    languages: 'Weitere Sprachen',
+    languagesAre: 'Jeder Text muss in jeder davon stehen. Mit Komma getrennt, zum Beispiel fr, it.',
+    apply: 'Übernehmen',
+    change: 'Angaben ändern',
+  },
   form: {
     heading: 'Das Formular',
     sample: 'Beispiel, unverändert: Das Validator-Gate der CI prüft genau diese Ressourcen, Byte für Byte.',
     changed: 'Von Ihnen geändert und nicht validiert: QuestionnaireResponse und CH-ORF-Dokument.',
     broken: 'Dieses Beispiel ist mit Absicht an einer Stelle falsch.',
+    own: 'Ihr Formular. Was daraus entsteht, prüft hier kein Validator.',
+    undrawn: 'formancy kann dieses Formular hier nicht zeichnen.',
     reset: 'Zurücksetzen',
   },
   verdict: {
@@ -32,25 +65,41 @@ export const de = {
       letter: (count) =>
         count === 1 ? 'Kein Dokument des Briefs: Eine Angabe wird abgelehnt.' : `Kein Dokument des Briefs: ${String(count)} Angaben werden abgelehnt.`,
     },
+    own: {
+      made: 'Erstellt: Questionnaire und Antworten.',
+      missing: (count) =>
+        count === 1
+          ? 'Questionnaire erstellt. In den Antworten fehlt noch eine Pflichtantwort.'
+          : `Questionnaire erstellt. In den Antworten fehlen noch ${String(count)} Pflichtantworten.`,
+    },
     toPlace: 'Zur Stelle',
     toNextPlace: 'Zur nächsten Stelle',
   },
-  places: { form: 'Das Formular als Ganzes', context: 'Angaben zur Zuweisung', letter: 'Der Brief' },
+  places: { form: 'Das Formular als Ganzes', details: 'Angaben zum Questionnaire', context: 'Angaben zur Zuweisung', letter: 'Der Brief' },
   list: {
     heading: 'Die Felder',
     field: 'Feld',
     fromForm: 'Es gibt keinen Questionnaire. Die Liste zeigt darum die Felder des Formulars.',
+    find: 'Feld suchen',
+    none: 'Kein Feld heisst so.',
   },
   why: {
     version: 'Nichts hier liest diese Version der Formular-Spec.',
     unmapped: 'Dafür gibt es im Questionnaire nichts Entsprechendes.',
     required: 'Die Frage ist Pflicht und hat keine Antwort.',
     bound: 'Die Antwort liegt ausserhalb dessen, was die Frage zulässt.',
-    grammar: 'Die Antwort hat nicht die Form, die ihr Typ verlangt.',
+    grammar: 'Die Angabe hat nicht die Form, die ihr Typ verlangt.',
+    range: 'Die Angabe liegt ausserhalb dessen, was ihr Typ zulässt.',
+    invalid: 'Schon formancy lässt das im Formular nicht zu.',
+    missing: 'Ein nötiger Text fehlt, oder er fehlt in einer der verlangten Sprachen.',
+    option: 'Die Antwort ist keine der Optionen, die die Frage bietet.',
+    'answer-type': 'Die Antwort ist nicht von der Art, die die Frage verlangt.',
+    'language-tag': 'Das ist kein Sprachkürzel, wie es hier geschrieben wird, zum Beispiel fr oder de-CH.',
     'check-digit': 'Die Prüfziffer passt nicht zu den übrigen Ziffern.',
     mismatch: 'Das PDF sagt von sich etwas anderes, als von ihm erklärt wird.',
     other: 'Das Paket lehnt diese Stelle ab.',
   },
+  missingIn: (tag) => `Ein Text fehlt in einer verlangten Sprache: ${languageName(tag, 'de-CH')}.`,
   results: {
     label: 'Ergebnis',
     tabs: { questionnaire: 'Questionnaire', response: 'Antworten', document: 'CH-ORF-Dokument', letter: 'Brief' },
@@ -58,6 +107,7 @@ export const de = {
     previous: 'Vorheriges Feld',
     next: 'Nächstes Feld',
     close: 'Schliessen',
+    more: (count) => (count === 1 ? 'Und eine weitere Ablehnung.' : `Und ${String(count)} weitere Ablehnungen.`),
     placeInForm: 'Die Stelle im Formular',
     translations: (count) => (count === 1 ? '1 Übersetzung' : `${String(count)} Übersetzungen`),
     long: (letters) => `ganz zeigen (${letters} Zeichen)`,

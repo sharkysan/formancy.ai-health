@@ -1,23 +1,56 @@
 /** The page in English. */
 import type { Words } from './index.js'
+import { languageName } from './language-name.js'
 
 export const en = {
   name: 'English',
   language: 'Language',
   skip: 'Skip to the demo',
   title: 'Formancy Health – Demo',
-  lead: 'Formancy Health exports formancy forms, a person’s answers to them and the PDFs Formancy Report renders as resources of the HL7® FHIR® standard, shaped to a country’s profiles: so far, Switzerland’s CH Core and CH ORF. Here it runs in your browser, on a synthetic referral.',
+  lead: 'Formancy Health exports formancy forms, a person’s answers to them and the PDFs Formancy Report renders as resources of the HL7® FHIR® standard, shaped to a country’s profiles: so far, Switzerland’s CH Core and CH ORF. Here it runs in your browser, on a synthetic referral or on a form of your own.',
   banner:
-    'This demo runs on synthetic data, and real patient data does not belong in it. What you type is turned into FHIR resources here, in your browser: this page sends it nowhere and keeps none of it, so reloading or closing the page loses your answers.',
+    'This demo runs on synthetic data, and real patient data does not belong in it. What you type or open is turned into FHIR resources here, in your browser: this page sends it nowhere and keeps none of it, so reloading or closing the page loses it.',
   formancy: { 'form.submit': 'To the resources' },
   home: 'To formancy.ai',
   views: { label: 'View', fields: 'Fields', fill: 'Fill in' },
-  example: { label: 'Example', sample: 'Referral' },
+  example: { label: 'Example', sample: 'Referral', own: (title) => `Your form: ${title}` },
+  open: {
+    button: 'Open a form',
+    heading: 'Open your form',
+    file: 'Choose a JSON file',
+    orLetGo: 'or drop it anywhere on the page',
+    paste: 'Or paste the JSON here',
+    go: 'Open',
+    stays: 'The form stays in this browser: this page sends it nowhere and keeps none of it. Real patient data does not belong in it.',
+    letGo: 'Drop the form here',
+    why: {
+      long: 'This is too large or too deeply nested for this page.',
+      json: 'This is not JSON.',
+      form: 'This JSON is no formancy form: it has no “model”.',
+      unread: 'The browser cannot read the file.',
+    },
+  },
+  details: {
+    heading: 'Details of the Questionnaire',
+    intro: 'What a form does not say of itself. In your application, the call hands it over.',
+    base: 'Base of the canonicals',
+    baseIs: 'A name your definitions stand under. Nobody fetches it.',
+    version: 'Version',
+    versionIs: 'The number of the published version; empty while there is none.',
+    status: 'Status',
+    statuses: { draft: 'Draft (draft)', active: 'Active (active)', retired: 'Retired (retired)', unknown: 'Unknown (unknown)' },
+    languages: 'Further languages',
+    languagesAre: 'Every text must stand in each of them. Separated by commas, such as fr, it.',
+    apply: 'Apply',
+    change: 'Change the details',
+  },
   form: {
     heading: 'The form',
     sample: 'The sample, unchanged: CI’s validator gate judges these very resources, byte for byte.',
     changed: 'Changed by you, and not validated: the QuestionnaireResponse and the CH ORF document.',
     broken: 'This example is wrong in one place, on purpose.',
+    own: 'Your form. No validator checks here what is made of it.',
+    undrawn: 'formancy cannot draw this form here.',
     reset: 'Reset',
   },
   verdict: {
@@ -30,25 +63,41 @@ export const en = {
       letter: (count) =>
         count === 1 ? 'No document of the letter: one detail is refused.' : `No document of the letter: ${String(count)} details are refused.`,
     },
+    own: {
+      made: 'Made: the Questionnaire and the answers.',
+      missing: (count) =>
+        count === 1
+          ? 'The Questionnaire is made. One required answer is still missing.'
+          : `The Questionnaire is made. ${String(count)} required answers are still missing.`,
+    },
     toPlace: 'To the place',
     toNextPlace: 'To the next place',
   },
-  places: { form: 'The form as a whole', context: 'Details of the referral', letter: 'The letter' },
+  places: { form: 'The form as a whole', details: 'Details of the Questionnaire', context: 'Details of the referral', letter: 'The letter' },
   list: {
     heading: 'The fields',
     field: 'Field',
     fromForm: 'There is no Questionnaire, so the list shows the form’s own fields.',
+    find: 'Find a field',
+    none: 'No field is called that.',
   },
   why: {
     version: 'Nothing here reads this version of the form spec.',
     unmapped: 'The Questionnaire has nothing that says this.',
     required: 'The question is required and has no answer.',
     bound: 'The answer is outside what the question allows.',
-    grammar: 'The answer does not have the form its type asks for.',
+    grammar: 'This does not have the form its type asks for.',
+    range: 'This is outside what its type allows.',
+    invalid: 'formancy itself does not allow this in a form.',
+    missing: 'A text it needs is missing, or is missing in one of the languages asked for.',
+    option: 'The answer is none of the options the question offers.',
+    'answer-type': 'The answer is not of the kind the question asks for.',
+    'language-tag': 'This is no language tag as one is written here, such as fr or de-CH.',
     'check-digit': 'The check digit does not fit the other digits.',
     mismatch: 'The PDF says something else of itself than is declared of it.',
     other: 'The package refuses this place.',
   },
+  missingIn: (tag) => `A text is missing in a language asked for: ${languageName(tag, 'en')}.`,
   results: {
     label: 'Result',
     tabs: { questionnaire: 'Questionnaire', response: 'Answers', document: 'CH ORF document', letter: 'Letter' },
@@ -56,6 +105,7 @@ export const en = {
     previous: 'Previous field',
     next: 'Next field',
     close: 'Close',
+    more: (count) => (count === 1 ? 'And one more refusal.' : `And ${String(count)} more refusals.`),
     placeInForm: 'The place in the form',
     translations: (count) => (count === 1 ? '1 translation' : `${String(count)} translations`),
     long: (letters) => `show all of it (${letters} characters)`,

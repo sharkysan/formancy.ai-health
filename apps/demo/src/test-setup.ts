@@ -1,6 +1,7 @@
 /**
- * What jsdom lacks that the page uses: object URLs, for its downloads, and
- * scrolling an element into view, for the read-out's ways to a field.
+ * What jsdom lacks that the page uses: object URLs, for its downloads,
+ * scrolling an element into view, for the read-out's ways to a field, and
+ * a dialog's opening and closing.
  *
  * Each Blob gets an address of its own, and the suite reads a link's bytes
  * back by it (`blobAt`), as a browser would save them. jsdom lays nothing
@@ -39,4 +40,27 @@ if (typeof Element !== 'undefined') {
 /** Every element scrolled into view so far, in order, with how it was asked to stand. */
 export function scrolled(): readonly { readonly element: Element; readonly options: boolean | ScrollIntoViewOptions | undefined }[] {
   return scrolls
+}
+
+// jsdom knows a dialog and neither opens nor closes one. Opened here, it is
+// shown and closes on Escape, as a browser's does; that it keeps the
+// keyboard from the page under it is the browser's, and the gate's to see.
+if (typeof HTMLDialogElement !== 'undefined') {
+  const closing = new WeakMap<HTMLDialogElement, (event: KeyboardEvent) => void>()
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement): void {
+    this.open = true
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') this.close()
+    }
+    closing.set(this, onKeyDown)
+    document.addEventListener('keydown', onKeyDown)
+    this.querySelector<HTMLElement>('button, input, select, textarea')?.focus()
+  }
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement): void {
+    if (!this.open) return
+    this.open = false
+    const onKeyDown = closing.get(this)
+    if (onKeyDown !== undefined) document.removeEventListener('keydown', onKeyDown)
+    this.dispatchEvent(new Event('close'))
+  }
 }

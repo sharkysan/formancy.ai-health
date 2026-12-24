@@ -5,12 +5,16 @@
  * refused to make one, since then nothing else can say which field a
  * refusal is about (0038). And where a refusal belongs among them.
  */
+import { item } from '@formancy/health-core'
 import type { FormSchema } from '@formancy/spec'
 import type { ReadItem, ReadOut, Wording } from './read-out.js'
+import type { ResultId } from './results.js'
 
 export interface Row {
-  /** The item's linkId, which is its field's key (0006). */
+  /** What the row is known by, once in the list: the item's linkId, which is its field's key (0006), or where a field with none, or with another's, stands. */
   readonly key: string
+  /** The key as the form gives it; undefined where a broken form gives none. */
+  readonly name: string | undefined
   /** How deep it stands: 0 for one of the form's own. */
   readonly depth: number
   readonly label: Wording | undefined
@@ -22,51 +26,101 @@ export interface Row {
 }
 
 const ofItems = (items: readonly ReadItem[], depth: number): Row[] =>
-  items.flatMap((item) => [{ key: item.linkId, depth, label: item.text, type: item.type, required: item.required, item }, ...ofItems(item.items, depth + 1)])
+  items.flatMap((each) => [
+    { key: each.linkId, name: each.linkId, depth, label: each.text, type: each.type, required: each.required, item: each },
+    ...ofItems(each.items, depth + 1),
+  ])
 
-type Field = FormSchema['model']['fields'][number]
+/**
+ * A field as the page finds it in a form, which may be broken in any way a
+ * visitor's own file can be (0039): nothing of it is taken for given.
+ */
+interface Found {
+  /** What it is known by: its key, or its path where it has none, or one another field has. */
+  readonly key: string
+  readonly name: string | undefined
+  /** Where it stands in the form: `model.fields[2]`. */
+  readonly path: string
+  readonly depth: number
+  readonly field: unknown
+}
 
-/** The fields `field` holds. */
-const fieldsIn = (field: Field): readonly Field[] => ('fields' in field && Array.isArray(field.fields) ? field.fields : [])
+/** The member `name` of `value`, where it is an object that has one of its own. */
+const own = (value: unknown, name: string): unknown =>
+  typeof value === 'object' && value !== null && Object.hasOwn(value, name) ? (value as Readonly<Record<string, unknown>>)[name] : undefined
+
+/** What fieldsOf found in each form, kept while the form is: every refusal is placed by it, and there may be thousands. */
+const FOUND = new WeakMap<object, readonly Found[]>()
+
+/** Every field of `form`, in its order, a group before what it holds. */
+function fieldsOf(form: FormSchema): readonly Found[] {
+  const kept = typeof form === 'object' && form !== null ? FOUND.get(form) : undefined
+  if (kept !== undefined) return kept
+  const found: Found[] = []
+  const taken = new Set<string>()
+  const walk = (fields: unknown, at: string, depth: number): void => {
+    if (!Array.isArray(fields)) return
+    for (const [index, field] of fields.entries()) {
+      const path = item(at, index)
+      const given = own(field, 'key')
+      const name = typeof given === 'string' ? given : undefined
+      const key = name === undefined || taken.has(name) ? path : name
+      taken.add(key)
+      found.push({ key, name, path, depth, field })
+      walk(own(field, 'fields'), `${path}.fields`, depth + 1)
+    }
+  }
+  walk(own(own(form, 'model'), 'fields'), 'model.fields', 0)
+  if (typeof form === 'object' && form !== null) FOUND.set(form, found)
+  return found
+}
 
 /** A form's text in `language`: its catalogue's, or its default language's, said to stand in; or the text itself, which names no language. */
 function wordingOf(form: FormSchema, text: unknown, language: string): Wording | undefined {
   if (typeof text === 'string') return { text, lang: undefined, untranslated: true }
-  if (typeof text !== 'object' || text === null || !('$t' in text) || typeof text.$t !== 'string') return undefined
-  const { messages, defaultLocale } = form.i18n ?? {}
-  const said = (lang: string | undefined): string | undefined => (lang === undefined ? undefined : messages?.[lang]?.[text.$t as string])
-  const own = said(language)
-  if (own !== undefined) return { text: own, lang: language, untranslated: false }
-  const instead = said(defaultLocale)
-  return instead === undefined ? undefined : { text: instead, lang: defaultLocale, untranslated: true }
+  const id = own(text, '$t')
+  if (typeof id !== 'string') return undefined
+  const i18n = own(form, 'i18n')
+  const said = (lang: unknown): string | undefined => {
+    const words = typeof lang === 'string' ? own(own(own(i18n, 'messages'), lang), id) : undefined
+    return typeof words === 'string' ? words : undefined
+  }
+  const inPage = said(language)
+  if (inPage !== undefined) return { text: inPage, lang: language, untranslated: false }
+  const first = own(i18n, 'defaultLocale')
+  const instead = said(first)
+  return instead === undefined ? undefined : { text: instead, lang: first as string, untranslated: true }
 }
 
-const ofFields = (form: FormSchema, fields: readonly Field[], depth: number, language: string): Row[] =>
-  fields.flatMap((field) => [
-    {
-      key: field.key,
+const ofFields = (form: FormSchema, language: string): readonly Row[] =>
+  fieldsOf(form).map(({ key, name, depth, field }) => {
+    const type = own(field, 'type')
+    return {
+      key,
+      name,
       depth,
-      label: 'label' in field ? wordingOf(form, field.label, language) : undefined,
-      type: field.type,
-      required: 'required' in field && field.required === true,
+      label: wordingOf(form, own(field, 'label'), language),
+      type: typeof type === 'string' ? type : '',
+      required: own(field, 'required') === true,
       item: undefined,
-    },
-    ...ofFields(form, fieldsIn(field), depth + 1, language),
-  ])
+    }
+  })
 
 /** The rows of `read`, the Questionnaire read out, or of `form` where there is none or it cannot be read out. */
 export function rowsOf(read: ReadOut | undefined, form: FormSchema, language: string): readonly Row[] {
-  return read?.ok === true ? ofItems(read.items, 0) : ofFields(form, form.model.fields, 0, language)
+  return read?.ok === true ? ofItems(read.items, 0) : ofFields(form, language)
 }
 
-/** What a refusal is about: a field by its key, or what no row is: the form as a whole, what the host says of the referral, or the letter. */
-export type Place = { readonly kind: 'field'; readonly key: string } | { readonly kind: 'form' | 'context' | 'letter' }
+/** What a refusal is about: a field by its row's key, or what no row is: the form as a whole, what is said of it beside it, what the host says of the referral, or the letter. */
+export type Place = { readonly kind: 'field'; readonly key: string } | { readonly kind: 'form' | 'details' | 'context' | 'letter' }
 
-export const samePlace = (a: Place, b: Place): boolean => a.kind === b.kind && (a.kind !== 'field' || (b.kind === 'field' && a.key === b.key))
+/** What a place is known by, on the page too: the id of the control that chooses it. */
+export const placeId = (place: Place): string => (place.kind === 'field' ? `field-${place.key}` : `place-${place.kind}`)
+
+export const samePlace = (a: Place, b: Place): boolean => placeId(a) === placeId(b)
 
 /** `places` in their order, each once: two refusals of one field are one place to go to. */
-export const eachOnce = (places: readonly Place[]): readonly Place[] =>
-  places.filter((place, at) => places.findIndex((other) => samePlace(other, place)) === at)
+export const eachOnce = (places: readonly Place[]): readonly Place[] => [...new Map(places.map((place) => [placeId(place), place])).values()]
 
 /** The names and indices of a refusal's path, as health-core writes one, past its root. */
 const steps = (path: string): readonly (string | number)[] =>
@@ -74,39 +128,52 @@ const steps = (path: string): readonly (string | number)[] =>
     .map(([, index, quoted, name]) => (index !== undefined ? Number(index) : quoted !== undefined ? (JSON.parse(quoted) as string) : (name ?? '')))
     .slice(1)
 
-/** The key of the innermost field `path`, a refusal's of the form, passes through. */
-function fieldAt(form: FormSchema, path: readonly (string | number)[]): string | undefined {
+/** The key of the innermost of `fields` that `path`, past the form's root, passes through: down each `fields` and the index in it. */
+function fieldAt(fields: readonly Found[], path: readonly (string | number)[]): string | undefined {
+  if (path[0] !== 'model') return undefined
+  let at = 'model'
   let key: string | undefined
-  let fields: readonly Field[] = path[0] === 'model' ? form.model.fields : []
-  for (let at = 1; path[at] === 'fields' && typeof path[at + 1] === 'number'; at += 2) {
-    const field = fields[path[at + 1] as number]
-    if (field === undefined) break
-    key = field.key
-    fields = fieldsIn(field)
+  for (let step = 1; path[step] === 'fields' && typeof path[step + 1] === 'number'; step += 2) {
+    at = item(`${at}.fields`, path[step + 1] as number)
+    const found = byPath(fields).get(at)
+    if (found === undefined) break
+    key = found.key
   }
   return key
 }
 
-/** Every key of the form, a field's in a field included. */
-const keysOf = (fields: readonly Field[]): string[] => fields.flatMap((field) => [field.key, ...keysOf(fieldsIn(field))])
+const BY_PATH = new WeakMap<readonly Found[], ReadonlyMap<string, Found>>()
+
+function byPath(fields: readonly Found[]): ReadonlyMap<string, Found> {
+  const kept = BY_PATH.get(fields) ?? new Map(fields.map((field) => [field.path, field]))
+  BY_PATH.set(fields, kept)
+  return kept
+}
 
 /**
- * What the refusal at `path` is about. A path into the form passes through
- * the field it is wrong in; one into a rule is about the field the rule is
- * for; one into the answers is about the innermost field it names.
+ * What the refusal at `path`, of `result`, is about. A path into the form
+ * passes through the field it is wrong in; one into a rule is about the
+ * field the rule is for; one into the answers is about the innermost field
+ * it names; and one into the context, about what the page says beside the
+ * form, or for a document about the referral.
  */
-export function placeOf(path: string, form: FormSchema): Place {
+export function placeOf(path: string, form: FormSchema, result: ResultId): Place {
   const [root] = /^[^.[]+/.exec(path) ?? []
-  const inside = steps(path)
   if (root === 'pdf') return { kind: 'letter' }
-  if (root === 'context') return { kind: 'context' }
+  if (root === 'context') return { kind: result === 'document' ? 'context' : 'details' }
+  const fields = fieldsOf(form)
+  const at = (key: string | undefined): Place => (key === undefined ? { kind: 'form' } : { kind: 'field', key })
+  const inside = steps(path)
   if (root === 'answers') {
-    const keys = new Set(keysOf(form.model.fields))
-    const key = inside.findLast((step): step is string => typeof step === 'string' && keys.has(step))
-    return key === undefined ? { kind: 'form' } : { kind: 'field', key }
+    const names = new Set(fields.map(({ name }) => name))
+    return at(inside.findLast((step): step is string => typeof step === 'string' && names.has(step)))
   }
-  const rule = inside[0] === 'logic' && inside[1] === 'rules' && typeof inside[2] === 'number' ? form.logic?.rules?.[inside[2]] : undefined
-  // A rule names its field by where its answer goes, `address.city` for one in a group: the last name is its key.
-  const key = rule === undefined ? fieldAt(form, inside) : rule.target.split(/[.[\]]+/).findLast((step) => step !== '')
-  return key === undefined ? { kind: 'form' } : { kind: 'field', key }
+  if (inside[0] === 'logic' && inside[1] === 'rules' && typeof inside[2] === 'number') {
+    const rules = own(own(form, 'logic'), 'rules')
+    const target = own(Array.isArray(rules) ? rules[inside[2]] : undefined, 'target')
+    // A rule names its field by where its answer goes, `address.city` for one in a group: the last name is its key.
+    const last = typeof target === 'string' ? target.split(/[.[\]]+/).findLast((step) => step !== '') : undefined
+    return at(fields.find(({ name }) => name === last && last !== undefined)?.key)
+  }
+  return at(fieldAt(fields, inside))
 }

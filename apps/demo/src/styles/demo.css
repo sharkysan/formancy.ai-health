@@ -469,9 +469,15 @@ h1 {
     flex: 1;
   }
 
+  /* A line of its own for the title and the language, and one for what is done here. */
+  .bar::before {
+    order: 1;
+    flex-basis: 100%;
+    content: '';
+  }
+
   .bar .tabs {
     order: 1;
-    inline-size: 100%;
   }
 
   .choose.example {
@@ -483,6 +489,12 @@ h1 {
   .choose.example select {
     inline-size: 100%;
     max-inline-size: none;
+  }
+
+  .bar .open {
+    order: 1;
+    align-self: center;
+    margin-inline-start: auto;
   }
 
   .primary,

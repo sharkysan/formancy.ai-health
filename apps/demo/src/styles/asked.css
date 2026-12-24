@@ -1,0 +1,159 @@
+/*
+ * What the page asks its visitor for, over itself: a form of their own, what
+ * is said beside it, and a file let go on the page (0039). Colours as
+ * demo.css says.
+ */
+
+.dialog {
+  inline-size: min(34rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: 0;
+  overflow-y: auto;
+  color: var(--text);
+  background: var(--wb-panel);
+  border: 1px solid var(--edge-strong);
+  border-radius: 10px;
+}
+
+.dialog::backdrop {
+  background: var(--ground);
+  opacity: 0.75;
+}
+
+.dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.75rem 0 1.25rem;
+}
+
+.dialog h2 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.opener {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding: 0.75rem 1.25rem 1.25rem;
+}
+
+.opener > * {
+  inline-size: 100%;
+}
+
+.opener > .primary {
+  inline-size: auto;
+}
+
+.primary:disabled {
+  color: var(--muted);
+  cursor: default;
+  background: none;
+  border-color: var(--edge-strong);
+}
+
+/* The file input is there for the keyboard and a screen reader, over the words that name it. */
+.file {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-block-size: 4rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--edge-strong);
+  border-radius: 7px;
+}
+
+.file:hover {
+  background: var(--wb-surface);
+}
+
+.file span span {
+  display: block;
+  color: var(--muted);
+}
+
+.file input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.file:focus-within {
+  outline: 2px solid var(--server);
+  outline-offset: 2px;
+}
+
+.field label,
+label.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.field input,
+.field select,
+.field textarea,
+.find input {
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.625rem;
+  color: var(--text);
+  background: var(--ground);
+  border: 1px solid var(--edge-strong);
+  border-radius: 7px;
+}
+
+.field textarea {
+  font-family: var(--wb-mono);
+  font-size: 0.8125rem;
+  resize: vertical;
+}
+
+.hint,
+.aside {
+  color: var(--muted);
+}
+
+.wrong {
+  color: var(--invalid);
+}
+
+/* Over everything while a file is held over the page; it takes no pointer, so that the file lands on the page. */
+.let-go {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  font-weight: 600;
+  pointer-events: none;
+  background: var(--wb-surface);
+  border: 2px dashed var(--client);
+  opacity: 0.94;
+}
+
+/* ---------------------------------------------------------- where there is less room */
+
+/* Nothing is let go on a page from a finger. */
+@media (hover: none) {
+  .file span span {
+    display: none;
+  }
+}
+
+/* Smaller, a phone's browser would draw the page nearer for each one touched. */
+@media (max-width: 40rem) {
+  .field input,
+  .field select,
+  .field textarea,
+  .find input {
+    min-block-size: 2.75rem;
+    font-size: 1rem;
+  }
+}

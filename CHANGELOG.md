@@ -16,6 +16,14 @@ later.
   with npm, since Node 25 and later ship no corepack. No package's code
   changed.
   ([0031](docs/decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md))
+- **The demo opens a form of your own.** Choose its JSON file, paste it or let
+  it go on the page, and see its Questionnaire, or each field that cannot be
+  one and why, at its line in the form: the first question a vendor has, and
+  it no longer takes an installation to ask it. The base of the canonical,
+  the version, the status and the languages are yours to say, as your
+  application's call would. The form is read in the browser, and sent and
+  kept nowhere.
+  ([0039](docs/decisions/0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md))
 - **The demo is a workbench, and no longer a page to scroll through.** One
   line at its head says whether everything is made, or what is refused, and
   leads there. Under it stand the form's fields in a list and the result

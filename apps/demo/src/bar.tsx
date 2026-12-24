@@ -1,5 +1,5 @@
 /** The head of the page: the way back to formancy.ai, what is open, what of it is shown, and the page's language. */
-import { EXAMPLES, type ExampleId } from './examples.js'
+import { EXAMPLES, type OpenedId } from './examples.js'
 import { Icon } from './icons.js'
 import { LINKS } from './links.js'
 import { LANGUAGES, WORDS, type Language, type Words } from './words/index.js'
@@ -10,8 +10,11 @@ export type View = 'fields' | 'fill'
 const VIEWS: readonly View[] = ['fields', 'fill']
 
 interface BarProps {
-  readonly example: ExampleId
-  readonly onExample: (id: ExampleId) => void
+  readonly example: OpenedId
+  readonly onExample: (id: OpenedId) => void
+  /** The visitor's own form's title, once there is one: it stays in the choice beside the examples. */
+  readonly own: string | undefined
+  readonly onOpen: () => void
   readonly view: View
   readonly onView: (view: View) => void
   readonly language: Language
@@ -20,7 +23,7 @@ interface BarProps {
   readonly words: Words
 }
 
-export function Bar({ example, onExample, view, onView, language, onLanguage, covered, words }: BarProps) {
+export function Bar({ example, onExample, own, onOpen, view, onView, language, onLanguage, covered, words }: BarProps) {
   return (
     <header className="bar" inert={covered}>
       <a className="home" href={LINKS.home} aria-label={words.home}>
@@ -37,7 +40,8 @@ export function Bar({ example, onExample, view, onView, language, onLanguage, co
       </div>
       <label className="choose example">
         <span>{words.example.label}</span>
-        <select value={example} onChange={(event) => onExample(event.target.value as ExampleId)}>
+        <select value={example} onChange={(event) => onExample(event.target.value as OpenedId)}>
+          {own === undefined ? null : <option value="own">{words.example.own(own)}</option>}
           {EXAMPLES.map((each) => (
             <option key={each} value={each}>
               {each === 'sample' ? words.example.sample : words.refused.cases[each].heading}
@@ -45,6 +49,9 @@ export function Bar({ example, onExample, view, onView, language, onLanguage, co
           ))}
         </select>
       </label>
+      <button type="button" className="primary open" onClick={onOpen}>
+        {words.open.button}
+      </button>
       <label className="choose">
         <span>{words.language}</span>
         <select value={language} onChange={(event) => onLanguage(event.target.value as Language)}>

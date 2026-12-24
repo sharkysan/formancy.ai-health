@@ -6,6 +6,7 @@ const PATHS = {
   previous: 'M8 13V3M4 7l4-4 4 4',
   next: 'M8 3v10M4 9l4 4 4-4',
   close: 'm4 4 8 8M12 4l-8 8',
+  file: 'M4 2.5h5l3 3v8H4zM9 2.5v3h3',
 } as const
 
 export function Icon({ name }: { readonly name: keyof typeof PATHS }) {

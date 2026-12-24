@@ -90,9 +90,12 @@ export function questionnaireOf(sample: Sample): Outcome {
   ).outcome
 }
 
-/** The QuestionnaireResponse health-questionnaire makes of `answers`, claiming CH ORF's response profile, as the CH ORF document carries it. */
-export function responseOf(sample: Sample, answers: unknown): { readonly outcome: Outcome; readonly resource?: QuestionnaireResponse } {
-  const context = { ...sample.responseContext, profiles: [PROFILES.questionnaireResponse] }
+/** The QuestionnaireResponse health-questionnaire makes of `answers`, claiming CH ORF's response profile, as the CH ORF document carries it, unless `context` says otherwise. */
+export function responseOf(
+  sample: Sample,
+  answers: unknown,
+  context: ResponseContext = { ...sample.responseContext, profiles: [PROFILES.questionnaireResponse] },
+): { readonly outcome: Outcome; readonly resource?: QuestionnaireResponse } {
   return attempt(
     () => toQuestionnaireResponse(sample.form, answers, context),
     ({ questionnaireResponse }) => questionnaireResponse,
@@ -116,6 +119,18 @@ export interface Answered {
 export function answeredOf(sample: Sample, answers: unknown): Answered {
   const response = responseOf(sample, answers)
   return { response: response.outcome, document: response.resource === undefined ? undefined : documentOf(sample, response.resource) }
+}
+
+/**
+ * What the answers to a visitor's own form make (0039): the response, which
+ * claims no country's profile. Refused for nothing but required
+ * answers that are missing, it is made in progress instead, and `missing`
+ * says how many: a form just opened has no answers, and is not broken.
+ */
+export function answeredOwnOf(sample: Sample, answers: unknown): { readonly response: Outcome; readonly missing: number } {
+  const response = responseOf(sample, answers, sample.responseContext).outcome
+  if (response.kind !== 'refused' || response.refusals.some(({ rule }) => rule !== 'required')) return { response, missing: 0 }
+  return { response: responseOf(sample, answers, { ...sample.responseContext, status: 'in-progress' }).outcome, missing: response.refusals.length }
 }
 
 /**

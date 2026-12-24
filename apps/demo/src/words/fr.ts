@@ -3,24 +3,58 @@
  * French typography asks and formancy's own French keeps.
  */
 import type { Words } from './index.js'
+import { languageName } from './language-name.js'
 
 export const fr = {
   name: 'Français',
   language: 'Langue',
   skip: 'Aller à la démo',
   title: 'Formancy Health – Démo',
-  lead: 'Formancy Health exporte les formulaires formancy, les réponses d’une personne à ceux-ci et les PDF que rend Formancy Report en ressources du standard HL7® FHIR®, adaptées aux profils d’un pays : pour l’instant, CH Core et CH ORF, ceux de la Suisse. Ici, il s’exécute dans votre navigateur, sur une demande de transfert fictive.',
+  lead: 'Formancy Health exporte les formulaires formancy, les réponses d’une personne à ceux-ci et les PDF que rend Formancy Report en ressources du standard HL7® FHIR®, adaptées aux profils d’un pays : pour l’instant, CH Core et CH ORF, ceux de la Suisse. Ici, il s’exécute dans votre navigateur, sur une demande de transfert fictive ou sur votre propre formulaire.',
   banner:
-    'Cette démo fonctionne avec des données fictives, et les données réelles de patients n’y ont pas leur place. Ce que vous saisissez est transformé ici, dans votre navigateur, en ressources FHIR : cette page ne l’envoie nulle part et n’en conserve rien. Si vous rechargez ou fermez la page, vos réponses sont perdues.',
+    'Cette démo fonctionne avec des données fictives, et les données réelles de patients n’y ont pas leur place. Ce que vous saisissez ou ouvrez est transformé ici, dans votre navigateur, en ressources FHIR : cette page ne l’envoie nulle part et n’en conserve rien. Si vous rechargez ou fermez la page, tout cela est perdu.',
   formancy: { 'form.submit': 'Vers les ressources' },
   home: 'Vers formancy.ai',
   views: { label: 'Vue', fields: 'Champs', fill: 'Remplir' },
-  example: { label: 'Exemple', sample: 'Demande de transfert' },
+  example: { label: 'Exemple', sample: 'Demande de transfert', own: (title) => `Votre formulaire : ${title}` },
+  open: {
+    button: 'Ouvrir un formulaire',
+    heading: 'Ouvrir votre formulaire',
+    file: 'Choisir un fichier JSON',
+    orLetGo: 'ou le déposer n’importe où sur la page',
+    paste: 'Ou coller le JSON ici',
+    go: 'Ouvrir',
+    stays:
+      'Le formulaire reste dans ce navigateur : cette page ne l’envoie nulle part et n’en conserve rien. Les données réelles de patients n’y ont pas leur place.',
+    letGo: 'Déposer le formulaire ici',
+    why: {
+      long: 'C’est trop grand ou trop imbriqué pour cette page.',
+      json: 'Ce n’est pas du JSON.',
+      form: 'Ce JSON n’est pas un formulaire formancy : il n’a pas de « model ».',
+      unread: 'Le navigateur ne peut pas lire le fichier.',
+    },
+  },
+  details: {
+    heading: 'Indications sur le Questionnaire',
+    intro: 'Ce qu’un formulaire ne dit pas de lui-même. Dans votre application, c’est l’appel qui le donne.',
+    base: 'Base des canoniques',
+    baseIs: 'Un nom sous lequel se trouvent vos définitions. Personne ne l’appelle.',
+    version: 'Version',
+    versionIs: 'Le numéro de la version publiée ; vide tant qu’il n’y en a pas.',
+    status: 'Statut',
+    statuses: { draft: 'Brouillon (draft)', active: 'Actif (active)', retired: 'Retiré (retired)', unknown: 'Inconnu (unknown)' },
+    languages: 'Autres langues',
+    languagesAre: 'Chaque texte doit exister dans chacune d’elles. Séparées par des virgules, par exemple de, it.',
+    apply: 'Appliquer',
+    change: 'Modifier les indications',
+  },
   form: {
     heading: 'Le formulaire',
     sample: 'L’exemple, inchangé : le contrôle du validateur juge ces ressources mêmes en CI, octet pour octet.',
     changed: 'Modifiés par vous et non validés : la QuestionnaireResponse et le document CH ORF.',
     broken: 'Cet exemple est faux à un endroit, exprès.',
+    own: 'Votre formulaire. Aucun validateur ne contrôle ici ce qui en est fait.',
+    undrawn: 'formancy ne peut pas dessiner ce formulaire ici.',
     reset: 'Réinitialiser',
   },
   verdict: {
@@ -37,25 +71,41 @@ export const fr = {
           ? 'Pas de document de la lettre : une indication est refusée.'
           : `Pas de document de la lettre : ${String(count)} indications sont refusées.`,
     },
+    own: {
+      made: 'Fait : le Questionnaire et les réponses.',
+      missing: (count) =>
+        count === 1
+          ? 'Le Questionnaire est fait. Il manque encore une réponse obligatoire.'
+          : `Le Questionnaire est fait. Il manque encore ${String(count)} réponses obligatoires.`,
+    },
     toPlace: 'À l’endroit',
     toNextPlace: 'À l’endroit suivant',
   },
-  places: { form: 'Le formulaire dans son ensemble', context: 'Indications sur la demande', letter: 'La lettre' },
+  places: { form: 'Le formulaire dans son ensemble', details: 'Indications sur le Questionnaire', context: 'Indications sur la demande', letter: 'La lettre' },
   list: {
     heading: 'Les champs',
     field: 'Champ',
     fromForm: 'Il n’y a pas de Questionnaire : la liste montre donc les champs du formulaire.',
+    find: 'Chercher un champ',
+    none: 'Aucun champ ne porte ce nom.',
   },
   why: {
     version: 'Rien ici ne lit cette version de la spec des formulaires.',
     unmapped: 'Le Questionnaire n’a rien qui dise cela.',
     required: 'La question est obligatoire et n’a pas de réponse.',
     bound: 'La réponse est hors de ce que la question permet.',
-    grammar: 'La réponse n’a pas la forme que demande son type.',
+    grammar: 'Cette indication n’a pas la forme que demande son type.',
+    range: 'Cette indication est hors de ce que permet son type.',
+    invalid: 'formancy lui-même n’admet pas cela dans un formulaire.',
+    missing: 'Un texte nécessaire manque, ou manque dans une des langues demandées.',
+    option: 'La réponse n’est aucune des options que propose la question.',
+    'answer-type': 'La réponse n’est pas du genre que demande la question.',
+    'language-tag': 'Ce n’est pas un code de langue tel qu’il s’écrit ici, par exemple fr ou de-CH.',
     'check-digit': 'Le chiffre de contrôle ne correspond pas aux autres chiffres.',
     mismatch: 'Le PDF dit de lui-même autre chose que ce qui en est déclaré.',
     other: 'Le paquet refuse cet endroit.',
   },
+  missingIn: (tag) => `Un texte manque dans une langue demandée : ${languageName(tag, 'fr')}.`,
   results: {
     label: 'Résultat',
     tabs: { questionnaire: 'Questionnaire', response: 'Réponses', document: 'Document CH ORF', letter: 'Lettre' },
@@ -63,6 +113,7 @@ export const fr = {
     previous: 'Champ précédent',
     next: 'Champ suivant',
     close: 'Fermer',
+    more: (count) => (count === 1 ? 'Et un refus de plus.' : `Et ${String(count)} refus de plus.`),
     placeInForm: 'L’endroit dans le formulaire',
     translations: (count) => (count === 1 ? '1 traduction' : `${String(count)} traductions`),
     long: (letters) => `tout afficher (${letters} caractères)`,

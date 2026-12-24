@@ -23,9 +23,12 @@ import type { Sample } from './exports.js'
 export const EXAMPLES = ['sample', 'version', 'unmapped', 'ahv', 'gln', 'not-pdfa'] as const
 export type ExampleId = (typeof EXAMPLES)[number]
 
-/** What is open: a referral, its form and its answers, and the letter that goes with it. */
+/** What is open, by its name: an example, or the visitor's own form (own.ts). */
+export type OpenedId = ExampleId | 'own'
+
+/** What is open: a referral, its form and its answers, and the letter that goes with it; or a form of the visitor's own, which has no referral and no letter of its own. */
 export interface Opened {
-  readonly id: ExampleId
+  readonly id: OpenedId
   readonly sample: Sample
   /** The PDF the letter's document carries, declared PDF/A-2b. */
   readonly letter: Uint8Array

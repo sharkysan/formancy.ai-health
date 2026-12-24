@@ -4,15 +4,16 @@
  * here too (`formancy`), and an Italian page draws none of them in English.
  */
 import type { Words } from './index.js'
+import { languageName } from './language-name.js'
 
 export const it = {
   name: 'Italiano',
   language: 'Lingua',
   skip: 'Vai alla demo',
   title: 'Formancy Health – Demo',
-  lead: 'Formancy Health esporta i moduli formancy, le risposte di una persona e i PDF resi da Formancy Report come risorse dello standard HL7® FHIR®, adattate ai profili di un paese: per ora, CH Core e CH ORF della Svizzera. Qui funziona nel vostro browser, su una richiesta di consulto fittizia.',
+  lead: 'Formancy Health esporta i moduli formancy, le risposte di una persona e i PDF resi da Formancy Report come risorse dello standard HL7® FHIR®, adattate ai profili di un paese: per ora, CH Core e CH ORF della Svizzera. Qui funziona nel vostro browser, su una richiesta di consulto fittizia o su un vostro modulo.',
   banner:
-    'Questa demo funziona con dati fittizi: i dati reali dei pazienti non vanno inseriti qui. Ciò che inserite viene trasformato qui, nel vostro browser, in risorse FHIR: questa pagina non lo invia da nessuna parte e non ne conserva nulla. Se ricaricate o chiudete la pagina, le vostre risposte vanno perse.',
+    'Questa demo funziona con dati fittizi: i dati reali dei pazienti non vanno inseriti qui. Ciò che inserite o aprite viene trasformato qui, nel vostro browser, in risorse FHIR: questa pagina non lo invia da nessuna parte e non ne conserva nulla. Se ricaricate o chiudete la pagina, va tutto perso.',
   // 'form.submit' labels the submit control in every language; in Italian
   // 'form.required' too, the hint a required group says, so that a group
   // the form gains is not announced in English; the count of characters
@@ -31,12 +32,45 @@ export const it = {
   },
   home: 'A formancy.ai',
   views: { label: 'Vista', fields: 'Campi', fill: 'Compila' },
-  example: { label: 'Esempio', sample: 'Richiesta di consulto' },
+  example: { label: 'Esempio', sample: 'Richiesta di consulto', own: (title) => `Il vostro modulo: ${title}` },
+  open: {
+    button: 'Aprire un modulo',
+    heading: 'Aprire il vostro modulo',
+    file: 'Scegliere un file JSON',
+    orLetGo: 'o rilasciarlo in un punto qualsiasi della pagina',
+    paste: 'Oppure incollare qui il JSON',
+    go: 'Aprire',
+    stays:
+      'Il modulo resta in questo browser: questa pagina non lo invia da nessuna parte e non ne conserva nulla. I dati reali dei pazienti non vanno inseriti.',
+    letGo: 'Rilasciare qui il modulo',
+    why: {
+      long: 'È troppo grande o troppo annidato per questa pagina.',
+      json: 'Questo non è JSON.',
+      form: 'Questo JSON non è un modulo formancy: non ha un «model».',
+      unread: 'Il browser non riesce a leggere il file.',
+    },
+  },
+  details: {
+    heading: 'Indicazioni sul Questionnaire',
+    intro: 'Ciò che un modulo non dice di sé. Nella vostra applicazione lo fornisce la chiamata.',
+    base: 'Base dei canonici',
+    baseIs: 'Un nome sotto cui stanno le vostre definizioni. Nessuno lo richiama.',
+    version: 'Versione',
+    versionIs: 'Il numero della versione pubblicata; vuoto finché non ce n’è una.',
+    status: 'Stato',
+    statuses: { draft: 'Bozza (draft)', active: 'Attivo (active)', retired: 'Ritirato (retired)', unknown: 'Sconosciuto (unknown)' },
+    languages: 'Altre lingue',
+    languagesAre: 'Ogni testo deve esistere in ciascuna. Separate da virgole, per esempio de, fr.',
+    apply: 'Applicare',
+    change: 'Modificare le indicazioni',
+  },
   form: {
     heading: 'Il modulo',
     sample: 'L’esempio, invariato: il controllo del validatore giudica in CI proprio queste risorse, byte per byte.',
     changed: 'Modificati da voi e non validati: la QuestionnaireResponse e il documento CH ORF.',
     broken: 'Questo esempio è sbagliato in un punto, di proposito.',
+    own: 'Il vostro modulo. Nessun validatore controlla qui ciò che ne viene fatto.',
+    undrawn: 'formancy non può disegnare questo modulo qui.',
     reset: 'Ripristina',
   },
   verdict: {
@@ -52,25 +86,41 @@ export const it = {
           ? 'Nessun documento della lettera: un’indicazione è rifiutata.'
           : `Nessun documento della lettera: ${String(count)} indicazioni sono rifiutate.`,
     },
+    own: {
+      made: 'Fatto: il Questionnaire e le risposte.',
+      missing: (count) =>
+        count === 1
+          ? 'Il Questionnaire è fatto. Manca ancora una risposta obbligatoria.'
+          : `Il Questionnaire è fatto. Mancano ancora ${String(count)} risposte obbligatorie.`,
+    },
     toPlace: 'Al punto',
     toNextPlace: 'Al punto seguente',
   },
-  places: { form: 'Il modulo nel suo insieme', context: 'Indicazioni sulla richiesta', letter: 'La lettera' },
+  places: { form: 'Il modulo nel suo insieme', details: 'Indicazioni sul Questionnaire', context: 'Indicazioni sulla richiesta', letter: 'La lettera' },
   list: {
     heading: 'I campi',
     field: 'Campo',
     fromForm: 'Non c’è un Questionnaire: l’elenco mostra quindi i campi del modulo.',
+    find: 'Cercare un campo',
+    none: 'Nessun campo si chiama così.',
   },
   why: {
     version: 'Nulla qui legge questa versione della spec dei moduli.',
     unmapped: 'Il Questionnaire non ha nulla che lo dica.',
     required: 'La domanda è obbligatoria e non ha risposta.',
     bound: 'La risposta è fuori da ciò che la domanda consente.',
-    grammar: 'La risposta non ha la forma che il suo tipo richiede.',
+    grammar: 'Questa indicazione non ha la forma che il suo tipo richiede.',
+    range: 'Questa indicazione è fuori da ciò che il suo tipo consente.',
+    invalid: 'formancy stesso non ammette questo in un modulo.',
+    missing: 'Manca un testo necessario, o manca in una delle lingue richieste.',
+    option: 'La risposta non è una delle opzioni che la domanda offre.',
+    'answer-type': 'La risposta non è del genere che la domanda richiede.',
+    'language-tag': 'Questo non è un codice di lingua come si scrive qui, per esempio fr o de-CH.',
     'check-digit': 'La cifra di controllo non corrisponde alle altre cifre.',
     mismatch: 'Il PDF dice di sé altro da ciò che ne viene dichiarato.',
     other: 'Il pacchetto rifiuta questo punto.',
   },
+  missingIn: (tag) => `Manca un testo in una lingua richiesta: ${languageName(tag, 'it')}.`,
   results: {
     label: 'Risultato',
     tabs: { questionnaire: 'Questionnaire', response: 'Risposte', document: 'Documento CH ORF', letter: 'Lettera' },
@@ -78,6 +128,7 @@ export const it = {
     previous: 'Campo precedente',
     next: 'Campo seguente',
     close: 'Chiudi',
+    more: (count) => (count === 1 ? 'E un altro rifiuto.' : `E altri ${String(count)} rifiuti.`),
     placeInForm: 'Il punto nel modulo',
     translations: (count) => (count === 1 ? '1 traduzione' : `${String(count)} traduzioni`),
     long: (letters) => `mostra tutto (${letters} caratteri)`,

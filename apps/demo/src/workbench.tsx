@@ -5,21 +5,23 @@
  * the field chosen (0038).
  */
 import type { Placement } from '@formancy/health-corpus/documents'
+import type { FormSchema } from '@formancy/spec'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Asked, useAsking } from './asking.js'
 import { Bar, type View } from './bar.js'
 import { Detail } from './detail.js'
 import { targetOf, type FieldTarget } from './engine.js'
-import type { ExampleId, Letters } from './examples.js'
+import type { Letters, Opened, OpenedId } from './examples.js'
 import type { Sample } from './exports.js'
 import type { Facts } from './facts.js'
-import { FieldList, rowId } from './field-list.js'
+import { FieldList } from './field-list.js'
 import { Fill } from './fill.js'
-import { firstVerdict, useMade, type Made } from './made.js'
+import { firstPlace, useMade, type Made } from './made.js'
 import { useNarrow } from './narrow.js'
 import type { ResultId } from './results.js'
-import { eachOnce, samePlace, type Place } from './rows.js'
+import { eachOnce, placeId, samePlace, type Place } from './rows.js'
 import { TO_RESULT, VerdictLine } from './verdict-line.js'
-import { useWork, type Work } from './work.js'
+import { titleOf, useWork, type Work } from './work.js'
 import type { Language, Words } from './words/index.js'
 
 export interface WorkbenchProps {
@@ -71,7 +73,8 @@ interface Ways extends Showing {
   readonly toNextPlace: () => void
   readonly toField: () => void
   readonly toResult: () => void
-  readonly toExample: (id: ExampleId) => void
+  readonly toExample: (id: OpenedId) => void
+  readonly toOwn: (form: FormSchema) => void
   readonly reset: () => void
   readonly step: (by: 1 | -1) => void
   readonly close: () => void
@@ -95,8 +98,14 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
   const after = useAfterDrawing()
   const cameFrom = useRef<HTMLElement | null>(null)
   const { view, result, chosen } = showing
-  const targetAt = (place: Place) => (place.kind === 'field' ? targetOf(engine, place.key) : undefined)
+  const targetAt = (place: Place) => (place.kind === 'field' && engine !== undefined ? targetOf(engine, place.key) : undefined)
   const target = targetAt(chosen)
+  /** To what was just opened: at the first place it is refused, or at its first field. */
+  const goTo = (next: Opened) => {
+    const first = firstPlace(next, placement)
+    show({ view: 'fields', result: first.result, chosen: first.place })
+    return first
+  }
   return {
     ...showing,
     target,
@@ -109,7 +118,7 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
       const control = view === 'fill' ? targetAt(next) : undefined
       const drawn = control?.shown === true
       show({ chosen: next, result: verdict.result, view: drawn ? 'fill' : 'fields' })
-      after(() => (drawn ? toControl(control.id) : document.getElementById(rowId(next))?.focus()))
+      after(() => (drawn ? toControl(control.id) : document.getElementById(placeId(next))?.focus()))
     },
     toField: () => {
       if (target === undefined) return
@@ -124,14 +133,11 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
       onCovered(narrow)
       after(() => refs.heading.current?.focus())
     },
-    toExample: (id) => {
-      const next = work.choose(id)
-      const first = firstVerdict(next, placement)
-      show({
-        view: 'fields',
-        result: first.verdict.kind === 'made' ? 'questionnaire' : first.verdict.result,
-        chosen: first.refused[0]?.place ?? field(next.sample.form.model.fields[0]?.key),
-      })
+    toExample: (id) => goTo(work.choose(id)),
+    toOwn: (form) => {
+      const { place } = goTo(work.openOwn(form))
+      // What opened it is gone, and the keyboard goes to where the form is read.
+      after(() => document.getElementById(placeId(place))?.focus())
     },
     reset: () => {
       work.reset()
@@ -148,7 +154,7 @@ function useWays({ work, made, placement, narrow, onCovered, refs }: WaysOver): 
       show({})
       // In the list, to the row now chosen, which the steps may have moved on; over the form, to the control that brought the
       // result up, or the way to it where the browser gave that no keyboard.
-      after(() => (view === 'fields' ? document.getElementById(rowId(chosen)) : (cameFrom.current ?? document.getElementById(TO_RESULT)))?.focus())
+      after(() => (view === 'fields' ? document.getElementById(placeId(chosen)) : (cameFrom.current ?? document.getElementById(TO_RESULT)))?.focus())
     },
   }
 }
@@ -166,10 +172,15 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
   }, [narrow, onCovered])
   const { view, result, chosen, show } = ways
   const { opened } = work
+  const asking = useAsking(ways.toOwn)
+  const onDetails = opened.id === 'own' ? asking.details : undefined
   return (
     <>
+      <Asked asking={asking} context={opened.sample.questionnaireContext} onContext={work.describe} words={words} />
       <Bar
         example={opened.id}
+        own={work.own === undefined ? undefined : titleOf(work.own)}
+        onOpen={asking.form}
         onExample={ways.toExample}
         view={view}
         // What a change of an answer makes is the response; what the list reads is the Questionnaire.
@@ -184,6 +195,9 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
           <VerdictLine
             verdict={made.verdict}
             answers={made.answers}
+            changed={made.changed}
+            missing={made.missing}
+            onDetails={onDetails}
             answersRef={answersLine}
             onNextPlace={ways.toNextPlace}
             onReset={ways.reset}
@@ -228,12 +242,15 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
             </section>
             <Detail
               results={made.results}
+              offered={made.offered}
               result={result}
+              file={made.fileOf(result)}
               onResult={(next) => show({ result: next })}
               chosen={chosen}
               row={chosen.kind === 'field' ? made.rows.find(({ key }) => key === chosen.key) : undefined}
               target={ways.target}
               onField={ways.toField}
+              onDetails={onDetails}
               onStep={ways.step}
               onClose={ways.close}
               fresh={made.freshOf(result)}
