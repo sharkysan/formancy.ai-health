@@ -391,7 +391,7 @@ lists what the claim does not cover.
 | `@formancy/report-render-pdf` | 0.3.0 | the manifest of `@formancy/health-corpus` |
 | `@formancy/report-runtime` | 0.3.0 | the manifest of `@formancy/health-corpus` |
 | `@formancy/report-spec` | 0.3.0 | the manifest of `@formancy/health-corpus` |
-| `@formancy/spec` | 0.15.0 | the manifest of `@formancy/health-ch`, `@formancy/health-questionnaire` |
+| `@formancy/spec` | 0.17.0 | the manifest of `@formancy/health-ch`, `@formancy/health-questionnaire` |
 | Node | `>=22.13.0`; CI runs `^26.15.1`, and the install gate 22 | the root `engines`; `.github/node-version`, `.node-version` |
 | TypeScript | 6.0.3, declared `~6.0.3` | `pnpm-workspace.yaml` |
 | pnpm | 12.4.2, which CI installs with npm | the root `packageManager` |

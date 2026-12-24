@@ -45,6 +45,10 @@ table {
   border-collapse: collapse;
 }
 
+tbody {
+  border-block-end: 1px solid var(--edge);
+}
+
 caption span {
   color: var(--muted);
 }
@@ -64,7 +68,7 @@ th {
   color: var(--muted);
   text-align: start;
   white-space: nowrap;
-  background: var(--wb-bench);
+  background: var(--wb-panel);
 }
 
 td {
@@ -135,12 +139,14 @@ td.when {
 
 tbody tr {
   cursor: pointer;
+}
+
+tbody tr:hover {
   background: var(--wb-panel);
 }
 
-tbody tr:hover,
 tbody tr.chosen {
-  background: var(--wb-surface);
+  background: var(--chosen);
 }
 
 td button {

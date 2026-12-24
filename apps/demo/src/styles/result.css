@@ -11,7 +11,7 @@
   min-inline-size: 0;
   min-block-size: 0;
   overflow-y: auto;
-  background: var(--wb-panel);
+  background: var(--wb-surface);
   border-inline-start: 1px solid var(--edge);
 }
 
@@ -131,7 +131,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   border-block-start: 1px solid var(--edge);
-  scrollbar-color: var(--edge-strong) var(--wb-panel);
+  scrollbar-color: var(--edge-strong) var(--wb-surface);
 }
 
 .json:focus-visible {
@@ -159,7 +159,7 @@
 
 .line.chosen {
   color: var(--text);
-  background: var(--wb-surface);
+  background: var(--chosen);
 }
 
 .line.fresh {
@@ -269,7 +269,7 @@
   align-items: center;
   justify-content: flex-end;
   padding: 0.5rem 0.75rem 0.5rem 1rem;
-  background: var(--wb-bench);
+  background: var(--wb-panel);
   border-block-start: 1px solid var(--edge);
 }
 

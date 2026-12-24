@@ -444,7 +444,7 @@
         },
         {
           "area": "demo",
-          "says": "The demo's read-out leads to no radio group, set of tick boxes, ranking or matrix, since formancy's React renderer 0.15.0 draws none of them as a control of the id its engine mints that takes the keyboard, and the page does not guess at the ids it makes of its own.",
+          "says": "The demo's read-out leads to no radio group, set of tick boxes, ranking or matrix, since formancy's React renderer 0.17.0 draws none of them as a control of the id its engine mints that takes the keyboard, and the page does not guess at the ids it makes of its own.",
           "heldBy": "apps/demo/src/engine.test.ts"
         }
       ]
@@ -470,11 +470,11 @@
       ]
     },
     "0015": {
-      "reviewed": "sha256:5c2f285dd665123855fcc7df7077fe801a9a4d7d1c5fe79ae7161806997d5e40",
+      "reviewed": "sha256:130db1a437e3fe6f0d68d46dce666c7bc896ee66af36df99c0e6eb8e18b1c9e3",
       "limitations": [
         {
           "area": "demo",
-          "says": "The demo wears formancy.ai's room as `@formancy/themes` 0.15.0 ships it, imported and copied nowhere, so its colours change only when this repository adopts a release that moves them, and are held to that package's `room.css`, not to formancy.ai's admin, which formancy holds to it.",
+          "says": "The demo wears formancy.ai's room as `@formancy/themes` 0.17.0 ships it, imported and copied nowhere, so its colours change only when this repository adopts a release that moves them, and are held to that package's `room.css`, not to formancy.ai's admin, which formancy holds to it.",
           "heldBy": "apps/demo/scripts/gate-page.test.mjs"
         },
         {
@@ -487,7 +487,7 @@
         },
         {
           "area": "forms",
-          "says": "The packages read forms through `@formancy/spec` 0.15.0, and Formancy Report 0.3.0 depends on 0.12.0, so an application that installs Report 0.3.0 beside them holds both copies; Report hashes its own definitions with its copy and names none of its types, so nothing one copy makes reaches the other."
+          "says": "The packages read forms through `@formancy/spec` 0.17.0, and Formancy Report 0.3.0 depends on 0.12.0, so an application that installs Report 0.3.0 beside them holds both copies; Report hashes its own definitions with its copy and names none of its types, so nothing one copy makes reaches the other."
         }
       ]
     },
@@ -570,11 +570,11 @@
       ]
     },
     "0020": {
-      "reviewed": "sha256:20ad679066ec7c20574f755edb6070fd92776871ec3ea0652565df832f39372b",
+      "reviewed": "sha256:e80c116b7cea27528388bb7d0590e0d38677662956241989338bfa46e75e51a9",
       "limitations": [
         {
           "area": "demo",
-          "says": "The demo's Italian for formancy's character counts and errors is the page's own translation, given for the states a visitor reaches; a word formancy 0.15.0's renderer draws in another state, which formancy ships no Italian for, falls back to English on an Italian page.",
+          "says": "The demo's Italian for formancy's character counts and errors is the page's own translation, given for the states a visitor reaches; a word formancy 0.17.0's renderer draws in another state, which formancy ships no Italian for, falls back to English on an Italian page.",
           "heldBy": "apps/demo/src/journey.test.tsx"
         },
         {
@@ -850,6 +850,21 @@
           "area": "demo",
           "says": "The program the demo shows names no release: the page is built from main, and packages installed from npm may make something else once the two differ.",
           "heldBy": "apps/demo/src/program.test.ts"
+        }
+      ]
+    },
+    "0042": {
+      "reviewed": "sha256:6e2e126709e91422dafe9f9da7fe44a61c04d980a8ddef10eeca9ca6f8b3a39f",
+      "limitations": [
+        {
+          "area": "answers",
+          "says": "A submission that holds an answer formancy set aside when a draft was resumed on a changed form, under `__orphaned` at its top or in a row, is refused as `unknown` where it stands: whether that answer may be left out is the host's to say.",
+          "heldBy": "packages/health-questionnaire/src/response.test.ts"
+        },
+        {
+          "area": "demo",
+          "says": "The demo has one colour scheme, formancy.ai's light room, whatever scheme a visitor's system asks for.",
+          "heldBy": "apps/demo/scripts/gate-page.test.mjs"
         }
       ]
     }

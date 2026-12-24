@@ -2,7 +2,7 @@
  * A formancy form as an SDC Questionnaire for FHIR R4, or refused whole
  * (0006).
  *
- * The form is read through `@formancy/spec` 0.15.0, as formancy defines it:
+ * The form is read through `@formancy/spec` 0.17.0, as formancy defines it:
  * a version this package does not read is refused before anything else,
  * since nothing is known about what it means, and a form formancy's own
  * validator refuses is refused with each of its errors' paths. Then every
@@ -30,7 +30,7 @@ import { Texts } from './texts.js'
 
 /**
  * The form spec versions this package maps: the seven `@formancy/spec`
- * 0.15.0 reads (its `SPEC_VERSIONS`), each a superset of the one before.
+ * 0.17.0 reads (its `SPEC_VERSIONS`), each a superset of the one before.
  * 5 to 7 add no field type and change nothing an earlier version says:
  * what they add to a field or an option is mapped, refused by name or not
  * carried (properties.ts), and their rule kinds and calls are refused as

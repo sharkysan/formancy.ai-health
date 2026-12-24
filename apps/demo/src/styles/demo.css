@@ -2,11 +2,13 @@
  * The demo's layout, and nothing of its own colour (0002, 0012, 0015):
  * every colour is a variable @formancy/themes declares, read with var(),
  * and none is declared or written here, so that a release that moves the
- * room moves the page with it. --client, violet, is for what a person acts
- * on and what is chosen; --server, teal, for what the packages did and for
- * the focus ring; --invalid for a refusal; --warn for answers a visitor
- * changed. --wb-surface is the ground of what is chosen. The form stands on
- * Blueprint's own paper, --fm-paper. src/styles.test.ts holds it, and the
+ * room moves the page with it. What is read or typed in stands on a white
+ * sheet, --wb-surface: the list, the result, a field, a dialog. --ground is
+ * behind the sheets, and --wb-panel what stands at a sheet's edge, its head
+ * and its foot. --client, violet, is for what a person acts on, with
+ * --on-client on it, and --chosen under what is chosen; --server, teal, for
+ * what the packages did and for the focus ring; --invalid for a refusal. The
+ * form stands on Blueprint's own paper, --fm-paper, on the ground. src/styles.test.ts holds it, and the
  * browser gate the room as the browser computes it.
  *
  * A bench the height of the window (0038): the bar, the verdict over
@@ -37,7 +39,7 @@ body {
 }
 
 ::selection {
-  color: var(--ground);
+  color: var(--on-client);
   background: var(--client);
 }
 
@@ -124,7 +126,7 @@ main:focus {
 
 .primary {
   font-weight: 600;
-  color: var(--ground);
+  color: var(--on-client);
   background: var(--client);
   border-color: var(--client);
 }
@@ -136,7 +138,7 @@ main:focus {
 .quiet:hover,
 .tool:hover,
 .download:hover {
-  background: var(--wb-surface);
+  background: var(--chosen);
 }
 
 .tool {
@@ -227,7 +229,7 @@ main:focus {
   align-items: center;
   min-block-size: 3rem;
   padding-inline: 1rem 0.75rem;
-  background: var(--wb-panel);
+  background: var(--wb-surface);
   border-block-end: 1px solid var(--edge);
 }
 
@@ -268,7 +270,7 @@ h1 {
   min-block-size: 2rem;
   padding-inline: 0.5rem;
   color: var(--text);
-  background: var(--ground);
+  background: var(--wb-surface);
   border: 1px solid var(--edge-strong);
   border-radius: 7px;
 }
@@ -281,7 +283,7 @@ h1 {
   justify-content: space-between;
   min-block-size: 2.375rem;
   padding: 0.25rem 1rem;
-  background: var(--wb-bench);
+  background: var(--wb-panel);
   border-block-end: 1px solid var(--edge);
 }
 
@@ -329,8 +331,15 @@ h1 {
   min-inline-size: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: var(--edge-strong) var(--ground);
+  background: var(--wb-surface);
+  scrollbar-color: var(--edge-strong) var(--wb-surface);
   scroll-padding-block: 1.5rem;
+}
+
+/* The form's paper is a sheet of its own, and lies on the ground. */
+.pane:has(.paper) {
+  background: var(--ground);
+  scrollbar-color: var(--edge-strong) var(--ground);
 }
 
 /* ---------------------------------------------------------- what the page says of itself */
@@ -431,12 +440,12 @@ h1 {
     inset-block-start: 0;
     z-index: 2;
     padding: 0.5rem 1rem;
-    background: var(--wb-bench);
+    background: var(--wb-panel);
   }
 
   .whose {
     padding: 0 1rem 0.5rem;
-    background: var(--wb-bench);
+    background: var(--wb-panel);
     border-block-end: 1px solid var(--edge);
   }
 

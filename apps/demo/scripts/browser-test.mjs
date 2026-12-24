@@ -264,7 +264,7 @@ async function pass(gate, { browser, name }, { url, headers }, { label, width, h
     await watcher.settle({ within: WITHIN })
     gate.check('the page runs React’s production build, the one a deploy serves', await reactProblem(page))
     gate.check(
-      'the page is in formancy.ai’s room: every variable room.css sets holds on :root, the workbench’s among them, drawn dark on the room’s ground',
+      'the page is in formancy.ai’s room: every variable room.css sets holds on :root, the workbench’s among them, drawn in its colour scheme on its ground',
       await roomProblem(page),
     )
     const w = modules.words.WORDS[language]

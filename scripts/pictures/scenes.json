@@ -5,7 +5,7 @@
     "placement": "inline",
     "title": "The fields of the Questionnaire",
     "caption": "The Questionnaire health-questionnaire made of the demo's form, a row for each item: its text, its linkId, its type, whether it is required and when it is shown. The list is read from the JSON beside it, never from the form, and the JSON stands at the lines of the row chosen. Its title is in German alone, as the form gives it, and the list says so: “(not translated into English in the Questionnaire: its own text, in de-CH)” ([0013](./docs/decisions/0013-the-demo-reads-its-questionnaire-out-from-the-bytes-it-shows-and-renders-no-questionnaire.md), [0038](./docs/decisions/0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md)).",
-    "alt": "The demo on a dark page: a line saying everything is made; under it on the left the seven items of the Questionnaire in a table, the language to interpret chosen; and on the right that item's linkId, type and condition over its lines in the Questionnaire's JSON, with a way to its field in the form, a download and a button to copy the JSON.",
+    "alt": "The demo, white sheets on a tinted ground: a line saying everything is made; under it on the left the seven items of the Questionnaire in a table, the language to interpret chosen; and on the right that item's linkId, type and condition over its lines in the Questionnaire's JSON, with a way to its field in the form, a download and a button to copy the JSON.",
     "quotes": {
       "(not translated into English in the Questionnaire: its own text, in de-CH)": [
         "Workbench"
@@ -18,7 +18,7 @@
     "placement": "hero",
     "title": "An answer changed",
     "caption": "A synthetic Swiss referral in formancy's React renderer, its question for the specialist changed to “Geänderte synthetische Fragestellung”, and beside it the QuestionnaireResponse the browser made again from the answers, as FHIR R4 JSON, at the lines of that question: “One line is new from your last change.” Nothing has validated it: the page runs no validator ([0007](./docs/decisions/0007-a-formancy-submission-is-a-questionnaireresponse-of-the-same-mapping-refused-whole-where-an-answer-cannot-be-one.md), [0012](./docs/decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md), [0038](./docs/decisions/0038-the-demo-is-a-workbench-one-verdict-a-list-of-fields-and-the-result-at-the-field-chosen.md)).",
-    "alt": "The demo on a dark page: on the left the form on a white card, with the changed question, the specialty, the patient's language and the interpreter; on the right the answer to that question in the QuestionnaireResponse's JSON, its new line in teal, with a download and a button to copy the JSON.",
+    "alt": "The demo, white sheets on a tinted ground: on the left the form on a white card, with the changed question, the specialty, the patient's language and the interpreter; on the right the answer to that question in the QuestionnaireResponse's JSON, its new line in teal, with a download and a button to copy the JSON.",
     "quotes": {
       "Geänderte synthetische Fragestellung": [
         "Workbench"

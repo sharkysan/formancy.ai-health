@@ -1,6 +1,6 @@
 # 0020 — Move the packages, the demo and the lint rules to formancy 0.15.0 throughout, at exact versions, and refuse a form of spec version 5, 6 or 7, which that release reads, whole at its version until a decision maps what they add
 
-- **Status:** accepted; its refusal of a form of spec version 5, 6 or 7 whole superseded, the form read and what each version adds refused by name or not carried, by [0022](0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)
+- **Status:** accepted; its refusal of a form of spec version 5, 6 or 7 whole superseded, the form read and what each version adds refused by name or not carried, by [0022](0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md); formancy at 0.17.0, which reads the same seven spec versions, by [0042](0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md)
 - **Date:** 2026-12-20
 - **Deciders:** Daniel Bacher
 - **Verified by:** every package's suite, the demo's suite and its browser
