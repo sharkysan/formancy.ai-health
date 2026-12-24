@@ -153,7 +153,8 @@ export const en = {
     tab: 'Code',
     heading: 'The program that makes the Questionnaire',
     code: 'The program’s code',
-    intro: 'This program makes the Questionnaire shown here, or says why it is refused. Put the form beside it and install the two packages it imports.',
+    intro:
+      'Run with Node 22 or newer, this program prints the Questionnaire the page makes of the form, or says why the form is refused. Put the form beside it and install the two packages it imports.',
     copy: 'Copy the code',
   },
   resources: {

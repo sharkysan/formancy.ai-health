@@ -134,12 +134,13 @@ export function ownSample(sample: Sample, form: FormSchema, context: Questionnai
   return { ...sample, form, questionnaireContext: context, responseContext, answers: {} }
 }
 
-/** What each file of a form of the visitor's own begins with. */
-const FILED = { form: 'form', questionnaire: 'questionnaire', response: 'questionnaireresponse' } as const
-
-/** The file a result of `form`, or the form itself, downloads as: by the form's id, where that is a name a file can have. */
-export function ownFile(form: FormSchema, of: keyof typeof FILED): string {
+/** `form`'s id, where that is a name a file can have. */
+export function fileName(form: FormSchema): string {
   const id: unknown = form.id
-  const name = typeof id === 'string' && /^[\w-][\w.-]{0,63}$/.test(id) ? id : 'form'
-  return `${FILED[of]}-${name}.json`
+  return typeof id === 'string' && /^[\w-][\w.-]{0,63}$/.test(id) ? id : 'form'
+}
+
+/** The file a result of `form` downloads as. */
+export function ownFile(form: FormSchema, result: 'questionnaire' | 'response'): string {
+  return `${result === 'response' ? 'questionnaireresponse' : 'questionnaire'}-${fileName(form)}.json`
 }

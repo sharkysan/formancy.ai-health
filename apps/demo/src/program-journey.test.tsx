@@ -6,7 +6,7 @@ import facts from 'virtual:formancy-health-demo/facts'
 import letter from 'virtual:formancy-health-demo/letter'
 import sample from 'virtual:formancy-health-demo/sample'
 import { Demo } from './demo.js'
-import { formText, programOf } from './program.js'
+import { formText, programFiles, programOf } from './program.js'
 import { unnamed, violations } from './test-accessible.js'
 import { blobAt } from './test-setup.js'
 import { LANGUAGES, WORDS, type Language } from './words/index.js'
@@ -44,7 +44,7 @@ describe('the program beside the results', () => {
     const text = programOf(sample.form, sample.questionnaireContext)
     expect(program()).toBe(text)
     expect(await downloaded('questionnaire-demo-referral.mjs')).toBe(text)
-    expect(await downloaded('form-demo-referral.json')).toBe(formText(sample.form))
+    expect(await downloaded(programFiles(sample.form).form)).toBe(formText(sample.form))
     await user.click(button(en.program.copy))
     await waitFor(() => expect(screen.getByText(en.results.copied)).toBeDefined())
     expect(await navigator.clipboard.readText()).toBe(text)
@@ -65,21 +65,27 @@ describe('the program beside the results', () => {
     fireEvent.change(screen.getByRole('textbox', { name: en.details.base }), { target: { value: 'https://praxis.example/fhir' } })
     await user.click(button(en.details.apply))
     expect(program()).toContain("base: 'https://praxis.example/fhir',")
-    expect(program()).toContain("import form from './form-my-form.json'")
-    expect(await downloaded('form-my-form.json')).toBe(formText(mine))
+    expect(program()).toContain(`import form from './${programFiles(mine).form}'`)
+    expect(await downloaded(programFiles(mine).form)).toBe(formText(mine))
   })
 
-  // It is the whole form's, so going from field to field leaves it there;
-  // and an answer changes the response, which the page then shows.
-  test('stays while the fields are gone through, and gives way to what an answer makes', async () => {
+  // It is the whole form's, so going from field to field leaves it there.
+  // The form is filled in to see what an answer makes, which is not the
+  // program; asked for beside the form, it stays whatever is answered.
+  test('stays while the fields are gone through, and gives way on the way to the form', async () => {
     const user = userEvent.setup()
     open()
     await toProgram(user)
     await user.click(button(en.results.next))
-    expect(program()).toContain('toQuestionnaire(form')
-    await user.click(button(en.views.fill))
+    const text = program()
+    expect(text).toContain('toQuestionnaire(form')
+    await user.click(screen.getByRole('button', { name: en.readOut.toFieldOf('Specialty') }))
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Specialty' }))
     expect(screen.queryByRole('region', { name: en.program.code })).toBeNull()
     expect(screen.getByRole('region', { name: en.resources.asJson(en.response.heading) })).toBeDefined()
+    await toProgram(user)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Question for the specialist' }), { target: { value: 'x' } })
+    expect(program()).toBe(text)
   })
 
   // The program is the same in every language, and is English to a reader

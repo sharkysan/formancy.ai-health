@@ -178,8 +178,8 @@ export const it = {
     heading: 'Il programma che produce il Questionnaire',
     code: 'Il codice del programma',
     intro:
-      'Questo programma produce il Questionnaire mostrato qui, o dice perché è rifiutato. Mettete il modulo accanto e installate i due pacchetti che importa.',
-    copy: 'Copiare il codice',
+      'Eseguito con Node 22 o più recente, questo programma mostra il Questionnaire che la pagina produce dal modulo, o dice perché il modulo è rifiutato. Mettete il modulo accanto e installate i due pacchetti che importa.',
+    copy: 'Copia il codice',
   },
   resources: {
     asJson: (resource) => `${resource} in JSON`,

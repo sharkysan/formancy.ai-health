@@ -165,7 +165,7 @@ export const fr = {
     heading: 'Le programme qui produit le Questionnaire',
     code: 'Le code du programme',
     intro:
-      'Ce programme produit le Questionnaire affiché ici, ou dit pourquoi il est refusé. Placez le formulaire à côté et installez les deux paquets qu’il importe.',
+      'Exécuté avec Node 22 ou plus récent, ce programme affiche le Questionnaire que la page produit à partir du formulaire, ou dit pourquoi le formulaire est refusé. Placez le formulaire à côté et installez les deux paquets qu’il importe.',
     copy: 'Copier le code',
   },
   resources: {

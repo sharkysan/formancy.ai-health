@@ -157,7 +157,7 @@ export const de = {
     heading: 'Das Programm, das den Questionnaire erstellt',
     code: 'Der Code des Programms',
     intro:
-      'Dieses Programm erstellt den Questionnaire, der hier gezeigt wird, oder sagt, warum er abgelehnt ist. Legen Sie das Formular daneben und installieren Sie die beiden Pakete, die es importiert.',
+      'Mit Node 22 oder neuer ausgeführt, gibt dieses Programm den Questionnaire aus, den die Seite aus dem Formular erstellt, oder sagt, warum das Formular abgelehnt wird. Legen Sie das Formular daneben und installieren Sie die beiden Pakete, die es importiert.',
     copy: 'Code kopieren',
   },
   resources: {
