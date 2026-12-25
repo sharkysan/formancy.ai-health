@@ -417,6 +417,25 @@ describe('missing, null and suppressed answers', () => {
     expect(refusedAnswers(shownWhenUrgent, { urgency: 'URGENT', detail: 'typed' })).toEqual(['option answers.urgency', 'disabled answers.detail'])
   })
 
+  // Whether a row or a disabled field holds an answer is asked before its
+  // type is: a walk on the call stack threw a RangeError at a value nested
+  // some thousands deep, and at one that holds itself, where a host is
+  // told it gets a refusal.
+  test('refuses an answer nested deeper than a call stack, or that holds itself, in a row and on a disabled item', () => {
+    let deep: unknown = 'x'
+    for (let level = 0; level < 100_000; level++) deep = [deep]
+    const round: unknown[] = []
+    round.push(round)
+    const rows = form([{ key: 'rows', type: 'repeater', fields: [{ key: 'note', type: 'text' }] }])
+    for (const value of [deep, { inner: deep }]) {
+      expect(refusedAnswers(rows, { rows: [{ note: value }] })).toEqual(['answer-type answers.rows[0].note'])
+      expect(refusedAnswers(shownWhenUrgent, { urgency: 'routine', detail: value })).toEqual(['disabled answers.detail'])
+    }
+    // Nothing in it is an answer, however often it holds itself: the row is
+    // an empty one, as formancy pads a repeater with.
+    expect(answered(rows, { rows: [{ note: round }] })).not.toHaveProperty('item')
+  })
+
   // An empty value on a disabled item is no answer to suppress: null, and
   // a repeater's rows of nothing but their identity, which formancy pads
   // a repeater with.

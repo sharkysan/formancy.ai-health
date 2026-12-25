@@ -12,7 +12,11 @@
  * see a document that describes one PDF and carries another. Each
  * attachment of a DocumentReference's content is held here to its bytes:
  * a size or a hash it states must be theirs, and the media type it states
- * must be the one the Binary it names states. An attachment that states
+ * must be the one the Binary it names states. One that carries data and
+ * names a Binary too names the same bytes, as R4 says of an Attachment's
+ * url: "If both data and url are provided, the url SHALL point to the same
+ * content as the data contains" (hl7.fhir.r4.core 4.0.1); their base64 is
+ * compared as text, since bytes have one spelling here. An attachment that states
  * neither size nor hash claims nothing of the bytes, as R4 lets it, and
  * bytes that are not base64Binary's one spelling cannot be counted or
  * hashed, so they are refused as health-core's `fromBase64Binary` refuses
@@ -42,6 +46,7 @@ function describedBytes(attachment: FhirJsonObject, path: string, binary: Placed
 function checkAttachment(attachment: FhirJsonObject, path: string, binaries: ReadonlyMap<FhirJson, Placed>, refusals: Refusals): void {
   const binary = binaries.get(attachment['url'] ?? '')
   if (binary !== undefined && attachment['contentType'] !== binary.resource['contentType']) refusals.add('mismatch', member(path, 'contentType'))
+  if (binary !== undefined && attachment['data'] !== undefined && attachment['data'] !== binary.resource['data']) refusals.add('mismatch', member(path, 'url'))
   const { size, hash } = attachment
   if (size === undefined && hash === undefined) return
   const described = describedBytes(attachment, path, binary)

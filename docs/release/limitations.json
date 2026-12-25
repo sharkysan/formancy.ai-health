@@ -133,7 +133,7 @@
       ]
     },
     "0006": {
-      "reviewed": "sha256:0313831c1b360cf4ba39c6503cf75da108c01b2b9361de1ca863a130b6e27424",
+      "reviewed": "sha256:cb45d3518bc168d82967e5080cca444626882bbcd37cd66735453c09390de696",
       "limitations": [
         {
           "area": "forms",
@@ -233,7 +233,7 @@
       ]
     },
     "0008": {
-      "reviewed": "sha256:f7ef1c82bd3ebd2e88905931664d5d2df24a5b72e98fc9d8db3b60eab5c3f270",
+      "reviewed": "sha256:cbef1528c67f0e119f8265bb43951fcfceb4a12baf54cb5c3dba0eda887b989e",
       "limitations": [
         {
           "area": "documents",
@@ -945,6 +945,24 @@
           "area": "demo",
           "says": "The demo shows Observations of its own measurements alone: a form of the visitor's own has none there, since nobody has said its fields' codes, and a program can.",
           "heldBy": "apps/demo/src/own-journey.test.tsx"
+        }
+      ]
+    },
+    "0049": {
+      "reviewed": "sha256:1bb8b6c7f7181713422e339c1f54d4be20c06186f28ab394ec3f6074f9c3bc5d",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A form whose objects and lists stand more than a hundred deep, a field in more than forty-eight groups, is refused.",
+          "heldBy": "packages/health-questionnaire/src/questionnaire.test.ts"
+        },
+        {
+          "area": "forms",
+          "says": "How many fields a form has is not bounded: a host that takes forms from strangers bounds their size first."
+        },
+        {
+          "area": "documents",
+          "says": "A narrative in a resource the host hands over goes into the document as the host wrote it: nothing here reads its XHTML or holds it to the markup R4 allows."
         }
       ]
     }

@@ -10,6 +10,17 @@ later.
 
 ## Unreleased
 
+- **An export answers for any form and any answer, however deep, and a document
+  for the PDF it carries.** A form whose objects and lists stand more than a
+  hundred deep is refused as `depth`, a new rule, before formancy's validator
+  reads it, where the call could end in a RangeError; so could an answer in a
+  repeater's row, which is refused for its type now. An attachment with `data`
+  whose `url` names a Binary must carry that Binary's bytes, and a reference
+  with a `language` beside it is resolved as any other. Two exports share no
+  object any more, so changing one changes no other. How many fields a form has
+  is still not bounded, and a narrative in a resource you hand over is still
+  carried as you wrote it: both are said where you would look for them.
+  ([0049](docs/decisions/0049-a-form-past-a-hundred-levels-and-an-attachment-that-carries-one-pdf-and-names-another-are-refused.md))
 - **Forms are read through formancy 0.17.0, was 0.15.0,** exactly as before:
   the same seven spec versions, the same types and rules. Checking a form no
   longer takes time by the square of its mistakes. An application that types

@@ -496,8 +496,25 @@ describe('the references inside a document', () => {
     const context = withComposition({
       section: [{ title: 'Bericht', entry: [{ reference: NAMES.documentReference }, { reference: 'urn:uuid:00000000-0000-4000-8000-000000000009' }] }],
     })
-    const entries = [...context.entries, { fullUrl: 'urn:uuid:00000000-0000-4000-8000-000000000009', resource: { ...issue, extension: [extension] } }]
-    expect(bundled({ ...context, entries }).entry).toHaveLength(6)
+    const expression = extension.valueExpression
+    // Each name R4 gives an Expression's element: a choice's, a condition's, a measure's.
+    const measure = { resourceType: 'Measure', status: 'active', supplementalData: [{ criteria: expression }] }
+    const group = { resourceType: 'RequestGroup', status: 'active', intent: 'order', action: [{ condition: [{ kind: 'applicability', expression }] }] }
+    for (const resource of [{ ...issue, extension: [extension] }, measure, group]) {
+      const entries = [...context.entries, { fullUrl: 'urn:uuid:00000000-0000-4000-8000-000000000009', resource }]
+      expect(bundled({ ...context, entries }).entry).toHaveLength(6)
+    }
+  })
+
+  // An Expression is known by where it stands: R4 gives a Reference no
+  // `language`, but a host's resource is not held here to R4's definition
+  // of it, so a member R4 does not know must not make a reference one
+  // nobody resolves.
+  test('resolves a reference that has a language beside it, which R4 gives an Expression alone', () => {
+    const resource = { ...patient(), generalPractitioner: [{ reference: 'Practitioner/synthetic-1', language: 'text/fhirpath' }] }
+    expect(refusedAs(toDocumentBundle(withEntry(0, { fullUrl: NAMES.patient, resource })))).toEqual([
+      'dangling context.entries[0].resource.generalPractitioner[0].reference',
+    ])
   })
 })
 
@@ -631,6 +648,25 @@ describe("what a document's attachments say of their bytes", () => {
     })
     const entries = context.entries.slice(0, 3)
     expect(refusedAs(toDocumentBundle({ ...context, entries }))).toEqual([`mismatch ${ATTACHMENT}.size`, `mismatch ${ATTACHMENT}.hash`])
+  })
+
+  // R4 of an Attachment's url: "If both data and url are provided, the url
+  // SHALL point to the same content as the data contains". Its size and
+  // hash can be only one of the two PDFs', so one that carries one and
+  // names another is refused whether it states them or not.
+  test('refuses an attachment that carries one PDF and names the Binary of another', () => {
+    const inline = (attachment: Record<string, unknown>) => {
+      attachment['data'] = attached().binary['data']
+    }
+    const swapped = { fullUrl: NAMES.binary, resource: another().binary }
+    expect(bundled(withAttachment(inline)).entry).toHaveLength(5)
+    expect(refusedAs(toDocumentBundle(withEntry(3, swapped, withAttachment(inline))))).toEqual([`mismatch ${ATTACHMENT}.url`])
+    const silent = withAttachment((attachment) => {
+      inline(attachment)
+      delete attachment['size']
+      delete attachment['hash']
+    })
+    expect(refusedAs(toDocumentBundle(withEntry(3, swapped, silent)))).toEqual([`mismatch ${ATTACHMENT}.url`])
   })
 
   // Bytes that are not base64Binary's one spelling cannot be counted or
