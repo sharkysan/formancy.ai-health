@@ -56,7 +56,7 @@ export const it = {
   details: {
     heading: 'Indicazioni sul Questionnaire',
     intro:
-      'Ciò che un modulo non dice di sé. Nella vostra applicazione lo fornisce la chiamata. Ne fa parte anche quali campi sono Observation: questa pagina non lo chiede.',
+      'Ciò che un modulo non dice di sé. Nella vostra applicazione lo fornisce la chiamata. Vale anche per i campi che sono Observation: questa pagina non li chiede.',
     base: 'Base dei canonici',
     baseIs: 'Un nome sotto cui stanno le vostre definizioni. Nessuno lo richiama.',
     version: 'Versione',

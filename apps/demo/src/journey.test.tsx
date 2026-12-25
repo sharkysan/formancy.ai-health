@@ -580,6 +580,7 @@ describe('the page in Italian', () => {
     for (const [key, value] of [
       ['weight', '401'],
       ['height', '178.5'],
+      ['systolic', '-1'],
     ] as const)
       fireEvent.change(
         within(measured).getByLabelText((name) => name.startsWith(labelled(key)), { selector: 'input' }),
@@ -620,6 +621,7 @@ describe('the page in Italian', () => {
       'This question needs an answer.',
       'Enter at most {count} characters.',
       'Enter {earliest} or later.',
+      'Enter {min} or more.',
       'Enter {max} or less.',
       'Enter a value in steps of {step}.',
     ]

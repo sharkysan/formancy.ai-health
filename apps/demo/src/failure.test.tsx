@@ -39,6 +39,9 @@ const pane = ({ observations, ...results }: Partial<DetailProps['results']>, res
     row={undefined}
     target={undefined}
     onField={() => undefined}
+    onAnswers={() => undefined}
+    nameOf={() => 'elsewhere'}
+    onPlace={() => undefined}
     onDetails={undefined}
     onStep={() => undefined}
     onClose={() => undefined}

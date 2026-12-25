@@ -531,23 +531,23 @@ describe('what the read-out cannot read', () => {
   // two units, a relation the package does not write, or a code of no
   // system read out as if nothing were wrong would say another one (0047).
   test.each([
-    ['two units of one number', UNIT, `${UNIT},${UNIT}`, '$.item[0].extension[2]'],
+    ['two units of one number', UNIT, `${UNIT},${UNIT}`, '$.item[0].extension[3]'],
     [
       'a way of taking an answer out the package does not write',
       MARK,
       MARK.replace('"valueBoolean":true', '"valueCode":"member"'),
-      '$.item[0].extension[2].valueCode',
+      '$.item[0].extension[3].valueCode',
     ],
-    ['one said twice over', MARK, MARK.replace('"valueBoolean":true', '"valueBoolean":true,"valueCode":"component"'), '$.item[0].extension[2]'],
-    ['one in the other’s member', MARK, MARK.replace('"valueBoolean":true', '"valueBoolean":"component"'), '$.item[0].extension[2].valueBoolean'],
+    ['one said twice over', MARK, MARK.replace('"valueBoolean":true', '"valueBoolean":true,"valueCode":"component"'), '$.item[0].extension[3]'],
+    ['one in the other’s member', MARK, MARK.replace('"valueBoolean":true', '"valueBoolean":"component"'), '$.item[0].extension[3].valueBoolean'],
     [
       'a unit with another’s word for it',
       UNIT,
       UNIT.replace('"display":"kg"', '"display":"kg","_display":{"id":"x"}'),
-      '$.item[0].extension[1].valueCoding._display',
+      '$.item[0].extension[2].valueCoding._display',
     ],
-    ['a unit of no system', UNIT, UNIT.replace('"system":"http://unitsofmeasure.org",', ''), '$.item[0].extension[1].valueCoding.system'],
-    ['a unit of no code', UNIT, UNIT.replace('"code":"kg",', ''), '$.item[0].extension[1].valueCoding.code'],
+    ['a unit of no system', UNIT, UNIT.replace('"system":"http://unitsofmeasure.org",', ''), '$.item[0].extension[2].valueCoding.system'],
+    ['a unit of no code', UNIT, UNIT.replace('"code":"kg",', ''), '$.item[0].extension[2].valueCoding.code'],
     ['a code of no system', '"code":[{"system":"http://loinc.org",', '"code":[{', '$.item[0].code[0].system'],
   ])('refuses %s, where it stops', (_name, was, is, at) => {
     refused(vitals, vitals.replace(was, is), at)

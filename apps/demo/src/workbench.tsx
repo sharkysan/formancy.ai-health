@@ -20,7 +20,6 @@ import { FieldList } from './field-list.js'
 import { Fill } from './fill.js'
 import { useMade } from './made.js'
 import { useNarrow } from './narrow.js'
-import { observedIn } from './observed.js'
 import { samePlace, type Place } from './rows.js'
 import { VerdictLine } from './verdict-line.js'
 import { useWays } from './ways.js'
@@ -135,18 +134,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                   </div>
                 </>
               ) : (
-                <Fill
-                  engine={work.engine}
-                  generation={work.generation}
-                  onField={(key) => show({ chosen: { kind: 'field', key } })}
-                  onComplete={() => {
-                    // Where the answer last given is: in an Observation, or in the response alone.
-                    const measured = chosen.kind === 'field' && observedIn(chosen.key, opened.sample.questionnaireContext.observations) !== undefined
-                    show({ result: measured ? 'observations' : 'response' })
-                    ways.toResult()
-                  }}
-                  words={words}
-                />
+                <Fill engine={work.engine} generation={work.generation} onField={ways.toTyped} onComplete={ways.toSubmitted} words={words} />
               )}
             </section>
             {view === 'compare' ? (
@@ -163,6 +151,11 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 row={chosen.kind === 'field' ? made.rows.find(({ key }) => key === chosen.key) : undefined}
                 target={ways.target}
                 onField={ways.toField}
+                onAnswers={ways.toAnswers}
+                nameOf={(place) =>
+                  place.kind === 'field' ? (made.rows.find(({ key }) => key === place.key)?.label?.text ?? place.key) : words.places[place.kind]
+                }
+                onPlace={ways.toPlace}
                 onDetails={onDetails}
                 freshOf={made.freshOf}
                 form={opened.sample.form}

@@ -191,6 +191,8 @@ describe('the Observation of a field', () => {
     expect(screen.queryByRole('link', { name: /observation/ })).toBeNull()
     await user.click(button(en.observations.toAnswers))
     expect(button(en.results.tabs.response).getAttribute('aria-pressed')).toBe('true')
+    // The control went with what it stood in, and the keyboard is not lost with it.
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: label('remark') }))
     const lines = [...document.querySelectorAll('.json .line.chosen')].map(({ textContent }) => textContent)
     expect(lines.join('')).toContain('"linkId": "remark"')
   })
@@ -318,6 +320,25 @@ describe('an answer to a measurement', () => {
     await user.click(button(en.formancy['form.submit'] as string))
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: label(key) })))
     expect(button(en.results.tabs[result]).getAttribute('aria-pressed')).toBe('true')
+    // Back at a number, its Observation stands beside it again, whichever it was, and by way of the remark too.
+    await user.click(screen.getByLabelText((name) => name.startsWith(label('remark')), { selector: 'textarea' }))
+    await user.click(field('height'))
+    expect(button(en.results.tabs.observations).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  // But not where somebody asked for the answers, before or after they submitted
+  // the form: the page would take away what they look at.
+  test.each([false, true])('leaves the answers beside the form where they were asked for, submitted before: %s', async (submitted) => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(button(en.views.fill))
+    if (submitted) {
+      await user.click(screen.getByLabelText((name) => name.startsWith(label('remark')), { selector: 'textarea' }))
+      await user.click(button(en.formancy['form.submit'] as string))
+    }
+    await user.click(button(en.results.tabs.response))
+    await user.click(field('height'))
+    expect(button(en.results.tabs.response).getAttribute('aria-pressed')).toBe('true')
   })
 
   // Half a blood pressure says what is missing, and none of one is none.
@@ -343,7 +364,27 @@ describe('an answer to a measurement', () => {
     // Where somebody typing looks stands why, and not only that there is none.
     expect(screen.getByText(en.why.required)).toBeDefined()
     expect(screen.getByText(en.observations.notMade)).toBeDefined()
+    // At the field it is about, it needs no name; under another's, it would be read as that one's.
+    expect(screen.queryByRole('button', { name: label('weight') })).toBeNull()
+    await user.click(field('systolic'))
+    const pane = within(screen.getByRole('region', { name: en.observations.heading }))
+    expect(pane.getByRole('listitem').textContent).toContain(`${label('weight')}: ${en.why.required}`)
+    await user.click(pane.getByRole('button', { name: label('weight') }))
+    expect(document.activeElement).toBe(pane.getByRole('heading', { name: label('weight') }))
     await user.click(button(en.verdict.toPlace))
     expect(document.activeElement).toBe(field('weight'))
+  })
+
+  // Nobody weighs less than nothing, and a green line over -1 kg would say so.
+  test('below nothing is refused', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(button(en.views.fill))
+    for (const key of ['weight', 'height', 'systolic', 'diastolic']) {
+      fireEvent.change(field(key), { target: { value: '-1' } })
+      expect(status(), key).toEqual([en.verdict.refused.response(1)])
+      expect(screen.getByText(en.why.bound)).toBeDefined()
+      await user.click(button(en.form.reset))
+    }
   })
 })

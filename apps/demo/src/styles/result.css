@@ -108,6 +108,7 @@
 
 /* Who made an Observation stands under it, and over what takes it along. */
 .json + .made {
+  border-block-start: 1px solid var(--edge);
   padding-block-end: 0.5rem;
 }
 

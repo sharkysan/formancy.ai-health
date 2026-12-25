@@ -26,7 +26,8 @@
   reviewer who had not built it criticised it as a design and tried it as a
   developer new to it, by keyboard alone and on a phone, and another reviewed
   what it says and does. What they found is in the page and in the cases now,
-  with 19 more faults planted, each caught; what was left is below.
+  with 33 more faults planted, one caught only once its case was added, and
+  the first of them looked again; what was left is below.
 
   **Not mechanically enforced:** that a developer understands from the page
   that the codes are theirs to give.
@@ -55,7 +56,8 @@ say?
   the call's to give.
 - **A field that is none is no failure.** It says that the call does not name it,
   and leads to its answer. Where the response is refused, the reason stands in
-  the place of the Observation, since that is where somebody typing looks.
+  the place of the Observation, since that is where somebody typing looks; and
+  under another field's name it says which field it is of.
 - **The program goes on to the Observations,** of the example's own answers and
   never of what was typed: which call makes them, of what, and what is the
   application's to say.
@@ -63,8 +65,9 @@ say?
   is put around them, which no package makes.
 - **Beside the form it is the result shown:** a number typed changes a line. One
   of the blood pressure's cleared says that its value is missing, the height
-  cleared that there is no Observation. No number has a lowest value, since 1
-  and 14 on the way to 141 would each be refused.
+  cleared that there is no Observation. The lowest value of each number is 0
+  and none that a body has, since 1 and 14 on the way to 141 would each be
+  refused.
 - **The Questionnaire's read-out says what it reads:** an item's code, its unit,
   and what becomes of its answer. The list has columns for the code and the
   unit where a form has any, and one for a condition where it has one; two

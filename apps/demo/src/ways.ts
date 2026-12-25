@@ -14,6 +14,7 @@ import type { Comparing } from './comparing.js'
 import { targetOf, type FieldTarget } from './engine.js'
 import type { Opened, OpenedId } from './examples.js'
 import { firstPlace, type Made } from './made.js'
+import { observedIn } from './observed.js'
 import type { ResultId, Shown } from './results.js'
 import { eachOnce, placeId, samePlace, type Place } from './rows.js'
 import { TO_RESULT } from './verdict-line.js'
@@ -48,6 +49,8 @@ interface Showing {
   readonly stepped: boolean
   /** What is looked for in the list. */
   readonly find: string
+  /** Whether the answers are shown since the form was submitted from a field that is no observation, and nobody asked for them. */
+  readonly submitted: boolean
 }
 
 const field = (key: string | undefined): Place => ({ kind: 'field', key: key ?? '' })
@@ -62,6 +65,14 @@ interface Ways extends Showing {
   readonly toNextPlace: () => void
   readonly toField: () => void
   readonly toResult: () => void
+  /** To the answers, from an Observation there is not. */
+  readonly toAnswers: () => void
+  /** To what a refusal is about, from where it stands. */
+  readonly toPlace: (place: Place) => void
+  /** The field somebody is in, in the form. */
+  readonly toTyped: (key: string) => void
+  /** The form submitted: to the result the answer last given is in. */
+  readonly toSubmitted: () => void
   readonly toExample: (id: OpenedId) => void
   readonly toOwn: (form: FormSchema) => void
   readonly toDescribed: (context: QuestionnaireContext) => void
@@ -94,13 +105,30 @@ function placesIn(view: View, { refused, rows }: Made, comparing: () => Comparin
 export function useWays({ work, made, placement, comparing, compareWith, narrow, onCovered, refs }: WaysOver): Ways {
   const { engine } = work
   const { rows, refused, verdict, offered } = made
-  const [showing, setShowing] = useState<Showing>(() => ({ view: 'fields', result: 'questionnaire', chosen: field(rows[0]?.key), stepped: false, find: '' }))
-  const show = (change: Partial<Showing>) => setShowing((was) => ({ ...was, stepped: false, ...change }))
+  const [showing, setShowing] = useState<Showing>(() => ({
+    view: 'fields',
+    result: 'questionnaire',
+    chosen: field(rows[0]?.key),
+    stepped: false,
+    find: '',
+    submitted: false,
+  }))
+  const show = (change: Partial<Showing>) => setShowing((was) => ({ ...was, stepped: false, submitted: false, ...change }))
   const after = useAfterDrawing()
   const cameFrom = useRef<HTMLElement | null>(null)
   const { view, result, chosen } = showing
   const targetAt = (place: Place) => (place.kind === 'field' && engine !== undefined ? targetOf(engine, place.key) : undefined)
   const target = targetAt(chosen)
+  const { observations } = work.opened.sample.questionnaireContext
+  /** To the heading of what is chosen, from a control that goes as it is pressed: the keyboard would go with it. */
+  const toHeading = () => after(() => refs.heading.current?.focus())
+  const toResult = () => {
+    // The control pressed, where the browser gave it the keyboard: Safari does not, and leaves it on what holds the control.
+    const from = document.activeElement
+    cameFrom.current = from instanceof HTMLElement && from.tabIndex >= 0 ? from : null
+    onCovered(narrow)
+    toHeading()
+  }
   /** To what was just opened: at the first place it is refused, or at its first field. */
   const goTo = (next: Opened) => {
     const first = firstPlace(next, placement)
@@ -141,12 +169,24 @@ export function useWays({ work, made, placement, comparing, compareWith, narrow,
       onCovered(false)
       after(() => toControl(target.id))
     },
-    toResult: () => {
-      // The control pressed, where the browser gave it the keyboard: Safari does not, and leaves it on what holds the control.
-      const from = document.activeElement
-      cameFrom.current = from instanceof HTMLElement && from.tabIndex >= 0 ? from : null
-      onCovered(narrow)
-      after(() => refs.heading.current?.focus())
+    toResult,
+    toAnswers: () => {
+      show({ result: 'response' })
+      toHeading()
+    },
+    toPlace: (place) => {
+      show({ chosen: place })
+      toHeading()
+    },
+    toTyped: (key) => {
+      // A number corrected after the form was submitted is a measurement again, and its Observation beside it.
+      const back = showing.submitted && observedIn(key, observations) !== undefined
+      show({ chosen: field(key), ...(back ? { result: 'observations' } : { submitted: showing.submitted }) })
+    },
+    toSubmitted: () => {
+      const measured = chosen.kind === 'field' && observedIn(chosen.key, observations) !== undefined
+      show(measured ? { result: 'observations' } : { result: 'response', submitted: observations !== undefined })
+      toResult()
     },
     toExample: (id) => goTo(work.choose(id)),
     toOwn: (form) => {
