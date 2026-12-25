@@ -415,7 +415,9 @@ it:
   versions of a form are compared as the Questionnaires made of them (0040).
   The program that makes the Questionnaire stands beside the results, and a
   test runs it (0041). Beside the referral it opens synthetic measurements,
-  and shows the Observation the chosen field's answer is in (0047).
+  and shows the Observation the chosen field's answer is in (0047); which
+  fields of a visitor's own form are observations they say at the field, and
+  the package judges it before the dialog closes (0048).
 - **Its suite**, in the `test` job, in jsdom: the first resources the
   corpus's entries byte for byte, the Questionnaire read out from the
   bytes the page shows and never from the form (0013), but where it is

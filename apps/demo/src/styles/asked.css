@@ -4,7 +4,9 @@
  * demo.css says.
  */
 
+/* The browser draws it over everything, in a layer of its own; the number says so to axe, which knows no such layer and would find the result under it. */
 .dialog {
+  z-index: 5;
   inline-size: min(34rem, calc(100vw - 2rem));
   max-block-size: calc(100dvh - 2rem);
   padding: 0;

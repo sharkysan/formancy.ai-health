@@ -1,6 +1,6 @@
 # 0047 — Give the demo a second example, measurements, and show the Observation the chosen field's answer is in
 
-- **Status:** accepted
+- **Status:** accepted; its cost that a form of the visitor's own has no Observations taken away by [0048](0048-a-visitor-says-which-fields-of-their-own-form-are-observations-at-the-field-and-the-package-judges-it-before-the-dialog-closes.md)
 - **Date:** 2026-12-25
 - **Deciders:** Daniel Bacher
 - **Verified by:** the demo's suite and its browser gate, which CI runs on

@@ -114,7 +114,9 @@ repository's, so it holds the same line from the other side
 Its sample is the corpus's, its people synthetic and its identifiers fixed,
 and no field asks for one; the page says that a real patient's data does
 not belong in it, and keeps and sends nothing of what is typed or of a form
-opened in it ([0039](../decisions/0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md)). Its
+opened in it ([0039](../decisions/0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md)). The
+program it shows for such a form holds none of the answers, and reads them from
+a file the visitor takes along ([0048](../decisions/0048-a-visitor-says-which-fields-of-their-own-form-are-observations-at-the-field-and-the-package-judges-it-before-the-dialog-closes.md)). Its
 examples broken on purpose say no digit of the identifiers they are refused
 for ([`examples.test.ts`](../../apps/demo/src/examples.test.ts)), and an
 error the page catches is said on the page and logged nowhere, since it

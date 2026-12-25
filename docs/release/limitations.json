@@ -796,7 +796,7 @@
       ]
     },
     "0039": {
-      "reviewed": "sha256:e39b3e9f5e15a86e6fd15ca9671f23a2f6ae2cf9a65bcb3b0c72dad3e459cf73",
+      "reviewed": "sha256:c77c9f44f306ed8ca4f048c738a7ce653e86a3c32b7ad7271d9c582ccf8de4bb",
       "limitations": [
         {
           "area": "demo",
@@ -805,7 +805,7 @@
         },
         {
           "area": "demo",
-          "says": "Of a form of a visitor's own the demo makes the Questionnaire and the response, which names nobody and claims no profile, and no CH ORF document and no document of a letter.",
+          "says": "Of a form of a visitor's own the demo makes the Questionnaire, the response, which claims no profile and names nobody until a field is said to be an observation and then a made-up patient, and those Observations; and no CH ORF document and no document of a letter.",
           "heldBy": "apps/demo/src/own.test.ts"
         },
         {
@@ -839,11 +839,11 @@
       ]
     },
     "0041": {
-      "reviewed": "sha256:a0f3f23b00f8ebf5a9f4ddf6962db3bbd7682dd40e8dbaa42682ea933086fda6",
+      "reviewed": "sha256:53559fb40fb3464a2ace148c2dbe0dad42c07ef5b8473db242914217abdcc763",
       "limitations": [
         {
           "area": "demo",
-          "says": "The demo shows the program that makes the Questionnaire alone, and none for the response, the CH ORF document or a letter's.",
+          "says": "The demo shows the program that makes the Questionnaire, and the Observations where a field is one, and none for the response, the CH ORF document or a letter's.",
           "heldBy": "apps/demo/src/program.test.ts"
         },
         {
@@ -924,12 +924,21 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:9d2a223b5c735be197c0905a5435eaa90a1f4792aa423df9bbefbf19fd7a4757",
+      "reviewed": "sha256:a2aecc82c09be65882c548b247f525cfde0d7e33e8a2068ec8aa970c8655ff81",
+      "limitations": [],
+      "none": "Its one cost to a visitor, that a form of their own had no Observations, was taken away by 0048, whose entry says what is left."
+    },
+    "0048": {
+      "reviewed": "sha256:469aab894d33ab17a2301f9388d0175560230a5b2b3561c8c3f1907b7dba5514",
       "limitations": [
         {
           "area": "demo",
-          "says": "The demo shows Observations of its own measurements alone: a form of the visitor's own has none there, since nobody has said its fields' codes, and a program can.",
-          "heldBy": "apps/demo/src/own-journey.test.tsx"
+          "says": "The demo takes any code and any unit a visitor gives a field of their own form: whether LOINC or UCUM has it, and whether it fits the question, nothing there checks.",
+          "heldBy": "apps/demo/src/naming.test.ts"
+        },
+        {
+          "area": "demo",
+          "says": "What a visitor says of the fields of their own form is gone with the page, one coding a field and one code system a group; the program they take along holds it, and nothing reads it back in."
         }
       ]
     }

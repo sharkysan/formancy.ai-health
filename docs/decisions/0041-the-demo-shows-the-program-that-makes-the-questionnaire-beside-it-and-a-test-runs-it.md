@@ -1,6 +1,6 @@
 # 0041 — Show beside the demo's results the program that makes the Questionnaire, whole, with the form it reads, and run it in a test
 
-- **Status:** accepted; of the measurements the program makes their Observations too, of the example's answers, by [0047](0047-the-demo-has-a-second-example-measurements-and-shows-the-observation-of-the-field-chosen.md)
+- **Status:** accepted; of the measurements the program makes their Observations too, of the example's answers, by [0047](0047-the-demo-has-a-second-example-measurements-and-shows-the-observation-of-the-field-chosen.md); of a form of the visitor's own its Observations, of answers in a file beside it, by [0048](0048-a-visitor-says-which-fields-of-their-own-form-are-observations-at-the-field-and-the-package-judges-it-before-the-dialog-closes.md)
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:** the demo's suite and its browser gate, which CI runs on
