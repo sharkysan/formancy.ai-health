@@ -38,12 +38,12 @@ import type { FieldDef } from '@formancy/spec'
 import { EXTENSION, type AnswerOption, type Coding } from './resource.js'
 import type { Texts } from './texts.js'
 
-/** What an option chosen alone or not at all says of itself. */
-const ALONE = { url: EXTENSION.optionExclusive, valueBoolean: true } as const
+/** What an option chosen alone or not at all says of itself: made for each, since what an export answers with is the host's to change. */
+const alone = () => ({ url: EXTENSION.optionExclusive, valueBoolean: true }) as const
 
 /** Whether `option`, as a Questionnaire states it, is chosen alone or not at all. */
 export function chosenAlone(option: AnswerOption): boolean {
-  return option.extension?.some((extension) => extension.url === ALONE.url && extension.valueBoolean === true) ?? false
+  return option.extension?.some((extension) => extension.url === EXTENSION.optionExclusive && extension.valueBoolean === true) ?? false
 }
 
 /** The value set of the source `name`'s options: its name under the host's `base`, a canonical nothing fetches (0028). */
@@ -79,7 +79,7 @@ export function answerOptionsOf(field: FieldDef, path: string, url: string, text
     const label = texts.of(option.label, member(at, 'label'))
     if (coding === undefined || label === undefined) continue
     const display = label.translations === undefined ? { display: label.text } : { display: label.text, _display: label.translations }
-    options.push({ ...(option.exclusive === true ? { extension: [ALONE] } : {}), valueCoding: { ...coding, ...display } })
+    options.push({ ...(option.exclusive === true ? { extension: [alone()] } : {}), valueCoding: { ...coding, ...display } })
   }
   return refusals.count > before ? undefined : options
 }

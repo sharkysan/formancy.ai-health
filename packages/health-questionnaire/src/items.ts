@@ -100,11 +100,11 @@ const REQUIRED_REFUSED: ReadonlySet<FieldDef['type']> = new Set(['checkbox', 'gr
  */
 export const helpLinkId = (key: string): string => `${key}.help`
 
-/** R4's item control `help`, which a help item claims. */
-const HELP: Extension = {
+/** R4's item control `help`, which a help item claims: made for each, since what an export answers with is the host's to change. */
+const helpControl = (): Extension => ({
   url: EXTENSION.itemControl,
   valueCodeableConcept: { coding: [{ system: uri(ITEM_CONTROL, 'Questionnaire.item.extension'), code: code('help', 'Questionnaire.item.extension') }] },
-}
+})
 
 /** What mapping a field needs of the rest of the export. */
 export interface ItemScope {
@@ -179,7 +179,7 @@ function helpOf(field: FieldDef, type: ItemType, path: string, scope: ItemScope)
   const help = scope.texts.of(field.description, at)
   if (help === undefined) return undefined
   return {
-    extension: [HELP],
+    extension: [helpControl()],
     linkId: helpLinkId(field.key),
     text: help.text,
     ...(help.translations === undefined ? {} : { _text: help.translations }),

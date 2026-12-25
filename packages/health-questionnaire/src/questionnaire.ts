@@ -25,6 +25,7 @@ import { itemTypeOf } from './item-types.js'
 import { helpLinkId, itemsOf } from './items.js'
 import { holdToFields } from './observations.js'
 import { placesOf, type Place } from './places.js'
+import { deeperThan } from './plain.js'
 import {
   EXTENSION,
   SDC_EXTRACT_OBSERVATIONS,
@@ -55,10 +56,23 @@ export type QuestionnaireExport = { readonly ok: true; readonly questionnaire: Q
 
 const MAPPED: ReadonlySet<unknown> = new Set(SPEC_VERSIONS_MAPPED)
 
-/** `form`, if it is a form of a version mapped here that formancy's validator accepts; refused otherwise. */
+/**
+ * How deep a form's objects and lists may stand in one another: a field in
+ * forty-eight groups, each in the one before. formancy's validator walks a
+ * form on the call stack, and so does the mapping here: measured on 25
+ * December 2026 with @formancy/spec 0.15.0 on Node 26.15.1, each depth in a
+ * process of its own, a field in 150 groups is mapped and one in 200 throws
+ * a RangeError; with half of Node's stack, one in 50 is mapped and one in 98
+ * throws. A host calls from a stack partly used, and a browser's is its own,
+ * so the bound stands at what half a stack reads.
+ */
+const DEEPEST = 100
+
+/** `form`, if it is a form of a version mapped here, no deeper than is read here, that formancy's validator accepts; refused otherwise. */
 function readForm(form: unknown, refusals: Refusals): FormSchema | undefined {
   const version = typeof form === 'object' && form !== null ? (form as { readonly specVersion?: unknown }).specVersion : undefined
   if (!MAPPED.has(version)) return refusals.add('version', member(FORM, 'specVersion'))
+  if (deeperThan(form, DEEPEST)) return refusals.add('depth', FORM)
   const result = validateSchema(form)
   if (result.valid) return result.schema
   for (const error of result.errors) refusals.add('invalid', fromPointer(error.path))

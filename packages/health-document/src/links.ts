@@ -6,9 +6,11 @@
  * Reference's text: `reference`, a string, in an object. R4 has three
  * other strings of that name, each a uri and no Reference -- an
  * Expression's, a DetectedIssue's and an Immunization's education's --
- * and they are told apart: the first by the `language` every Expression
- * has and no Reference does, the other two by their element (read from
- * the R4 4.0.1 package's StructureDefinitions on 17 October 2026). An
+ * and they are told apart by their element (read from the R4 4.0.1
+ * package's StructureDefinitions on 17 October and 25 December 2026), the
+ * first by the `language` every Expression has too. The `language` alone
+ * says nothing: a host's resource is not held here to R4's definition of
+ * it, and a Reference with one beside it would be resolved by nobody. An
  * Attachment's url is a link only in a DocumentReference's content, which
  * this package writes; anywhere else -- a Patient's photo -- it is not
  * followed (0008).
@@ -34,6 +36,15 @@ export interface Link {
 /** Strings R4 calls reference that are uris, by element. */
 const URI_REFERENCES: ReadonlySet<string> = new Set(['DetectedIssue.reference', 'Immunization.education.reference'])
 
+/**
+ * The names R4 gives an element that is an Expression, whatever holds it:
+ * of a choice, `valueExpression` and the rest. None is a Reference's too.
+ * A TriggerDefinition's `condition` is one as well, and is not here, since
+ * an Encounter's diagnosis has a Reference of that name: what it names is
+ * read as a Reference and refused, never passed over.
+ */
+const EXPRESSIONS = /(?:^|\.)(?:expression|[a-z]+Expression|criteria)$/
+
 /** The element a DocumentReference names its bytes' Binary at. */
 const ATTACHMENT_URL = 'DocumentReference.content.attachment.url'
 
@@ -45,7 +56,7 @@ export const isObject = (value: FhirJson | undefined): value is FhirJsonObject =
 function linkAt(holder: FhirJsonObject, name: string, text: string, path: string, element: string): Link | undefined {
   const child = `${element}.${name}`
   if (child === ATTACHMENT_URL) return { path, element: child, target: text, declared: undefined, attachment: true }
-  if (name !== 'reference' || URI_REFERENCES.has(child) || Object.hasOwn(holder, 'language')) return undefined
+  if (name !== 'reference' || URI_REFERENCES.has(child) || (EXPRESSIONS.test(element) && Object.hasOwn(holder, 'language'))) return undefined
   const declared = holder['type']
   return { path, element, target: text, declared: typeof declared === 'string' ? declared : undefined, attachment: false }
 }
