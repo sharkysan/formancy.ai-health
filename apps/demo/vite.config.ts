@@ -70,8 +70,11 @@ export default defineConfig({
     // (0039) makes it 968.35 kB the same day, its words in four languages
     // among it, again with no new dependency, and two versions compared
     // (0040) 986.29 kB; the program beside the results (0041) makes it
-    // 989.96 kB. The limit leaves about 5 kB over the last
-    // measurement, so a dependency that grows still warns.
-    chunkSizeWarningLimit: 994,
+    // 989.96 kB. On 2026-12-25 it is 995.08 kB with the observations
+    // health-questionnaire takes out (0043, 0045, 0046), which the page
+    // carries and does not show, and 999.68 kB with formancy 0.17.0 (0042).
+    // The limit leaves about 5 kB over the last measurement, so a
+    // dependency that grows still warns.
+    chunkSizeWarningLimit: 1005,
   },
 })
