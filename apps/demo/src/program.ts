@@ -3,16 +3,33 @@
  * along beside it (0041): the form in a file of its own, the call with
  * everything that is said beside it, the refusals thrown, and the resource
  * printed; and of the measurements their Observations too, of the example's
- * answers and never of what was typed (0047). It is text here and run nowhere
- * in the page; program.test.ts runs it.
+ * answers (0047), or of a form of the visitor's own, whose answers stand in a
+ * file beside it (0048): the program itself holds nothing of what was typed.
+ * It is text here and run nowhere in the page; program.test.ts runs it.
  */
 import type { QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
+import type { Opened } from './examples.js'
 import type { Filled } from './exports.js'
-import { fileName, ownFile } from './own.js'
+import { answersFile, fileName, ownFile } from './own.js'
 
 /** The form as its file holds it. */
 export const formText = (form: FormSchema): string => `${JSON.stringify(form, null, 2)}\n`
+
+/** The answers as their file holds them, for the program of a form of the visitor's own. */
+export const answersText = (answers: unknown): string => `${JSON.stringify(answers, null, 2)}\n`
+
+/** What a program goes on to take Observations out of: a form filled in, its answers in the program, or beside it where they are a visitor's own. */
+export interface Taken {
+  readonly of: Filled
+  readonly answers: 'inside' | 'beside'
+}
+
+/** What the program of `opened` goes on to; undefined where nothing of it is said to be an observation. */
+export function takenOf({ id, sample }: Opened): Taken | undefined {
+  if (sample.questionnaireContext.observations === undefined) return undefined
+  return { of: sample, answers: id === 'own' ? 'beside' : 'inside' }
+}
 
 /** Four letters that are others for another text, but for one time in more than a million: FNV-1a's 32 bits. No secret, and none is kept with it. */
 function markOf(text: string): string {
@@ -76,15 +93,16 @@ function saidOf(context: QuestionnaireContext): readonly string[] {
   )
 }
 
-const imports = (form: FormSchema, made: string): readonly string[] => [
+const imports = (form: FormSchema, made: string, beside: readonly string[] = []): readonly string[] => [
   "import { writeJson } from '@formancy/health-core'",
   `import { ${made} } from '@formancy/health-questionnaire'`,
   `import form from './${programFiles(form).form}' with { type: 'json' }`,
+  ...beside,
   '',
 ]
 
-/** The program that makes the Questionnaire of `form`; and of `measured`, the measurements, their Observations too (0047). */
-export function programOf(form: FormSchema, context: QuestionnaireContext, measured?: Filled): string {
+/** The program that makes the Questionnaire of `form`; and the Observations of what is `taken` too (0047, 0048). */
+export function programOf(form: FormSchema, context: QuestionnaireContext, taken?: Taken): string {
   const questionnaire = [
     '// Refused whole: each message names a rule and a place.',
     ...thrown('made'),
@@ -93,11 +111,13 @@ export function programOf(form: FormSchema, context: QuestionnaireContext, measu
     'console.log(writeJson(made.questionnaire))',
     '',
   ]
-  if (measured === undefined)
+  if (taken === undefined)
     return [...imports(form, 'toQuestionnaire'), 'const made = toQuestionnaire(form, {', ...saidOf(context), '})', '', ...questionnaire].join('\n')
-  const { status, authored, subject, author } = measured.responseContext
+  const { of, answers } = taken
+  const { status, authored, subject, author } = of.responseContext
+  const beside = answers === 'beside'
   return [
-    ...imports(form, 'toObservations, toQuestionnaire'),
+    ...imports(form, 'toObservations, toQuestionnaire', beside ? [`import answers from './${answersFile(form)}' with { type: 'json' }`] : []),
     '// Yours to say, since no form holds it: which fields are observations,',
     '// by which code, and the unit each number is asked for in.',
     'const questionnaire = {',
@@ -106,15 +126,15 @@ export function programOf(form: FormSchema, context: QuestionnaireContext, measu
     'const made = toQuestionnaire(form, questionnaire)',
     '',
     ...questionnaire,
-    "// The example's answers; in your application, what somebody submitted.",
-    `const answers = ${literal(measured.answers, 0)}`,
-    '',
+    ...(beside
+      ? ['// The answers are what somebody submitted: here the file beside this one.']
+      : ["// The example's answers; in your application, what somebody submitted.", `const answers = ${literal(of.answers, 0)}`, '']),
     '// Whose they are, who wrote them down, and when: your application knows.',
     'const response = {',
     '  questionnaire,',
     ...Object.entries({ status, authored, subject, author }).flatMap(([name, value]) => (value === undefined ? [] : [`  ${name}: ${literal(value, 1)},`])),
     '}',
-    `const taken = toObservations(form, answers, response, ${literal({ reference: measured.names.response }, 0)})`,
+    `const taken = toObservations(form, answers, response, ${literal({ reference: of.names.response }, 0)})`,
     '',
     ...thrown('taken'),
     '',

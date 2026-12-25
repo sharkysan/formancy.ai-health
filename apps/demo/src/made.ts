@@ -13,7 +13,7 @@ import type { Placed } from './field-list.js'
 import { useFresh } from './fresh.js'
 import { readOut, type ReadOut } from './read-out.js'
 import { fileOf, OF_ONES_OWN, OF_REFERRAL, OF_VITALS, verdictOf, type ResultId, type Results, type Single, type Verdict } from './results.js'
-import { ownFile } from './own.js'
+import { ownFile, ownObservationFile } from './own.js'
 import { placeOf, rowsOf, type Place, type Row } from './rows.js'
 import type { Work } from './work.js'
 import type { Language } from './words/index.js'
@@ -41,11 +41,13 @@ export interface Made {
   readonly isCorpus: (file: string, outcome: Outcome) => boolean
   /** The file a result downloads as. */
   readonly fileOf: (result: Single) => string
+  /** The file an Observation downloads as: of the item `linkId`, and which of the `count` its answers make. */
+  readonly observationFile: (linkId: string, index: number, count: number) => string
 }
 
 const jsonOf = (outcome: Outcome | undefined): string | undefined => (outcome?.kind === 'made' ? outcome.json : undefined)
 
-/** What `answers` to what is open make: a response, of a referral the document that carries it, and of the measurements their Observations. */
+/** What `answers` to what is open make: a response, of a referral the document that carries it, and of the measurements or a form of the visitor's own its Observations. */
 function answeredIn(
   { id, sample }: Opened,
   answers: unknown,
@@ -146,6 +148,7 @@ export function useMade(
     changed,
     freshOf,
     fileOf: (result) => fileIn(opened, result, placement),
+    observationFile: (linkId, index, count) => (isOwn ? ownObservationFile(form, linkId, index, count) : FILES.vitals.observation(linkId)),
     isCorpus: (file, outcome) => !isOwn && facts.corpus.includes(file) && jsonOf(outcome) !== undefined && jsonOf(outcome) === jsonOf(first.get(file)),
   }
 }

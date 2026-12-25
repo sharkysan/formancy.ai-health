@@ -1,17 +1,22 @@
 /**
  * What the page asks its visitor for, over itself (0039): a form of their
- * own, which they may also let go anywhere on it, or what is said beside
- * that form.
+ * own, which they may also let go anywhere on it, what is said beside that
+ * form, or of one of its fields that is an observation (0048).
  */
 import type { QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { DetailsForm } from './details-form.js'
+import type { Outcome } from './exports.js'
+import { NamingForm } from './naming-form.js'
+import { nameableOf } from './naming.js'
 import { formIn, OpenForm, useLetGo, type Taken } from './open-form.js'
 import type { Words } from './words/index.js'
 
 export interface Asking {
-  readonly of: 'form' | 'before' | 'details' | undefined
+  readonly of: 'form' | 'before' | 'details' | 'observation' | undefined
+  /** Of an observation, the field it is asked of. */
+  readonly key: string
   /** A new number each time something is asked for: a dialog closed may be told so only once the next is open. */
   readonly time: number
   /** What was wrong with the last file or text given. */
@@ -22,6 +27,7 @@ export interface Asking {
   /** For an earlier version of the form that is open. */
   readonly before: () => void
   readonly details: () => void
+  readonly observation: (key: string) => void
   readonly taken: (taken: Taken) => void
   /** Reads a file, unless something else is done before it is read. */
   readonly read: (file: File) => void
@@ -30,11 +36,11 @@ export interface Asking {
   readonly done: () => void
 }
 
-const NOTHING = { of: undefined, why: undefined, time: 0 } as const
+const NOTHING = { of: undefined, why: undefined, time: 0, key: '' } as const
 
 /** What is asked for just now, and the ways to ask; `toOwn` is told of a form once one is read, `toBefore` of an earlier version asked for. */
 export function useAsking(toOwn: (form: FormSchema) => void, toBefore: (form: FormSchema) => void): Asking {
-  const [asked, setAsked] = useState<Pick<Asking, 'of' | 'why' | 'time'>>(NOTHING)
+  const [asked, setAsked] = useState<Pick<Asking, 'of' | 'why' | 'time' | 'key'>>(NOTHING)
   const latest = useRef(0)
   const moveOn = useCallback(() => void (latest.current += 1), [])
   const done = useCallback(() => {
@@ -43,7 +49,12 @@ export function useAsking(toOwn: (form: FormSchema) => void, toBefore: (form: Fo
   }, [moveOn])
   const taken = (given: Taken) => {
     if (!given.ok)
-      return setAsked(({ of, time }) => ({ of: of === 'before' ? of : 'form', why: given.why, time: of === 'form' || of === 'before' ? time : time + 1 }))
+      return setAsked(({ of, time }) => ({
+        ...NOTHING,
+        of: of === 'before' ? of : 'form',
+        why: given.why,
+        time: of === 'form' || of === 'before' ? time : time + 1,
+      }))
     done()
     if (asked.of === 'before') toBefore(given.form)
     else toOwn(given.form)
@@ -54,12 +65,14 @@ export function useAsking(toOwn: (form: FormSchema) => void, toBefore: (form: Fo
     void formIn(file).then((given) => (mine === latest.current ? taken(given) : undefined))
   }
   const over = useLetGo(read)
+  const ask = (of: Asking['of'], key = '') => setAsked(({ time }) => ({ of, key, why: undefined, time: time + 1 }))
   return {
     ...asked,
     over,
-    form: () => setAsked(({ time }) => ({ of: 'form', why: undefined, time: time + 1 })),
-    before: () => setAsked(({ time }) => ({ of: 'before', why: undefined, time: time + 1 })),
-    details: () => setAsked(({ time }) => ({ of: 'details', why: undefined, time: time + 1 })),
+    form: () => ask('form'),
+    before: () => ask('before'),
+    details: () => ask('details'),
+    observation: (key) => ask('observation', key),
     taken,
     read,
     moveOn,
@@ -69,13 +82,19 @@ export function useAsking(toOwn: (form: FormSchema) => void, toBefore: (form: Fo
 
 interface AskedProps {
   readonly asking: Asking
-  /** What is said beside the form that is open. */
+  /** The form that is open, what is said beside it, and what is made of both. */
+  readonly form: FormSchema
   readonly context: QuestionnaireContext
+  readonly questionnaire: Outcome
+  readonly labelOf: (key: string) => ReactNode
   readonly onContext: (context: QuestionnaireContext) => void
+  /** The same, said of one field and at it. */
+  readonly onNamed: (context: QuestionnaireContext) => void
   readonly words: Words
 }
 
-export function Asked({ asking, context, onContext, words }: AskedProps) {
+export function Asked({ asking, form, context, questionnaire, labelOf, onContext, onNamed, words }: AskedProps) {
+  const field = asking.of === 'observation' ? nameableOf(form, asking.key) : undefined
   return (
     <>
       {asking.of === 'form' || asking.of === 'before' ? (
@@ -101,6 +120,22 @@ export function Asked({ asking, context, onContext, words }: AskedProps) {
           words={words}
         />
       ) : null}
+      {field === undefined ? null : (
+        <NamingForm
+          key={asking.time}
+          form={form}
+          context={context}
+          questionnaire={questionnaire}
+          field={field}
+          labelOf={labelOf}
+          onContext={(next) => {
+            onNamed(next)
+            asking.done()
+          }}
+          onClose={asking.done}
+          words={words}
+        />
+      )}
       {asking.over ? <p className="let-go">{words.open.letGo}</p> : null}
     </>
   )

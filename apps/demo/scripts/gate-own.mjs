@@ -2,7 +2,8 @@
 // the page's referral (gate-journey.mjs): the dialog that takes it and the
 // keyboard in it, a file chosen, a file let go on the page, a text pasted,
 // what the packages make of it held to what they make in Node, a form the
-// package refuses, what is said beside it, and two versions compared (0040).
+// package refuses, what is said beside it, fields of it said to be
+// observations (0048), and two versions compared (0040).
 // The checks of what the page
 // asks for, keeps and is refused (gate-privacy.mjs) come after this, so that
 // they hold of a form opened as of an answer typed.
@@ -15,9 +16,10 @@
 import { isDeepStrictEqual } from 'node:util'
 import * as core from '@formancy/health-core'
 import * as questionnaire from '@formancy/health-questionnaire'
-import { demoReferral } from '../../../scripts/validator/demo-referral.mjs'
+import { demoReferral, demoResponseContext, DEMO_NAMES } from '../../../scripts/validator/demo-referral.mjs'
+import { demoVitals, demoVitalsContext, DEMO_VITALS_NAMES } from '../../../scripts/validator/demo-vitals.mjs'
 import { describeFocus } from './gate-page.mjs'
-import { enter, focused, labelOf, linesDrawn, putAway } from './gate-visitor.mjs'
+import { bring, enter, focused, labelOf, linesDrawn, putAway, view } from './gate-visitor.mjs'
 
 /** The referral's form under another name: whole, and not the page's. */
 const OWN = { ...demoReferral, id: 'gate-own', title: 'Eigenes Formular' }
@@ -30,9 +32,15 @@ const REFUSED = {
   model: { fields: [...demoReferral.model.fields, { key: 'mark', type: 'signature', label: 'Unterschrift' }] },
 }
 
-/** What the page says of a form at first (src/own.ts), and what the package makes of it so. */
+/** The measurements' form under another name, of whose fields the page knows nothing. */
+const MEASURED = { ...demoVitals, id: 'gate-measured', title: 'Eigene Messung' }
+
+/** What the page says of a form at first (src/own.ts). */
+const FIRST = { base: 'https://forms.example.org/fhir', status: 'draft', languages: ['fr', 'it', 'en'] }
+
+/** What the package makes of a form with that. */
 function madeInNode(form) {
-  const result = questionnaire.toQuestionnaire(form, { base: 'https://forms.example.org/fhir', status: 'draft', languages: ['fr', 'it', 'en'] })
+  const result = questionnaire.toQuestionnaire(form, FIRST)
   if (!result.ok) throw new Error(`health-questionnaire refuses the gate's own form: ${result.refusals.map(({ message }) => message).join('; ')}`)
   return core.writeJson(result.questionnaire)
 }
@@ -154,6 +162,76 @@ async function described({ check }, at) {
   check('what is said beside it reaches its Questionnaire', url === 'https://praxis.example/fhir/Questionnaire/gate-own' ? null : `its url is ${String(url)}`)
 }
 
+/** The Observation the package makes in Node of `answers` to the measurements, where the field `key` alone is said to be one, as the measurements' own host says it. */
+function observedInNode(key, answers) {
+  const context = {
+    questionnaire: { ...FIRST, observations: { [key]: demoVitalsContext.observations[key] } },
+    status: 'completed',
+    authored: demoResponseContext.authored,
+    subject: { reference: DEMO_VITALS_NAMES.patient },
+  }
+  const made = questionnaire.toObservations(MEASURED, answers, context, { reference: DEMO_NAMES.response })
+  if (!made.ok) throw new Error(`health-questionnaire refuses the gate's own Observation: ${made.refusals.map(({ message }) => message).join('; ')}`)
+  return core.writeJson(made.observations[0].observation)
+}
+
+/** Fields of a visitor's form said to be observations: a group with its components, by the keyboard, and what the package refuses of it. */
+async function named({ check }, at, measured) {
+  const { page, w, language } = at
+  const words = demoVitals.i18n.messages[language]
+  await enter(at.button(w.open.button))
+  await page.getByRole('textbox', { name: w.open.paste, exact: true }).fill(JSON.stringify(MEASURED))
+  await enter(at.button(w.open.go))
+  await opened(page, MEASURED.title)
+  await enter(page.getByRole('table').getByRole('button', { name: words['pressure.label'], exact: true }))
+  await bring(at, 'observations')
+  await measured('a field nobody says is an observation')
+  await enter(at.button(w.naming.start))
+  const dialog = page.getByRole('dialog', { name: `${w.naming.heading}: ${words['pressure.label']}`, exact: true })
+  await dialog.waitFor()
+  const { pressure } = demoVitalsContext.observations
+  const inputs = (name) => dialog.getByRole('textbox', { name: w.naming[name], exact: true })
+  for (const [index, { code, unit }] of [pressure, ...Object.values(pressure.components)].entries()) {
+    await inputs('code').nth(index).fill(code[0].code)
+    await inputs('display').nth(index).fill(code[0].display)
+    // The group has no unit of its own; the last is forgotten first, which the package refuses.
+    if (unit !== undefined && index === 1) await inputs('unit').nth(0).fill(unit.code)
+    if (unit !== undefined)
+      await inputs('unitText')
+        .nth(index - 1)
+        .fill(index === 1 ? unit.text : '')
+  }
+  await dialog.getByRole('combobox', { name: w.naming.category, exact: true }).selectOption(pressure.category)
+  await enter(dialog.getByRole('button', { name: w.details.apply, exact: true }))
+  await dialog.getByRole('alert').waitFor()
+  const unit = inputs('unit').nth(1)
+  const led = await focused(page, unit)
+  const inView = await unit.evaluate((input) => {
+    const [box, own] = [input.closest('dialog').getBoundingClientRect(), input.getBoundingClientRect()]
+    return own.top >= box.top && own.bottom <= box.bottom
+  })
+  check('a unit forgotten keeps the dialog open, with the keyboard at its input and that in view', led ?? (inView ? null : 'its input is out of view'))
+  await measured('what the package refuses of an observation')
+  await unit.fill(pressure.components.diastolic.unit.code)
+  await inputs('unitText').nth(1).fill(pressure.components.diastolic.unit.text)
+  await enter(dialog.getByRole('button', { name: w.details.apply, exact: true }))
+  await dialog.waitFor({ state: 'detached' })
+  check(
+    'a field said to be an observation leaves the keyboard on what was said of it',
+    await focused(page, at.detail('observations').getByRole('heading', { name: words['pressure.label'], exact: true })),
+  )
+  await measured('an observation with no answer yet')
+  await view(at, 'fill')
+  const field = (key) => page.locator('.paper').getByLabel(words[`${key}.label`])
+  await field('weight').fill('80.5')
+  await field('systolic').fill('141')
+  await bring(at, 'observations')
+  const [bytes, expected] = [await at.bytesOf('observations'), observedInNode('pressure', { weight: 80.5, pressure: { systolic: 141 } })]
+  await measured('an Observation of the visitor’s own form')
+  check('and its answers become the Observation the package makes of them in Node, byte for byte', bytes === expected ? null : 'the bytes differ')
+  await view(at, 'fields')
+}
+
 /** The rows of the comparison, each by its linkId and how it differs, in the page's words. */
 const differences = (page) =>
   page
@@ -211,6 +289,7 @@ export async function ownForm(gate, at, measured) {
   await fromFiles(gate, at)
   await refusedAndDescribed(gate, at, measured)
   await described(gate, at)
+  await named(gate, at, measured)
   await twoVersions(gate, at, measured)
   await page.getByRole('combobox', { name: w.example.label, exact: true }).selectOption('sample')
   await page.getByText(w.verdict.made, { exact: true }).waitFor()

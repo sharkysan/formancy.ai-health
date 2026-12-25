@@ -22,9 +22,16 @@ export interface Placed {
   readonly place: Place
 }
 
-/** What a refusal's rule means, in the page's words, or that the package refuses. */
-export const whyOf = ({ rule, language }: Pick<Refusal, 'rule' | 'language'>, words: Words): string =>
-  rule === 'missing' && language !== undefined ? words.missingIn(language) : Object.hasOwn(words.why, rule) ? words.why[rule as Reached] : words.why.other
+/**
+ * What a refusal means, in the page's words, or that the package refuses: by
+ * its rule, and of what is said to be an observation (0048) by where it is
+ * too, since what does not fit there is a detail and not the form.
+ */
+export function whyOf({ rule, language, path }: Pick<Refusal, 'rule' | 'language' | 'path'>, words: Words): string {
+  if (rule === 'unmapped' && path.startsWith('context.observations')) return words.naming[path.endsWith(']') ? 'twice' : 'unfit']
+  if (rule === 'missing' && language !== undefined) return words.missingIn(language)
+  return Object.hasOwn(words.why, rule) ? words.why[rule as Reached] : words.why.other
+}
 
 interface FieldListProps {
   readonly rows: readonly Row[]

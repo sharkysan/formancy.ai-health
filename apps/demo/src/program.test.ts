@@ -8,8 +8,9 @@ import letter from 'virtual:formancy-health-demo/letter'
 import sample from 'virtual:formancy-health-demo/sample'
 import { fromBase64Binary } from '@formancy/health-core'
 import { open } from './examples.js'
-import { answeredVitalsOf, questionnaireOf, type Filled, type Sample } from './exports.js'
-import { formText, programFiles, programOf } from './program.js'
+import { answeredOwnOf, answeredVitalsOf, questionnaireOf, type Filled, type Sample } from './exports.js'
+import { answersFile, ownSample } from './own.js'
+import { answersText, formText, programFiles, programOf, type Taken } from './program.js'
 import { LANGUAGES, WORDS } from './words/index.js'
 import manifest from '../../../package.json' with { type: 'json' }
 
@@ -29,12 +30,14 @@ let runs = 0
 async function run(
   { form, questionnaireContext }: Pick<Sample, 'form' | 'questionnaireContext'>,
   measured?: Filled,
+  answers: Taken['answers'] = 'inside',
 ): Promise<{ readonly made: string; readonly refused: string }> {
   runs += 1
   const at = join(folder, String(runs))
   mkdirSync(at)
   const files = programFiles(form)
-  writeFileSync(join(at, files.program), programOf(form, questionnaireContext, measured))
+  writeFileSync(join(at, files.program), programOf(form, questionnaireContext, measured && { of: measured, answers }))
+  if (measured !== undefined && answers === 'beside') writeFileSync(join(at, answersFile(form)), answersText(measured.answers))
   writeFileSync(join(at, files.form), formText(form))
   // One that throws ends in an error, which is not this one's: what it said is.
   const { stdout, stderr } = await new Promise<{ readonly stdout: string; readonly stderr: string }>((said) => {
@@ -86,11 +89,33 @@ describe('the program the page shows', { timeout: 30_000 }, () => {
     const lines = [...observations.of.values()].flat()
     expect(lines).toHaveLength(3)
     expect(await run(vitals, vitals)).toEqual({ made: `${[shown({ ...sample, ...vitals }).made, ...lines].join('\n').replace('\n\n', '\n')}\n`, refused: '' })
-    const program = programOf(vitals.form, vitals.questionnaireContext, vitals)
+    const program = programOf(vitals.form, vitals.questionnaireContext, { of: vitals, answers: 'inside' })
     expect(Math.max(...program.split('\n').map(({ length }) => length))).toBeLessThanOrEqual(120)
     // And refuses what the package refuses of them.
     const { weight: _, ...unweighed } = vitals.answers
     expect((await run(vitals, { ...vitals, answers: unweighed })).refused).toMatch(/^answers\.weight: its item is required/)
+  })
+
+  // Of a form of the visitor's own the program makes what the page shows, of
+  // the answers they gave, and holds none of them: it is code somebody keeps,
+  // and an answer in it might be a person's.
+  test('makes of a visitor’s own form each Observation the page shows, of the answers beside it, and holds none of them', async () => {
+    const { vitals } = sample
+    const mine = { ...ownSample(sample, vitals.form, vitals.questionnaireContext), answers: { ...vitals.answers, weight: 81.25, remark: 'nur hier getippt' } }
+    const { observations } = answeredOwnOf(mine, mine.answers)
+    if (observations?.kind !== 'made') throw new Error('the page makes no Observations of the form')
+    const lines = [...observations.of.values()].flat()
+    expect(lines).toHaveLength(3)
+    expect(lines.join('')).toContain('81.25')
+    expect(await run(mine, mine, 'beside')).toEqual({ made: `${[shown(mine).made.trimEnd(), ...lines].join('\n')}\n`, refused: '' })
+    const program = programOf(mine.form, mine.questionnaireContext, { of: mine, answers: 'beside' })
+    expect(program).not.toMatch(/81\.25|nur hier getippt/)
+    expect(program).toContain(`'./${answersFile(mine.form)}'`)
+    // While a required answer is missing the page makes none, and the program says why.
+    const { weight: _, ...unweighed } = mine.answers
+    const unfinished = answeredOwnOf(mine, unweighed)
+    expect([unfinished.missing, unfinished.observations]).toEqual([1, undefined])
+    expect((await run(mine, { ...mine, answers: unweighed }, 'beside')).refused).toMatch(/^answers\.weight: its item is required/)
   })
 
   // Refused in the page, a form is refused by the program: with every
@@ -162,6 +187,7 @@ describe('the program the page shows', { timeout: 30_000 }, () => {
   test('is said to need the Node the packages are tested under, in each language', () => {
     const major = /(\d+)/.exec(manifest.engines.node)?.[1] ?? 'none'
     for (const language of LANGUAGES)
-      for (const said of [WORDS[language].program.intro, WORDS[language].program.measured]) expect(said, language).toContain(`Node ${major}`)
+      for (const said of [WORDS[language].program.intro, WORDS[language].program.measured, WORDS[language].program.own])
+        expect(said, language).toContain(`Node ${major}`)
   })
 })

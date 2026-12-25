@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Icon } from './icons.js'
 
 interface DialogProps {
-  readonly heading: string
+  readonly heading: ReactNode
   /** The name of the control that closes it. */
   readonly close: string
   readonly onClose: () => void

@@ -56,7 +56,7 @@ export const it = {
   details: {
     heading: 'Indicazioni sul Questionnaire',
     intro:
-      'Ciò che un modulo non dice di sé. Nella vostra applicazione lo fornisce la chiamata. Vale anche per i campi che sono Observation: questa pagina non li chiede.',
+      'Ciò che un modulo non dice di sé. Nella vostra applicazione lo fornisce la chiamata. Quali campi sono Observation, lo indicate al campo stesso, sotto «Observations».',
     base: 'Base dei canonici',
     baseIs: 'Un nome sotto cui stanno le vostre definizioni. Nessuno lo richiama.',
     version: 'Versione',
@@ -124,6 +124,7 @@ export const it = {
     range: 'Questa indicazione è fuori da ciò che il suo tipo consente.',
     invalid: 'formancy stesso non ammette questo in un modulo.',
     missing: 'Manca un testo necessario, o manca in una delle lingue richieste.',
+    absent: 'Manca un’indicazione necessaria.',
     option: 'La risposta non è una delle opzioni che la domanda offre.',
     'answer-type': 'La risposta non è del genere che la domanda richiede.',
     'language-tag': 'Questo non è un codice di lingua come si scrive qui, per esempio fr o de-CH.',
@@ -194,6 +195,7 @@ export const it = {
       'Eseguito con Node 22 o più recente, questo programma mostra il Questionnaire che la pagina produce dal modulo, o dice perché il modulo è rifiutato. Mettete il modulo accanto e installate i due pacchetti che importa.',
     measured:
       'Eseguito con Node 22 o più recente, questo programma stampa il Questionnaire e poi, per le risposte dell’esempio, ogni Observation. Quali campi sono Observation, con quale codice e in quale unità, lo indicate voi sotto «observations»: il modulo non lo dice. Mettete il modulo accanto e installate i due pacchetti che importa.',
+    own: 'Eseguito con Node 22 o più recente, questo programma stampa il Questionnaire e poi, per le vostre risposte, ogni Observation. Il programma stesso non contiene nessuna delle vostre risposte: le legge da un file a parte. Mettete il modulo e le risposte accanto e installate i due pacchetti che importa.',
     copy: 'Copia il codice',
   },
   resources: {
@@ -255,9 +257,46 @@ export const it = {
     madeBy: (maker) => `Fatta dalle risposte da ${maker}. Il codice e l’unità sono quelli che indica la vostra chiamata, vedi «Programma».`,
     none: 'La chiamata non nomina questo campo sotto «observations», quindi non se ne ricava nessun’Observation.',
     toAnswers: 'Alle risposte',
+    unnamed: 'Non avete indicato questo campo come Observation, quindi non se ne ricava nessuna.',
+    unfinished: (count) =>
+      count === 1
+        ? 'Non ancora: le Observation si ricavano da risposte complete, e manca ancora una risposta obbligatoria.'
+        : `Non ancora: le Observation si ricavano da risposte complete, e mancano ancora ${String(count)} risposte obbligatorie.`,
+    madeOfYours: (maker) =>
+      `Fatta dalle risposte da ${maker}. Il codice e l’unità sono i vostri, e la persona curata è inventata. Nella vostra applicazione li fornisce la chiamata.`,
+    cannot: {
+      answerless: 'Da questo campo non si può ricavare nessun’Observation: non ha una risposta che possa contenere.',
+      repeated: 'Da questo campo non si può ricavare nessun’Observation: è chiesto una volta per ogni riga, e un’Observation non direbbe per quale.',
+      default: 'Da questo campo non si può ricavare nessun’Observation: inizia con una risposta, e in seguito nessuno sa se qualcuno l’ha data.',
+    },
     unanswered: 'Nessuna risposta, quindi nessun’Observation.',
     value: 'Valore',
     missing: 'mancante, senza risposta',
+  },
+  naming: {
+    start: 'Indicare come Observation',
+    change: 'Modificare l’Observation',
+    remove: 'Togliere l’Observation',
+    heading: 'Come Observation',
+    intro: 'Il modulo non dice che cosa misura la risposta. Nella vostra applicazione lo dice la chiamata.',
+    group:
+      'Il gruppo diventa una sola Observation, e ogni campo qui sotto a cui date un codice una sua componente. Un numero ha bisogno della sua unità come codice UCUM, per esempio mm[Hg].',
+    unchecked: 'Nulla qui verifica se il codice esiste, né se è adatto alla domanda.',
+    code: 'Codice',
+    codeIs: 'Per esempio 29463-7 per il peso corporeo in LOINC.',
+    display: 'Denominazione',
+    displayIs: 'Come sta nel sistema di codici. LOINC la richiede.',
+    unit: 'Unità come codice UCUM',
+    unitIs: 'Per esempio kg o mm[Hg], e 1 per un conteggio.',
+    unitText: 'Unità da leggere',
+    unitTextIs: 'Lasciata vuota, è il codice UCUM.',
+    category: 'Categoria',
+    categoryIs: 'I profili FHIR dei parametri vitali richiedono vital-signs.',
+    none: 'Nessuna',
+    system: 'Sistema di codici',
+    systemIs: 'Il suo URI: quello di LOINC, o uno vostro.',
+    twice: 'Due componenti hanno lo stesso codice, e nessuno potrebbe distinguerle.',
+    unfit: 'Ciò che è indicato di questo campo come Observation non gli si adatta.',
   },
   document: {
     heading: 'La richiesta, come documento CH ORF',
@@ -302,7 +341,7 @@ export const it = {
     questionnaire:
       'Un Questionnaire SDC del modulo: i suoi item nelle quattro lingue del modulo, il titolo nell’unica lingua in cui il modulo lo dà. Non dipende dalle risposte.',
     observations:
-      'Per le misure, la chiamata dice quali campi sono misure, con quale codice e in quale unità: il modulo non lo dice, e i pacchetti non deducono nulla da un’etichetta. I codici sono di LOINC, le unità di UCUM. Nessuno è stato misurato, e nulla qui calcola, valuta o avverte.',
+      'Per le misure, la chiamata dice quali campi sono misure, con quale codice e in quale unità: il modulo non lo dice, e i pacchetti non deducono nulla da un’etichetta. Per un modulo vostro, lo indicate al campo. I codici sono di LOINC, le unità di UCUM. Nessuno è stato misurato, e nulla qui calcola, valuta o avverte.',
     document:
       'La richiesta e le sue risposte come documento CH ORF. La paziente, l’autore e l’incarico sono fittizi e fissi: nessun campo chiede un identificativo. Porta il Questionnaire tramite il suo canonical, non al suo interno, e nessun PDF: la lettera è un documento a sé.',
     purpose: 'Formancy Health dice in una frase, in inglese, che cosa non è; questa pagina la mostra come le sue regole la tengono:',

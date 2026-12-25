@@ -20,8 +20,8 @@ export const OF_REFERRAL = ['questionnaire', 'response', 'document', 'letter'] a
 /** What is made of the measurements (0047): nobody is referred with them. */
 export const OF_VITALS = ['questionnaire', 'response', 'observations'] as const satisfies readonly ResultId[]
 
-/** What can be made of a form of the visitor's own: a CH ORF document needs a referral, and a letter is one somebody wrote. */
-export const OF_ONES_OWN = ['questionnaire', 'response'] as const satisfies readonly ResultId[]
+/** What can be made of a form of the visitor's own, its Observations once they say which fields are some (0048): a CH ORF document needs a referral, and a letter is one somebody wrote. */
+export const OF_ONES_OWN = ['questionnaire', 'response', 'observations'] as const satisfies readonly ResultId[]
 
 /** Each result as its package left it; undefined where it was not asked for, since what it is made of was refused. */
 export type Results = Readonly<{ [Each in ResultId]: (Each extends 'observations' ? Observed : Outcome) | undefined }>

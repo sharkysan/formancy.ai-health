@@ -2,10 +2,12 @@
  * What a Questionnaire needs and a form does not say, which in a vendor's
  * application the call hands over: the name its definitions stand under, its
  * version, its status and its languages (0039). Handed to the package as
- * typed, whose refusals say what is wrong with it.
+ * typed, whose refusals say what is wrong with it. Which of its fields are
+ * observations is said at each of them (naming-form.tsx).
  */
 import type { QuestionnaireContext } from '@formancy/health-questionnaire'
-import { useId, useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { AskedField } from './asked-field.js'
 import { Dialog } from './dialog.js'
 import type { Words } from './words/index.js'
 
@@ -37,23 +39,21 @@ export function DetailsForm({ context, onContext, onClose, words }: DetailsFormP
             status,
             ...(version.trim() === '' ? {} : { version: version.trim() }),
             ...(asked.length === 0 ? {} : { languages: asked }),
+            // Said at the fields themselves (0048), and not here to be lost.
+            ...(context.observations === undefined ? {} : { observations: context.observations }),
           })
         }}
       >
         <p className="aside">{details.intro}</p>
-        <Field label={details.base} hint={details.baseIs}>
-          {(described) => (
-            <input value={base} spellCheck={false} autoComplete="off" aria-describedby={described} onChange={(event) => setBase(event.target.value)} />
-          )}
-        </Field>
-        <Field label={details.version} hint={details.versionIs}>
-          {(described) => (
-            <input value={version} inputMode="numeric" autoComplete="off" aria-describedby={described} onChange={(event) => setVersion(event.target.value)} />
-          )}
-        </Field>
-        <Field label={details.status}>
-          {() => (
-            <select value={status} onChange={(event) => setStatus(event.target.value as QuestionnaireContext['status'])}>
+        <AskedField label={details.base} hint={details.baseIs}>
+          {(told) => <input value={base} spellCheck={false} autoComplete="off" {...told} onChange={(event) => setBase(event.target.value)} />}
+        </AskedField>
+        <AskedField label={details.version} hint={details.versionIs}>
+          {(told) => <input value={version} inputMode="numeric" autoComplete="off" {...told} onChange={(event) => setVersion(event.target.value)} />}
+        </AskedField>
+        <AskedField label={details.status}>
+          {(told) => (
+            <select {...told} value={status} onChange={(event) => setStatus(event.target.value as QuestionnaireContext['status'])}>
               {STATUSES.map((each) => (
                 <option key={each} value={each}>
                   {details.statuses[each]}
@@ -61,39 +61,14 @@ export function DetailsForm({ context, onContext, onClose, words }: DetailsFormP
               ))}
             </select>
           )}
-        </Field>
-        <Field label={details.languages} hint={details.languagesAre}>
-          {(described) => (
-            <input
-              value={languages}
-              spellCheck={false}
-              autoComplete="off"
-              aria-describedby={described}
-              onChange={(event) => setLanguages(event.target.value)}
-            />
-          )}
-        </Field>
+        </AskedField>
+        <AskedField label={details.languages} hint={details.languagesAre}>
+          {(told) => <input value={languages} spellCheck={false} autoComplete="off" {...told} onChange={(event) => setLanguages(event.target.value)} />}
+        </AskedField>
         <button type="submit" className="primary">
           {details.apply}
         </button>
       </form>
     </Dialog>
-  )
-}
-
-function Field({ label, hint, children }: { readonly label: string; readonly hint?: string; readonly children: (described: string | undefined) => ReactNode }) {
-  const id = useId()
-  return (
-    <div className="field">
-      <label>
-        <span>{label}</span>
-        {children(hint === undefined ? undefined : id)}
-      </label>
-      {hint === undefined ? null : (
-        <p className="hint" id={id}>
-          {hint}
-        </p>
-      )}
-    </div>
   )
 }

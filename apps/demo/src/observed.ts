@@ -1,5 +1,5 @@
 /**
- * The Observations of the measurements, as the page shows them (0047): which
+ * The Observations of what is open, as the page shows them (0047): which
  * of them the answer to a field is in, as the host's definitions say it, and
  * what one says at a glance, read from its own bytes and never from the
  * form or the answers.
@@ -24,18 +24,18 @@ export function observedIn(key: string, observations: QuestionnaireContext['obse
   return undefined
 }
 
-/** What was measured, and what came of it: a number in its unit, or nothing, where it says why. */
+/** What was observed, and what came of it: a value, or nothing, where it says why. */
 export interface Measured {
   readonly code: ReadCode
-  /** The number, its digits as written, and its unit; undefined where the resource says that there is none. */
-  readonly value: string | undefined
+  /** A number, its digits as written, in its unit; a choice by its option's text; a yes or no; any other as written. Undefined where the resource says that there is none. */
+  readonly value: string | boolean | undefined
 }
 
 /** An Observation read: what it is of, and its value, or the value of each of its components. */
 export interface Reading {
   readonly code: ReadCode
   readonly measured: readonly Measured[]
-  /** The path of the lines that say it: the value's, or the components'. */
+  /** The path of the lines that say it: the value's member, or the components'. */
   readonly at: string
 }
 
@@ -50,12 +50,22 @@ function codeOf(holder: FhirJsonObject | undefined): ReadCode | undefined {
   return system === undefined || code === undefined ? undefined : { system, code, display: textOf(coding?.['display']) }
 }
 
+/** The member an Observation, or one of its components, has its value in: R4 names each `value` and its type. */
+const valueIn = (holder: FhirJsonObject | undefined): string | undefined => Object.keys(holder ?? {}).find((name) => /^value[A-Z]/.test(name))
+
+/** A value as the page says it: a quantity, a concept by its coding's word or its code, or what it is written as. */
+function valueOf(value: FhirJson | undefined): Measured['value'] {
+  if (typeof value === 'string' || typeof value === 'boolean') return value
+  const held = objectOf(value)
+  const number = held?.['value']
+  if (isFhirNumber(number)) return `${number.text} ${textOf(held?.['unit']) ?? ''}`.trimEnd()
+  const coding = objectOf(listOf(held?.['coding'])[0])
+  return textOf(coding?.['display']) ?? textOf(coding?.['code'])
+}
+
 function measuredOf(holder: FhirJsonObject | undefined): Measured | undefined {
   const code = codeOf(holder)
-  const quantity = objectOf(holder?.['valueQuantity'])
-  const value = quantity?.['value']
-  if (code === undefined) return undefined
-  return { code, value: isFhirNumber(value) ? `${value.text} ${textOf(quantity?.['unit']) ?? ''}`.trimEnd() : undefined }
+  return code === undefined ? undefined : { code, value: valueOf(holder?.[valueIn(holder) ?? '']) }
 }
 
 /** The Observation `json` holds, read; undefined where it says what this does not read, and its JSON alone stands. */
@@ -64,7 +74,7 @@ export function readingOf(json: string): Reading | undefined {
   const whole = measuredOf(resource)
   if (whole === undefined) return undefined
   const components = listOf(resource?.['component'])
-  if (components.length === 0) return whole.value === undefined ? undefined : { code: whole.code, measured: [whole], at: 'valueQuantity' }
+  if (components.length === 0) return whole.value === undefined ? undefined : { code: whole.code, measured: [whole], at: valueIn(resource) ?? '' }
   const measured = components.map((each) => measuredOf(objectOf(each)))
   return measured.includes(undefined) ? undefined : { code: whole.code, measured: measured as Measured[], at: 'component' }
 }

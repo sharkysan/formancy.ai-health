@@ -33,7 +33,7 @@ export const en = {
   details: {
     heading: 'Details of the Questionnaire',
     intro:
-      'What a form does not say of itself. In your application, the call hands it over. Which fields are observations is part of it, and this page does not ask for it.',
+      'What a form does not say of itself. In your application, the call hands it over. Which fields are observations you say at the field itself, under “Observations”.',
     base: 'Base of the canonicals',
     baseIs: 'A name your definitions stand under. Nobody fetches it.',
     version: 'Version',
@@ -97,6 +97,7 @@ export const en = {
     range: 'This is outside what its type allows.',
     invalid: 'formancy itself does not allow this in a form.',
     missing: 'A text it needs is missing, or is missing in one of the languages asked for.',
+    absent: 'A detail it needs is missing.',
     option: 'The answer is none of the options the question offers.',
     'answer-type': 'The answer is not of the kind the question asks for.',
     'language-tag': 'This is no language tag as one is written here, such as fr or de-CH.',
@@ -167,6 +168,7 @@ export const en = {
       'Run with Node 22 or newer, this program prints the Questionnaire the page makes of the form, or says why the form is refused. Put the form beside it and install the two packages it imports.',
     measured:
       'Run with Node 22 or later, this program prints the Questionnaire and then, for the example’s answers, each Observation. Which fields are observations, by which code and in which unit, you say in it under “observations”: the form does not. Put the form beside it, and install the two packages it imports.',
+    own: 'Run with Node 22 or newer, this program prints the Questionnaire and then, for your answers, each Observation. The program itself holds none of your answers: it reads them from a file of their own. Put the form and the answers beside it, and install the two packages it imports.',
     copy: 'Copy the code',
   },
   resources: {
@@ -228,9 +230,46 @@ export const en = {
     madeBy: (maker) => `Made from the answers by ${maker}. Its code and unit are the ones your call gives, see “Program”.`,
     none: 'The call does not name this field under “observations”, so no Observation is made of it.',
     toAnswers: 'To the answers',
+    unnamed: 'You have not said that this field is an observation, so no Observation is made of it.',
+    unfinished: (count) =>
+      count === 1
+        ? 'Not yet: Observations are made of completed answers, and one required answer is still missing.'
+        : `Not yet: Observations are made of completed answers, and ${String(count)} required answers are still missing.`,
+    madeOfYours: (maker) =>
+      `Made from the answers by ${maker}. The code and the unit are yours, and the patient is made up. In your application, the call gives both.`,
+    cannot: {
+      answerless: 'No Observation can be made of this field: it has no answer that one could hold.',
+      repeated: 'No Observation can be made of this field: it is asked once for each row, and an Observation would not say for which.',
+      default: 'No Observation can be made of this field: it starts with an answer, and nobody can tell later whether anybody gave it.',
+    },
     unanswered: 'Not answered. Without an answer there is no Observation.',
     value: 'Value',
     missing: 'missing, not answered',
+  },
+  naming: {
+    start: 'Say it is an observation',
+    change: 'Change the observation',
+    remove: 'Remove the observation',
+    heading: 'As an observation',
+    intro: 'The form does not say what the answer measures. In your application, the call says it.',
+    group:
+      'The group becomes one Observation, and each field below that you give a code one of its components. A number needs its unit as a UCUM code, such as mm[Hg].',
+    unchecked: 'Nothing here checks whether the code exists, or whether it fits the question.',
+    code: 'Code',
+    codeIs: 'Such as 29463-7 for a body weight in LOINC.',
+    display: 'Name',
+    displayIs: 'As the code system words it. LOINC asks for it.',
+    unit: 'Unit as a UCUM code',
+    unitIs: 'Such as kg or mm[Hg], and 1 for a count.',
+    unitText: 'Unit as people read it',
+    unitTextIs: 'Left empty, it is the UCUM code.',
+    category: 'Category',
+    categoryIs: 'FHIR’s profiles for vital signs ask for vital-signs.',
+    none: 'None',
+    system: 'Code system',
+    systemIs: 'Its URI: LOINC’s, or one of your own.',
+    twice: 'Two components have the same code, and nobody could tell them apart.',
+    unfit: 'What is said of this field as an observation does not fit it.',
   },
   document: {
     heading: 'The referral, as a CH ORF document',
@@ -272,7 +311,7 @@ export const en = {
     questionnaire:
       'An SDC Questionnaire of the form: its items in the form’s four languages, its title in the one language the form gives it. It does not depend on the answers.',
     observations:
-      'Of the measurements, the call says which fields are observations, by which code and in which unit: the form does not say it, and the packages infer nothing from a label. The codes are LOINC’s, the units UCUM’s. Nobody was measured, and nothing here computes, scores or warns.',
+      'Of the measurements, the call says which fields are observations, by which code and in which unit: the form does not say it, and the packages infer nothing from a label. Of a form of your own, you say it at the field. The codes are LOINC’s, the units UCUM’s. Nobody was measured, and nothing here computes, scores or warns.',
     document:
       'The referral and its answers as a CH ORF document. Its patient, author and order are synthetic and fixed: no field asks for an identifier. It carries the Questionnaire by its canonical, not inside, and no PDF: the letter is a document of its own.',
     purpose: 'Formancy Health says what it is not in one sentence, in English, which this page shows as its rules hold it:',

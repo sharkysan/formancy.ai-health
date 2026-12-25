@@ -65,6 +65,7 @@ describe('a form of one’s own', () => {
     expect(results.getAllByRole('button').map(({ textContent }) => textContent)).toEqual([
       en.results.tabs.questionnaire,
       en.results.tabs.response,
+      en.results.tabs.observations,
       en.program.tab,
     ])
     expect(screen.getByRole('link', { name: en.resources.download('questionnaire-my-form.json') })).toBeDefined()

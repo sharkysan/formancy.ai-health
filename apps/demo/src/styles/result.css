@@ -261,6 +261,10 @@
   justify-items: start;
 }
 
+.with .quiet {
+  color: var(--text);
+}
+
 .with fieldset {
   display: flex;
   flex-wrap: wrap;

@@ -47,8 +47,12 @@ const pane = ({ observations, ...results }: Partial<DetailProps['results']>, res
     onClose={() => undefined}
     freshOf={() => new Set()}
     form={form}
-    context={{ base: 'https://praxis.example/fhir', status: 'draft' }}
-    measured={undefined}
+    context={{ base: 'https://praxis.example/fhir', status: 'draft', observations: { a: { code: [] } } }}
+    taken={undefined}
+    typed={undefined}
+    missing={0}
+    naming={undefined}
+    observationFile={() => ''}
     letter={{ pdf: new Uint8Array(), report: '0.3.0', placement: 'data', onPlacement: () => undefined }}
     isCorpus={() => false}
     headingRef={null}

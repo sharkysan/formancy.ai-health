@@ -7,6 +7,7 @@
 import type { QuestionnaireContext, ResponseContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
 import type { Sample } from './exports.js'
+import { keptIn } from './naming.js'
 
 /**
  * The letters of a form the page takes at most, for as long as the page
@@ -113,24 +114,34 @@ export function firstContext(form: FormSchema): QuestionnaireContext {
  * What the page says of `form` where `before` was open: of the same form
  * again, by its id, what its visitor had said of it, so that a form changed
  * and opened again is not described anew each time; its languages follow the
- * form's, unless they had been changed.
+ * form's, unless they had been changed, and what is said to be an observation
+ * stands for the fields it has (0048).
  */
 export function nextContext(form: FormSchema, before: Pick<Sample, 'form' | 'questionnaireContext'> | undefined): QuestionnaireContext {
   const first = firstContext(form)
   if (before === undefined || typeof form.id !== 'string' || before.form.id !== form.id) return first
-  const { languages: asked, ...said } = before.questionnaireContext
+  const { languages: asked, observations: named, ...said } = before.questionnaireContext
   const theirs = firstContext(before.form).languages
   const languages = JSON.stringify(asked) === JSON.stringify(theirs) ? first.languages : asked
-  return { ...said, ...(languages === undefined ? {} : { languages }) }
+  const observations = keptIn(form, named)
+  return { ...said, ...(languages === undefined ? {} : { languages }), ...(observations === undefined ? {} : { observations }) }
 }
 
 /**
  * The form in the referral's place, with no answer: whose answers they are
  * nobody has said, so none of the synthetic referral's people are named,
- * and the time is the sample's, since the page reads no clock (0012).
+ * and the time is the sample's, since the page reads no clock (0012). Once a
+ * field is said to be an observation they are of a made-up patient, the
+ * measurements', by a name that is nobody's: no Observation is of nobody (0048).
  */
 export function ownSample(sample: Sample, form: FormSchema, context: QuestionnaireContext): Sample {
-  const responseContext: ResponseContext = { questionnaire: context, status: 'completed', authored: sample.responseContext.authored }
+  const { subject } = sample.vitals.responseContext
+  const responseContext: ResponseContext = {
+    questionnaire: context,
+    status: 'completed',
+    authored: sample.responseContext.authored,
+    ...(context.observations === undefined || subject === undefined ? {} : { subject }),
+  }
   return { ...sample, form, questionnaireContext: context, responseContext, answers: {} }
 }
 
@@ -139,6 +150,15 @@ export function fileName(form: FormSchema): string {
   const id: unknown = form.id
   return typeof id === 'string' && /^[\w-][\w.-]{0,63}$/.test(id) ? id : 'form'
 }
+
+/** The file an Observation of `form` downloads as, by the field it is of, and which it is where the field's answers make several. */
+export function ownObservationFile(form: FormSchema, linkId: string, index: number, count: number): string {
+  const key = /^\w{1,64}$/.test(linkId) ? linkId : 'field'
+  return `observation-${fileName(form)}-${key}${count === 1 ? '' : `-${String(index + 1)}`}.json`
+}
+
+/** The file the answers to `form` download as, for its program to read (0048). */
+export const answersFile = (form: FormSchema): string => `${fileName(form)}-answers.json`
 
 /** The file a result of `form` downloads as. */
 export function ownFile(form: FormSchema, result: 'questionnaire' | 'response'): string {

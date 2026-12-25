@@ -6,7 +6,7 @@
  * them is ways.ts's.
  */
 import type { Placement } from '@formancy/health-corpus/documents'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Asked, useAsking } from './asking.js'
 import { Bar } from './bar.js'
 import { CompareDetail } from './compare-detail.js'
@@ -18,8 +18,11 @@ import type { Sample } from './exports.js'
 import type { Facts } from './facts.js'
 import { FieldList } from './field-list.js'
 import { Fill } from './fill.js'
+import { Said } from './item-facts.js'
 import { useMade } from './made.js'
+import { nameableOf } from './naming.js'
 import { useNarrow } from './narrow.js'
+import { takenOf } from './program.js'
 import { samePlace, type Place } from './rows.js'
 import { VerdictLine } from './verdict-line.js'
 import { useWays } from './ways.js'
@@ -57,6 +60,14 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
   const { opened } = work
   const asking = useAsking(ways.toOwn, ways.toBefore)
   const onDetails = opened.id === 'own' ? asking.details : undefined
+  const { form, questionnaireContext: context } = opened.sample
+  const nameable = useMemo(() => (chosen.kind === 'field' ? nameableOf(form, chosen.key) : undefined), [form, chosen])
+  const taken = useMemo(() => takenOf(opened), [opened])
+  const rowOf = (key: string) => made.rows.find((row) => row.key === key)
+  const labelOf = (key: string) => {
+    const label = rowOf(key)?.label
+    return label === undefined ? key : <Said wording={label} />
+  }
   const onPress = (place: Place) => {
     show({ chosen: place })
     if (narrow) ways.toResult()
@@ -66,7 +77,16 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
   const pane = { onStep: ways.step, onClose: ways.close, headingRef: heading, covering: covered, stepped: ways.stepped, words }
   return (
     <>
-      <Asked asking={asking} context={opened.sample.questionnaireContext} onContext={ways.toDescribed} words={words} />
+      <Asked
+        asking={asking}
+        form={form}
+        context={context}
+        questionnaire={opened.questionnaire}
+        labelOf={labelOf}
+        onContext={ways.toDescribed}
+        onNamed={ways.toNamed}
+        words={words}
+      />
       <Bar
         example={opened.id}
         own={work.own === undefined ? undefined : titleOf(work.own) || words.form.heading}
@@ -148,19 +168,21 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 fileOf={made.fileOf}
                 onResult={(next) => show({ result: next })}
                 chosen={chosen}
-                row={chosen.kind === 'field' ? made.rows.find(({ key }) => key === chosen.key) : undefined}
+                row={chosen.kind === 'field' ? rowOf(chosen.key) : undefined}
                 target={ways.target}
                 onField={ways.toField}
                 onAnswers={ways.toAnswers}
-                nameOf={(place) =>
-                  place.kind === 'field' ? (made.rows.find(({ key }) => key === place.key)?.label?.text ?? place.key) : words.places[place.kind]
-                }
+                nameOf={(place) => (place.kind === 'field' ? (rowOf(place.key)?.label?.text ?? place.key) : words.places[place.kind])}
                 onPlace={ways.toPlace}
                 onDetails={onDetails}
                 freshOf={made.freshOf}
-                form={opened.sample.form}
-                context={opened.sample.questionnaireContext}
-                measured={opened.id === 'vitals' ? opened.sample : undefined}
+                form={form}
+                context={context}
+                missing={made.missing}
+                naming={opened.id === 'own' ? { nameable, onName: asking.observation } : undefined}
+                observationFile={made.observationFile}
+                taken={taken}
+                typed={work.answers}
                 letter={{ pdf: opened.letter, report: facts.report, placement, onPlacement: setPlacement }}
                 isCorpus={made.isCorpus}
               />
