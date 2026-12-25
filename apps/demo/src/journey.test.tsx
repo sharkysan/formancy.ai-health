@@ -571,6 +571,24 @@ describe('the page in Italian', () => {
     await submit()
     read()
     cleanup()
+    // The measurements reach what a number is told: past its bound, and between its steps.
+    open(language)
+    await choose(user, 'vitals', language)
+    await fill(user, language)
+    const measured = screen.getByRole('region', { name: WORDS[language].form.heading })
+    const labelled = (key: string) => String(sample.vitals.form.i18n?.messages?.[language]?.[`${key}.label`])
+    for (const [key, value] of [
+      ['weight', '401'],
+      ['height', '178.5'],
+    ] as const)
+      fireEvent.change(
+        within(measured).getByLabelText((name) => name.startsWith(labelled(key)), { selector: 'input' }),
+        { target: { value } },
+      )
+    await user.click(within(measured).getByRole('button', { name: word }))
+    const walker = document.createTreeWalker(measured, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) drawn.push(walker.currentNode.textContent ?? '')
+    cleanup()
     return (word) => {
       const pattern = word
         .split(PLACEHOLDER)
@@ -602,6 +620,8 @@ describe('the page in Italian', () => {
       'This question needs an answer.',
       'Enter at most {count} characters.',
       'Enter {earliest} or later.',
+      'Enter {max} or less.',
+      'Enter a value in steps of {step}.',
     ]
     expect(reached.filter(inEnglish)).toEqual(reached)
     const inItalian = await drawsIn('it')

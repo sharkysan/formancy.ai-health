@@ -7,7 +7,7 @@
  */
 import { readJson, writeJson, type FhirJson } from '@formancy/health-core'
 import { inOrder } from './changed.js'
-import { readOut, type ReadItem, type Wording } from './read-out.js'
+import { CATEGORY, EXTRACT, readOut, UNIT, type ReadItem, type Wording } from './read-out.js'
 
 /** One thing that differs: an item, or, where `key` is undefined, the Questionnaire apart from its items. */
 export interface Compared {
@@ -68,11 +68,28 @@ function versionOf(questionnaire: Members): Version {
   return { items, held }
 }
 
-const membersThatDiffer = (before: Members, after: Members): readonly string[] =>
-  [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((name) => {
+/** What an item's extensions say of it that the page has a word for: the unit its number is in, and what becomes of its answer. */
+const SAID: Readonly<Record<string, string>> = { [UNIT]: 'unit', [EXTRACT]: 'observed', [CATEGORY]: 'observed' }
+
+/** The extensions that differ, each by what it says, or together as R4 names them. */
+function extensionsThatDiffer(before: FhirJson | undefined, after: FhirJson | undefined): readonly string[] {
+  const read = (value: FhirJson | undefined) =>
+    new Map(
+      (Array.isArray(value) ? (value as readonly FhirJson[]) : [])
+        .filter(isMembers)
+        .map((each) => [typeof each['url'] === 'string' ? each['url'] : '', writeJson(each)]),
+    )
+  const [was, is] = [read(before), read(after)]
+  return [...new Set([...was.keys(), ...is.keys()])].filter((url) => was.get(url) !== is.get(url)).map((url) => SAID[url] ?? 'extension')
+}
+
+const membersThatDiffer = (before: Members, after: Members): readonly string[] => {
+  const differ = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((name) => {
     const [was, is] = [before[name], after[name]]
     return was === undefined || is === undefined || writeJson(was) !== writeJson(is)
   })
+  return [...new Set(differ.flatMap((name) => (name === 'extension' ? extensionsThatDiffer(before[name], after[name]) : [name])))]
+}
 
 /** Each item's text in `language`, by its linkId, as the list of fields has it; none of a Questionnaire that cannot be read out. */
 function textsOf(json: string, language: string): ReadonlyMap<string, Wording | undefined> {

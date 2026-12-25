@@ -35,7 +35,7 @@ function toControl(id: string): void {
   control?.focus({ preventScroll: true })
 }
 
-/** The result a change of an answer remakes, to show beside the form: the one shown, where it is one, or the Observations where there are some. */
+/** The result to show beside the form, one a change of an answer remakes: the document or the Observations where one of them is shown, or the Observations where there are some, and else the response. */
 const remade = (shown: Shown, offered: readonly ResultId[]): ResultId =>
   shown === 'document' || shown === 'observations' ? shown : offered.includes('observations') ? 'observations' : 'response'
 

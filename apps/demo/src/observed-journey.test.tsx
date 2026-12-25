@@ -108,7 +108,11 @@ describe('the measurements, as they open', () => {
       [en.readOut.observed.label]: en.readOut.observed.own,
     })
     expect(await said('systolic')).toMatchObject({ [en.readOut.unit]: 'mmHg', [en.readOut.observed.label]: en.readOut.observed.component })
+    // Of the one that is none, that it is, and not nothing.
+    expect(await said('remark')).toMatchObject({ [en.readOut.observed.label]: en.readOut.observed.none })
     expect(await said('remark')).not.toHaveProperty(en.readOut.code)
+    await user.selectOptions(screen.getByRole('combobox', { name: en.example.label }), 'sample')
+    expect(within(screen.getByRole('region', { name: en.questionnaire.heading })).queryByText(en.readOut.observed.label)).toBeNull()
   })
 
   // The list says at a glance which fields are measurements and which are
@@ -166,8 +170,8 @@ describe('the Observation of a field', () => {
     expect(shown().json).toBe(corpus('pressure'))
     expect(glance()).toEqual([
       [en.readOut.code, '85354-9 Blood pressure panel with all children optional (LOINC)'],
-      ['Systolic blood pressure', '128 mmHg'],
-      ['Diastolic blood pressure', '82 mmHg'],
+      ['Systolic blood pressure', '128 mmHg (8480-6)'],
+      ['Diastolic blood pressure', '82 mmHg (8462-4)'],
     ])
     expect(shown().chosen).toContain('"value": 82')
     expect(shown().chosen).not.toContain('"value": 128')
@@ -175,15 +179,50 @@ describe('the Observation of a field', () => {
     expect(shown().chosen).toEqual(expect.arrayContaining(['"value": 128', '"value": 82']))
   })
 
-  // An empty place would leave open whether something went wrong.
-  test('is none for a field the host does not name, which says so', async () => {
+  // An empty place would leave open whether something went wrong, and what is
+  // meant to be none is no failure: it leads to where the answer is.
+  test('is none for a field the host does not name, which says so and leads to its answer', async () => {
     const user = userEvent.setup()
     await open(user)
     await toObservations(user)
     await user.click(row('remark'))
-    expect(screen.getByText(en.observations.none)).toBeDefined()
+    expect(screen.getByText((text) => text.startsWith(en.observations.none)).className).not.toContain('unmade')
     expect(shown().json).toBeUndefined()
     expect(screen.queryByRole('link', { name: /observation/ })).toBeNull()
+    await user.click(button(en.observations.toAnswers))
+    expect(button(en.results.tabs.response).getAttribute('aria-pressed')).toBe('true')
+    const lines = [...document.querySelectorAll('.json .line.chosen')].map(({ textContent }) => textContent)
+    expect(lines.join('')).toContain('"linkId": "remark"')
+  })
+
+  // The other two results of the measurements are theirs too, by name and by
+  // bytes, and their comparison is with a draft of their own.
+  test('stands beside a Questionnaire, a response and a draft that are the measurements’ own', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    for (const [result, file] of [
+      ['questionnaire', FILES.vitals.questionnaire],
+      ['response', FILES.vitals.response],
+    ] as const) {
+      await user.click(button(en.results.tabs[result]))
+      const link = await screen.findByRole('link', { name: en.resources.download(file) })
+      const outcome = first.get(file)
+      expect(await blobAt(link.getAttribute('href') ?? '')?.text()).toBe(outcome?.kind === 'made' ? outcome.json : 'none')
+    }
+    await user.click(button(en.views.compare))
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    const said = rows.map((each) =>
+      within(each)
+        .getAllByRole('cell')
+        .map(({ textContent }) => textContent),
+    )
+    expect(said).toContainEqual([
+      label('height'),
+      en.compare.kinds.changed,
+      'height',
+      [en.compare.members.unit, en.compare.members.observed, en.compare.members.code].join(', '),
+    ])
+    expect(said.map(([name]) => name)).toContain(label('systolic'))
   })
 
   // Its bytes leave as they were made, under a name of their own.
@@ -213,7 +252,7 @@ describe('an answer to a measurement', () => {
     await open(user)
     await user.click(button(en.views.fill))
     await type(user, 'systolic', '141')
-    expect(glance()).toContainEqual(['Systolic blood pressure', '141 mmHg'])
+    expect(glance()).toContainEqual(['Systolic blood pressure', '141 mmHg (8480-6)'])
     expect(shown().fresh).toContain('"value": 141')
     expect(shown().fresh).not.toContain('"value": 82')
     expect(screen.getByText(en.form.remeasured)).toBeDefined()
@@ -229,30 +268,56 @@ describe('an answer to a measurement', () => {
     expect(shown().fresh).toEqual([])
   })
 
-  // Over a number somebody types another a digit at a time, and 1 and 14 are
-  // refused on the way: what was there before them is what 141 is compared
-  // with, or nothing would be marked, or all of it.
-  test('typed over is compared with what stood before it, past what was refused on the way', async () => {
+  // A number typed over another is made again at each digit, and none of them
+  // refused on the way, or the page would say that nothing is made of a
+  // number that is right in the end.
+  test('typed over a digit at a time is never refused on the way', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(button(en.views.fill))
+    for (const [key, digits] of [
+      ['weight', ['8', '80']],
+      ['height', ['1', '18', '180']],
+      ['systolic', ['1', '14', '141']],
+      ['diastolic', ['9', '91']],
+    ] as const)
+      for (const value of digits) {
+        fireEvent.change(field(key), { target: { value } })
+        expect(status(), `${key} ${value}`).toEqual([en.verdict.observed(3)])
+      }
+  })
+
+  // One that is refused leaves nothing to compare with: what stood before it
+  // is what the next is compared with, or nothing would be marked, or all.
+  test('is compared with what stood before it, past what was refused or left out on the way', async () => {
     const user = userEvent.setup()
     await open(user)
     await user.click(button(en.views.fill))
     await user.click(field('systolic'))
-    for (const value of ['1', '14']) {
-      fireEvent.change(field('systolic'), { target: { value } })
-      expect(status()).toEqual([en.verdict.refused.response(1)])
-    }
+    fireEvent.change(field('systolic'), { target: { value: '1410' } })
+    expect(status()).toEqual([en.verdict.refused.response(1)])
     fireEvent.change(field('systolic'), { target: { value: '141' } })
     expect(shown().fresh).toEqual(['"value": 141'])
     expect(screen.getByText(en.results.fresh(1))).toBeDefined()
-    // Nor does one left out for a while forget what it was.
     await user.click(field('height'))
     for (const value of ['', '180']) fireEvent.change(field('height'), { target: { value } })
     expect(shown().fresh).toEqual(['"value": 180'])
-    await user.click(field('systolic'))
-    // Submitted, the form leads to the result, and to the one that is looked at.
+  })
+
+  // Submitted, the form leads to where the answer last given is: in its
+  // Observation, or, of the remark, which is the last a person comes to, in
+  // the response, and not to a place that says there is none.
+  test.each([
+    ['systolic', 'observations'],
+    ['remark', 'response'],
+  ] as const)('submitted from %s leads to the %s', async (key, result) => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(button(en.views.fill))
+    await user.click(screen.getByLabelText((name) => name.startsWith(label(key)), { selector: 'input, textarea' }))
     await user.click(button(en.formancy['form.submit'] as string))
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: label('systolic') })))
-    expect(button(en.results.tabs.observations).getAttribute('aria-pressed')).toBe('true')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: label(key) })))
+    expect(button(en.results.tabs[result]).getAttribute('aria-pressed')).toBe('true')
   })
 
   // Half a blood pressure says what is missing, and none of one is none.
@@ -261,7 +326,7 @@ describe('an answer to a measurement', () => {
     await open(user)
     await user.click(button(en.views.fill))
     await type(user, 'diastolic', '')
-    expect(glance()).toContainEqual(['Diastolic blood pressure', en.observations.missing])
+    expect(glance()).toContainEqual(['Diastolic blood pressure', `${en.observations.missing} (8462-4)`])
     expect(status()).toEqual([en.verdict.observed(3)])
     await type(user, 'systolic', '')
     expect(screen.getByText(en.observations.unanswered)).toBeDefined()
@@ -275,6 +340,8 @@ describe('an answer to a measurement', () => {
     await user.click(button(en.views.fill))
     await type(user, 'weight', '')
     expect(status()).toEqual([en.verdict.refused.response(1)])
+    // Where somebody typing looks stands why, and not only that there is none.
+    expect(screen.getByText(en.why.required)).toBeDefined()
     expect(screen.getByText(en.observations.notMade)).toBeDefined()
     await user.click(button(en.verdict.toPlace))
     expect(document.activeElement).toBe(field('weight'))

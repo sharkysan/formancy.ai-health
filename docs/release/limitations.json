@@ -839,7 +839,7 @@
       ]
     },
     "0041": {
-      "reviewed": "sha256:45035eac0f005ac5c82629b089be824ddf5a900a326ea4d98bd8caf265aaa460",
+      "reviewed": "sha256:a0f3f23b00f8ebf5a9f4ddf6962db3bbd7682dd40e8dbaa42682ea933086fda6",
       "limitations": [
         {
           "area": "demo",
@@ -924,12 +924,12 @@
       ]
     },
     "0047": {
-      "reviewed": "sha256:c38d21313596fa50bd7344cbd7d308bf21c1dfbe68b4031679cec370e9ee75d4",
+      "reviewed": "sha256:d4b8adf41f905601be301b7b7c3d634d43cd91315a5b1be378707650d3da90b0",
       "limitations": [
         {
           "area": "demo",
           "says": "The demo shows Observations of its own measurements alone: a form of the visitor's own has none there, since nobody has said its fields' codes, and a program can.",
-          "heldBy": "apps/demo/src/observed-journey.test.tsx"
+          "heldBy": "apps/demo/src/own-journey.test.tsx"
         }
       ]
     }

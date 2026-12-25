@@ -44,7 +44,14 @@ export function Code({ of: { system, code, display } }: { readonly of: ReadCode 
   )
 }
 
-export function ItemFacts({ item, words }: { readonly item: ReadItem; readonly words: ReadOutWords }) {
+interface ItemFactsProps {
+  readonly item: ReadItem
+  /** Whether some answer of the form is an observation, so that of one that is none it is said. */
+  readonly observing?: boolean
+  readonly words: ReadOutWords
+}
+
+export function ItemFacts({ item, observing = false, words }: ItemFactsProps) {
   const id = useId()
   return (
     <dl className="facts">
@@ -78,10 +85,10 @@ export function ItemFacts({ item, words }: { readonly item: ReadItem; readonly w
           <dd>{item.unit}</dd>
         </>
       )}
-      {item.observed === undefined ? null : (
+      {item.observed === undefined && !observing ? null : (
         <>
           <dt>{words.observed.label}</dt>
-          <dd>{words.observed[item.observed]}</dd>
+          <dd>{words.observed[item.observed ?? 'none']}</dd>
         </>
       )}
       {item.valueSet === undefined ? null : (

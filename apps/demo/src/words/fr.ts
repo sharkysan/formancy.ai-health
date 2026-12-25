@@ -36,7 +36,8 @@ export const fr = {
   },
   details: {
     heading: 'Indications sur le Questionnaire',
-    intro: 'Ce qu’un formulaire ne dit pas de lui-même. Dans votre application, c’est l’appel qui le donne.',
+    intro:
+      'Ce qu’un formulaire ne dit pas de lui-même. Dans votre application, c’est l’appel qui le donne. Quels champs sont des Observations en fait partie, et cette page ne le demande pas.',
     base: 'Base des canoniques',
     baseIs: 'Un nom sous lequel se trouvent vos définitions. Personne ne l’appelle.',
     version: 'Version',
@@ -52,7 +53,7 @@ export const fr = {
     heading: 'Le formulaire',
     sample: 'L’exemple, inchangé : le contrôle du validateur juge ces ressources mêmes en CI, octet pour octet.',
     changed: 'Modifiés par vous et non validés : la QuestionnaireResponse et le document CH ORF.',
-    remeasured: 'Modifiés par vous et non validés : la QuestionnaireResponse et les Observations.',
+    remeasured: 'Modifiés par vous et non validés : la QuestionnaireResponse et chaque Observation qui a changé.',
     broken: 'Cet exemple est faux à un endroit, exprès.',
     own: 'Votre formulaire. Aucun validateur ne contrôle ici ce qui en est fait.',
     undrawn: 'formancy ne peut pas dessiner ce formulaire ici.',
@@ -146,6 +147,9 @@ export const fr = {
       title: 'Titre',
       version: 'Version',
       status: 'Statut',
+      code: 'Code',
+      unit: 'Unité',
+      observed: 'Observation',
     },
   },
   results: {
@@ -168,11 +172,13 @@ export const fr = {
       count === 1 ? 'Une ligne est nouvelle depuis votre dernière modification.' : `${String(count)} lignes sont nouvelles depuis votre dernière modification.`,
   },
   program: {
-    tab: 'Code',
+    tab: 'Programme',
     heading: 'Le programme qui produit le Questionnaire',
     code: 'Le code du programme',
     intro:
       'Exécuté avec Node 22 ou plus récent, ce programme affiche le Questionnaire que la page produit à partir du formulaire, ou dit pourquoi le formulaire est refusé. Placez le formulaire à côté et installez les deux paquets qu’il importe.',
+    measured:
+      'Exécuté avec Node 22 ou plus récent, ce programme affiche le Questionnaire puis, pour les réponses de l’exemple, chaque Observation. Quels champs sont des Observations, sous quel code et dans quelle unité, c’est vous qui l’y indiquez sous « observations » : le formulaire ne le dit pas. Placez le formulaire à côté et installez les deux paquets qu’il importe.',
     copy: 'Copier le code',
   },
   resources: {
@@ -205,7 +211,7 @@ export const fr = {
     no: 'non',
     code: 'Code',
     unit: 'Unité',
-    observed: { label: 'Devient', own: 'une Observation à part', component: 'une composante de l’Observation de son groupe' },
+    observed: { label: 'Devient', own: 'une Observation à part', component: 'une composante de l’Observation de son groupe', none: 'aucune Observation' },
     options: 'Options',
     fromValueSet: 'Du ValueSet',
     shownWhen: 'Affiché si',
@@ -229,12 +235,14 @@ export const fr = {
     notMade: 'Pas fait : le formulaire est refusé, et sans Questionnaire il n’y a pas de réponses à celui-ci.',
   },
   observations: {
-    heading: 'La mesure en Observation',
-    notMade: 'Pas faites : les Observations sont tirées de la QuestionnaireResponse, et il n’y en a pas.',
-    none: 'Ce champ ne devient pas une Observation : il n’est pas indiqué comme une mesure. Sa réponse est dans la QuestionnaireResponse.',
-    unanswered: 'Sans réponse. Sans réponse, il n’y a pas d’Observation.',
+    heading: 'La réponse sous forme d’Observation',
+    notMade: 'Il n’y a donc pas d’Observations non plus : elles proviennent de la QuestionnaireResponse.',
+    madeBy: (maker) => `Faite à partir des réponses par ${maker}. Le code et l’unité sont ceux que donne votre appel, voir « Programme ».`,
+    none: 'L’appel ne nomme pas ce champ sous « observations », aucune Observation n’en est donc faite.',
+    toAnswers: 'Aux réponses',
+    unanswered: 'Pas de réponse, donc pas d’Observation.',
     value: 'Valeur',
-    missing: 'manque, sans réponse',
+    missing: 'absente, sans réponse',
   },
   document: {
     heading: 'La demande de transfert, en document CH ORF',
@@ -278,7 +286,7 @@ export const fr = {
     making: (formancy) =>
       `Les formulaires sont fictifs, une demande de transfert et des mesures, dessinés par le moteur de rendu React de formancy ${formancy}. C’est le formulaire qui devient le Questionnaire : chaque champ un item, sa clé le linkId de celui-ci. Chaque ressource est faite ici, dans votre navigateur, par le paquet nommé avec elle. Un paquet qui refuse dit pourquoi en anglais : cette page montre son refus tel quel et, avant lui, ce qu’il veut dire.`,
     reading:
-      'Les champs sont lus du JSON à côté, la ressource qu’a écrite health-questionnaire, non du formulaire : chaque item dans son ordre et son imbrication, son texte dans la langue de cette page, son type, s’il est obligatoire ou se répète, ses options et quand il est affiché. Le reste n’est que dans le JSON, dont le fait qu’un item soit en lecture seule ou caché, sa longueur, ses bornes et combien de fois il peut recevoir une réponse. Ce n’est que là où le paquet refuse le formulaire que la liste montre les champs de celui-ci. Ce n’est pas un moteur de rendu FHIR, et il ne valide rien : Formancy Health fait des Questionnaires de formulaires formancy, et n’en dessine aucun.',
+      'Les champs sont lus du JSON à côté, la ressource qu’a écrite health-questionnaire, non du formulaire : chaque item dans son ordre et son imbrication, son texte dans la langue de cette page, son type, s’il est obligatoire ou se répète, ses options, quand il est affiché et, pour une mesure, son code, son unité et ce que devient la réponse. Le reste n’est que dans le JSON, dont le fait qu’un item soit en lecture seule ou caché, sa longueur, ses bornes et combien de fois il peut recevoir une réponse. Ce n’est que là où le paquet refuse le formulaire que la liste montre les champs de celui-ci. Ce n’est pas un moteur de rendu FHIR, et il ne valide rien : Formancy Health fait des Questionnaires de formulaires formancy, et n’en dessine aucun.',
     questionnaire:
       'Un Questionnaire SDC du formulaire : ses items dans les quatre langues du formulaire, son titre dans la seule langue que le formulaire lui donne. Il ne dépend pas des réponses.',
     observations:
@@ -287,7 +295,7 @@ export const fr = {
       'La demande et ses réponses en document CH ORF. Sa patiente, son auteur et son mandat sont fictifs et fixes : aucun champ ne demande un identifiant. Il porte le Questionnaire par son canonical, pas en lui-même, et aucun PDF : la lettre est un document à part.',
     purpose: 'Formancy Health dit en une phrase, en anglais, ce qu’il n’est pas ; cette page la montre telle que ses règles la tiennent :',
     conformance: (v) =>
-      `Ce que cela montre, et ce que cela ne montre pas. En CI, le validateur HL7 FHIR ${v.validator} vérifie hors ligne les ressources que ce code fait d’un corpus de test synthétique : le Questionnaire contre SDC ${v.sdc} sur FHIR R4 ${v.r4} ; la QuestionnaireResponse contre son Questionnaire, SDC ${v.sdc} et le profil de réponse de CH ORF ${v.chOrf}, et le document CH ORF contre CH ORF ${v.chOrf} et CH Core ${v.chCore}, avec CH Term ${v.chTerm} ; les Bundles de document de la lettre contre FHIR R4 ${v.r4} ; le Questionnaire des mesures aussi contre le profil de SDC pour l’extraction d’Observations, et celles-ci contre les profils de FHIR R4 pour le poids, la taille et la tension artérielle. veraPDF ${v.verapdf} juge le PDF de la lettre, décodé de ses Bundles de document, conforme à PDF/A-2b, et un PDF simple de contrôle non conforme. Le contrôle du validateur en CI échoue si le validateur trouve une erreur, ou un avertissement que son registre n’accepte pas avec une raison. Les réponses d’exemple dont part cette page sont dans ce corpus, et chaque ressource aussi, telle qu’elle s’affiche avant votre première modification. Ce que vous saisissez ici n’est pas validé : cette page n’exécute aucun validateur, et un document fait de votre saisie peut ne pas être conforme. Hors ligne, le validateur ne vérifie les codes que contre les systèmes de codes que ces paquets contiennent : un code LOINC ou SNOMED CT, et une étiquette de langue, ne sont pas vérifiés. Ce n’est pas une certification, ni une approbation de HL7 ou de HL7 Switzerland.`,
+      `Ce que cela montre, et ce que cela ne montre pas. En CI, le validateur HL7 FHIR ${v.validator} vérifie hors ligne les ressources que ce code fait d’un corpus de test synthétique : le Questionnaire contre SDC ${v.sdc} sur FHIR R4 ${v.r4} ; la QuestionnaireResponse contre son Questionnaire et SDC ${v.sdc}, celle de la demande de transfert aussi contre le profil de réponse de CH ORF ${v.chOrf}, et le document CH ORF contre CH ORF ${v.chOrf} et CH Core ${v.chCore}, avec CH Term ${v.chTerm} ; les Bundles de document de la lettre contre FHIR R4 ${v.r4} ; le Questionnaire des mesures aussi contre le profil de SDC pour l’extraction d’Observations, et celles-ci contre les profils de FHIR R4 pour le poids, la taille et la tension artérielle. veraPDF ${v.verapdf} juge le PDF de la lettre, décodé de ses Bundles de document, conforme à PDF/A-2b, et un PDF simple de contrôle non conforme. Le contrôle du validateur en CI échoue si le validateur trouve une erreur, ou un avertissement que son registre n’accepte pas avec une raison. Les réponses d’exemple dont part cette page sont dans ce corpus, et chaque ressource aussi, telle qu’elle s’affiche avant votre première modification. Ce que vous saisissez ici n’est pas validé : cette page n’exécute aucun validateur, et un document fait de votre saisie peut ne pas être conforme. Hors ligne, le validateur ne vérifie les codes que contre les systèmes de codes que ces paquets contiennent : un code LOINC ou SNOMED CT, une unité UCUM et une étiquette de langue ne sont pas vérifiés. Ce n’est pas une certification, ni une approbation de HL7 ou de HL7 Switzerland.`,
     register: 'Les avertissements que le registre accepte, et pourquoi',
     affiliation:
       'CH Core et CH ORF sont des guides d’implémentation publiés par HL7 Switzerland. Formancy Health n’est ni affilié à HL7, à HL7 Switzerland ou à eHealth Suisse, ni approuvé ou certifié par eux.',

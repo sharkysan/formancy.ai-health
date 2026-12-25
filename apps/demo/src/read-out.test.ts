@@ -517,13 +517,37 @@ describe('what the read-out cannot read', () => {
     refused(source, bytes, at)
   })
 
+  // Inside a group that is an observation the package marks another one
+  // `independent`: read as a part of the group's, it would be filed as one.
+  test('reads an observation inside a group that is one as its own', () => {
+    const inside = vitals.replace(MARK, MARK.replace('"valueBoolean":true', '"valueCode":"independent"'))
+    expect(inside).not.toBe(vitals)
+    expect(itemOf(read(inside, 'en'), 'weight')).toMatchObject({ observed: 'own', unit: 'kg' })
+    expect(itemOf(read(vitals, 'en'), 'systolic')).toMatchObject({ observed: 'component', unit: 'mmHg' })
+    expect(itemOf(read(vitals, 'en'), 'remark')).toMatchObject({ observed: undefined, unit: undefined, codes: [] })
+  })
+
   // What an item is of, and in which unit, is what a measurement says:
   // two units, a relation the package does not write, or a code of no
   // system read out as if nothing were wrong would say another one (0047).
   test.each([
-    ['two units of one number', UNIT, `${UNIT},${UNIT}`, '$.item[0].extension[3]'],
-    ['a way of taking an answer out the package does not write', MARK, MARK.replace('"valueBoolean":true', '"valueCode":"member"'), '$.item[0].extension[3]'],
-    ['one said twice over', MARK, MARK.replace('"valueBoolean":true', '"valueBoolean":true,"valueCode":"component"'), '$.item[0].extension[3]'],
+    ['two units of one number', UNIT, `${UNIT},${UNIT}`, '$.item[0].extension[2]'],
+    [
+      'a way of taking an answer out the package does not write',
+      MARK,
+      MARK.replace('"valueBoolean":true', '"valueCode":"member"'),
+      '$.item[0].extension[2].valueCode',
+    ],
+    ['one said twice over', MARK, MARK.replace('"valueBoolean":true', '"valueBoolean":true,"valueCode":"component"'), '$.item[0].extension[2]'],
+    ['one in the other’s member', MARK, MARK.replace('"valueBoolean":true', '"valueBoolean":"component"'), '$.item[0].extension[2].valueBoolean'],
+    [
+      'a unit with another’s word for it',
+      UNIT,
+      UNIT.replace('"display":"kg"', '"display":"kg","_display":{"id":"x"}'),
+      '$.item[0].extension[1].valueCoding._display',
+    ],
+    ['a unit of no system', UNIT, UNIT.replace('"system":"http://unitsofmeasure.org",', ''), '$.item[0].extension[1].valueCoding.system'],
+    ['a unit of no code', UNIT, UNIT.replace('"code":"kg",', ''), '$.item[0].extension[1].valueCoding.code'],
     ['a code of no system', '"code":[{"system":"http://loinc.org",', '"code":[{', '$.item[0].code[0].system'],
   ])('refuses %s, where it stops', (_name, was, is, at) => {
     refused(vitals, vitals.replace(was, is), at)

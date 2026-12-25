@@ -2,11 +2,13 @@
  * The program that makes the Questionnaire shown, for a person to take
  * along beside it (0041): the form in a file of its own, the call with
  * everything that is said beside it, the refusals thrown, and the resource
- * printed. It is text here and run nowhere in the page; program.test.ts runs
- * it.
+ * printed; and of the measurements their Observations too, of the example's
+ * answers and never of what was typed (0047). It is text here and run nowhere
+ * in the page; program.test.ts runs it.
  */
 import type { QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
+import type { Filled } from './exports.js'
 import { fileName, ownFile } from './own.js'
 
 /** The form as its file holds it. */
@@ -43,6 +45,7 @@ const WIDE = 100
 function literal(value: unknown, inside: number): string {
   if (typeof value === 'bigint') return `${String(value)}n`
   if (typeof value === 'string') return quoted(value)
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
   const list = Array.isArray(value)
   const held = list
     ? value.map((each) => literal(each, inside + 1))
@@ -55,30 +58,68 @@ function literal(value: unknown, inside: number): string {
   return [open, ...held.map((each) => `${'  '.repeat(inside + 1)}${each},`), `${'  '.repeat(inside)}${close}`].join('\n')
 }
 
-export function programOf(form: FormSchema, context: QuestionnaireContext): string {
+/** The refusals of `made` thrown, each on a line of its own. */
+const thrown = (made: string): readonly string[] => [
+  `if (!${made}.ok) {`,
+  `  const messages = ${made}.refusals.map(({ message }) => message)`,
+  "  throw new Error(messages.join('\\n'))",
+  '}',
+]
+
+/** What is said beside a form, a member a line. */
+function saidOf(context: QuestionnaireContext): readonly string[] {
   const { base, version, status, languages, observations, ...none } = context
   // A member the context comes to have is missing here until the program says it.
   none satisfies Record<string, never>
-  const said = Object.entries({ base, version, status, languages, observations }).flatMap(([name, value]) =>
+  return Object.entries({ base, version, status, languages, observations }).flatMap(([name, value]) =>
     value === undefined ? [] : [`  ${name}: ${literal(value, 1)},`],
   )
-  return [
-    "import { writeJson } from '@formancy/health-core'",
-    "import { toQuestionnaire } from '@formancy/health-questionnaire'",
-    `import form from './${programFiles(form).form}' with { type: 'json' }`,
-    '',
-    'const made = toQuestionnaire(form, {',
-    ...said,
-    '})',
-    '',
+}
+
+const imports = (form: FormSchema, made: string): readonly string[] => [
+  "import { writeJson } from '@formancy/health-core'",
+  `import { ${made} } from '@formancy/health-questionnaire'`,
+  `import form from './${programFiles(form).form}' with { type: 'json' }`,
+  '',
+]
+
+/** The program that makes the Questionnaire of `form`; and of `measured`, the measurements, their Observations too (0047). */
+export function programOf(form: FormSchema, context: QuestionnaireContext, measured?: Filled): string {
+  const questionnaire = [
     '// Refused whole: each message names a rule and a place.',
-    'if (!made.ok) {',
-    '  const messages = made.refusals.map(({ message }) => message)',
-    "  throw new Error(messages.join('\\n'))",
-    '}',
+    ...thrown('made'),
     '',
     "// Not JSON.stringify, which would lose a number's digits.",
     'console.log(writeJson(made.questionnaire))',
+    '',
+  ]
+  if (measured === undefined)
+    return [...imports(form, 'toQuestionnaire'), 'const made = toQuestionnaire(form, {', ...saidOf(context), '})', '', ...questionnaire].join('\n')
+  const { status, authored, subject, author } = measured.responseContext
+  return [
+    ...imports(form, 'toObservations, toQuestionnaire'),
+    '// Yours to say, since no form holds it: which fields are observations,',
+    '// by which code, and the unit each number is asked for in.',
+    'const questionnaire = {',
+    ...saidOf(context),
+    '}',
+    'const made = toQuestionnaire(form, questionnaire)',
+    '',
+    ...questionnaire,
+    "// The example's answers; in your application, what somebody submitted.",
+    `const answers = ${literal(measured.answers, 0)}`,
+    '',
+    '// Whose they are, who wrote them down, and when: your application knows.',
+    'const response = {',
+    '  questionnaire,',
+    ...Object.entries({ status, authored, subject, author }).flatMap(([name, value]) => (value === undefined ? [] : [`  ${name}: ${literal(value, 1)},`])),
+    '}',
+    `const taken = toObservations(form, answers, response, ${literal({ reference: measured.names.response }, 0)})`,
+    '',
+    ...thrown('taken'),
+    '',
+    '// One for each measurement answered.',
+    'for (const { observation } of taken.observations) console.log(writeJson(observation))',
     '',
   ].join('\n')
 }

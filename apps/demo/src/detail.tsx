@@ -11,7 +11,7 @@ import type { FormSchema } from '@formancy/spec'
 import { useMemo, type ReactNode } from 'react'
 import { Download } from './download.js'
 import type { FieldTarget } from './engine.js'
-import { PDF_FILE, type Observed, type Outcome } from './exports.js'
+import { PDF_FILE, type Filled, type Observed, type Outcome } from './exports.js'
 import { whyOf } from './field-list.js'
 import { Icon } from './icons.js'
 import { ItemFacts, Said, Untranslated } from './item-facts.js'
@@ -47,6 +47,8 @@ export interface DetailProps extends PaneProps {
   readonly form: FormSchema
   /** What is said beside the form, which the program that makes its Questionnaire says too. */
   readonly context: QuestionnaireContext
+  /** The measurements, where they are what is open. */
+  readonly measured: Filled | undefined
   readonly letter: { readonly pdf: Uint8Array; readonly report: string; readonly placement: Placement; readonly onPlacement: (placement: Placement) => void }
   readonly isCorpus: (file: string, outcome: Outcome) => boolean
 }
@@ -55,7 +57,7 @@ export interface DetailProps extends PaneProps {
 type ResultProps = DetailProps & { readonly result: ResultId }
 
 export function Detail(props: DetailProps) {
-  const { offered, result, onResult, chosen, row, form, context, words } = props
+  const { offered, result, onResult, chosen, row, form, context, measured, words } = props
   const label = row?.label
   const name = row === undefined ? (chosen.kind === 'field' ? chosen.key : words.places[chosen.kind]) : (label?.text ?? row.key)
   return (
@@ -73,7 +75,7 @@ export function Detail(props: DetailProps) {
           </button>
         ))}
       </div>
-      {result === 'program' ? <ProgramView form={form} context={context} words={words} /> : <Result {...props} result={result} />}
+      {result === 'program' ? <ProgramView form={form} context={context} measured={measured} words={words} /> : <Result {...props} result={result} />}
     </Pane>
   )
 }
@@ -112,14 +114,18 @@ function Beside({ row, chosen, target, onField, onDetails, name, words }: Detail
 
 function Body(props: ResultProps & { readonly outcome: Outcome | Observed | undefined }) {
   const { outcome, result, results, words, context } = props
+  if (result === 'observations' && results.response?.kind === 'refused')
+    // Why there is no response is why there is no Observation: it is said here, where somebody typing looks.
+    return (
+      <>
+        <Refused {...props} result="response" refusals={results.response.refusals} />
+        <p className="made">{words.observations.notMade}</p>
+      </>
+    )
   if (outcome === undefined) {
     // Not asked for: since what it is made of was refused, or since that failed.
     const failed = RESULTS.some((each) => results[each]?.kind === 'failed')
-    return (
-      <p className="unmade">
-        {!failed && (result === 'response' || result === 'document' || result === 'observations') ? words[result].notMade : words.resources.failed}
-      </p>
-    )
+    return <p className="unmade">{!failed && (result === 'response' || result === 'document') ? words[result].notMade : words.resources.failed}</p>
   }
   switch (outcome.kind) {
     case 'failed':
@@ -128,7 +134,7 @@ function Body(props: ResultProps & { readonly outcome: Outcome | Observed | unde
       return <Refused {...props} refusals={outcome.refusals} />
     case 'made':
       return 'of' in outcome ? (
-        <ObservedView {...props} observed={outcome} definitions={context.observations} />
+        <ObservedView {...props} observed={outcome} definitions={context.observations} onAnswers={() => props.onResult('response')} />
       ) : (
         <Made {...props} result={result as Single} json={outcome.json} outcome={outcome} />
       )
@@ -145,6 +151,7 @@ function Made({
   fileOf,
   isCorpus,
   covering,
+  context,
   words,
 }: ResultProps & { readonly result: Single; readonly json: string; readonly outcome: Outcome }) {
   const [file, fresh] = [fileOf(result), freshOf(result)]
@@ -163,7 +170,7 @@ function Made({
               <Untranslated wording={label} words={words.readOut} />
             </p>
           ) : null}
-          <ItemFacts item={row.item} words={words.readOut} />
+          <ItemFacts item={row.item} observing={context.observations !== undefined} words={words.readOut} />
         </>
       ) : null}
       <JsonView

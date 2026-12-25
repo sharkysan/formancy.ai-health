@@ -20,6 +20,7 @@ import { FieldList } from './field-list.js'
 import { Fill } from './fill.js'
 import { useMade } from './made.js'
 import { useNarrow } from './narrow.js'
+import { observedIn } from './observed.js'
 import { samePlace, type Place } from './rows.js'
 import { VerdictLine } from './verdict-line.js'
 import { useWays } from './ways.js'
@@ -139,7 +140,9 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                   generation={work.generation}
                   onField={(key) => show({ chosen: { kind: 'field', key } })}
                   onComplete={() => {
-                    show({ result: result === 'observations' ? result : 'response' })
+                    // Where the answer last given is: in an Observation, or in the response alone.
+                    const measured = chosen.kind === 'field' && observedIn(chosen.key, opened.sample.questionnaireContext.observations) !== undefined
+                    show({ result: measured ? 'observations' : 'response' })
                     ways.toResult()
                   }}
                   words={words}
@@ -164,6 +167,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 freshOf={made.freshOf}
                 form={opened.sample.form}
                 context={opened.sample.questionnaireContext}
+                measured={opened.id === 'vitals' ? opened.sample : undefined}
                 letter={{ pdf: opened.letter, report: facts.report, placement, onPlacement: setPlacement }}
                 isCorpus={made.isCorpus}
               />

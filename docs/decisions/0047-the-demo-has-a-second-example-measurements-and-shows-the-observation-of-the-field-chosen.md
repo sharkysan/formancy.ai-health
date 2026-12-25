@@ -14,12 +14,19 @@
     makes other bytes of the measurements than the corpus holds.
   - **`apps/demo/scripts/gate-observed.mjs`**, in every pass of the journey --
     the same in a browser, a number typed over a letter at a time among it.
+  - **`apps/demo/src/program.test.ts`** -- the program of the measurements run
+    by Node: the Questionnaire and each Observation the page shows, byte for
+    byte.
   - **The validator gate**, on `scripts/validator/demo-vitals.mjs`'s form,
     response and three Observations, held to R4's profiles of a body weight, a
     body height and a blood pressure.
 
-  Watched failing on 25 December 2026: 24 faults planted one at a time in
-  the page, each caught by its suite, four once their cases were added.
+  Watched failing on 25 December 2026: 24 faults planted one at a time in the
+  page, four caught only once their cases were added. Before it was merged, a
+  reviewer who had not built it criticised it as a design and tried it as a
+  developer new to it, by keyboard alone and on a phone, and another reviewed
+  what it says and does. What they found is in the page and in the cases now,
+  with 19 more faults planted, each caught; what was left is below.
 
   **Not mechanically enforced:** that a developer understands from the page
   that the codes are theirs to give.
@@ -44,14 +51,24 @@ say?
 - **A result of its own, "Observations":** for the field chosen, the one its
   answer is in. A number of a blood pressure leads to its component, the group
   to both. Above the JSON stands what it says: the code, and each value in its
-  unit.
+  unit. Under it stands who made it, of what, and that the code and the unit are
+  the call's to give.
+- **A field that is none is no failure.** It says that the call does not name it,
+  and leads to its answer. Where the response is refused, the reason stands in
+  the place of the Observation, since that is where somebody typing looks.
+- **The program goes on to the Observations,** of the example's own answers and
+  never of what was typed: which call makes them, of what, and what is the
+  application's to say.
 - **Each is a file of its own,** as `toObservations` hands them back. No Bundle
   is put around them, which no package makes.
-- **Beside the form it is the result shown:** a number typed changes a line, and
-  a number cleared says that its value is missing.
+- **Beside the form it is the result shown:** a number typed changes a line. One
+  of the blood pressure's cleared says that its value is missing, the height
+  cleared that there is no Observation. No number has a lowest value, since 1
+  and 14 on the way to 141 would each be refused.
 - **The Questionnaire's read-out says what it reads:** an item's code, its unit,
-  and what becomes of its answer. The list has a column for the code and the
-  unit where a form has any, and one for a condition where it has one.
+  and what becomes of its answer. The list has columns for the code and the
+  unit where a form has any, and one for a condition where it has one; two
+  versions compared say which of the three changed.
 - **No CH ORF document and no letter:** nobody is referred with measurements.
 
 ## Consequences
@@ -63,9 +80,14 @@ minute, with a number of one's own.
 
 - **A form of the visitor's own has none.** Its fields' codes would have to be
   given on the page, and a dialog for that is not built.
-- **The page's script is some twenty kilobytes larger.**
+- **The page's script is some twenty-six kilobytes larger.**
 - **A code's name stands in English** in every language of the page, as LOINC
   has it: a translation would be ours.
+- **A number refused on the way flashes a failure** in a form of the visitor's
+  own whose numbers have a lowest value: everything is made again at each digit
+  (0038). To wait until somebody has finished typing is not built.
+- **Another example opened starts at its list,** at its first answers, as every
+  one does: what was typed into the one before is gone.
 
 **What it forecloses.** Nothing.
 

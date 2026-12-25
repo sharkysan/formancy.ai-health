@@ -102,7 +102,7 @@ export function FieldList({ rows: all, read, title, refused, chosen, onChoose, o
                 <th scope="col" className="code">
                   {words.readOut.code}
                 </th>
-                <th scope="col" className="code">
+                <th scope="col" className="unit">
                   {words.readOut.unit}
                 </th>
               </>
@@ -205,7 +205,7 @@ function FieldRow({ row, columns, refused, choice, words }: FieldRowProps) {
                 <code key={code}>{code}</code>
               ))}
             </td>
-            <td className="code">{item?.unit}</td>
+            <td className="unit">{item?.unit}</td>
           </>
         ) : null}
         {columns.conditions ? (

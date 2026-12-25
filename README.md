@@ -92,7 +92,7 @@ where. The Questionnaire's items stand in a list, and the result beside it,
 its JSON at the lines of the field you choose; change an answer, and the
 lines it brought are marked. Any result can be copied or downloaded.
 A second form asks for a weight, a height and a blood pressure, and shows for
-each the Observation made of its answer
+each the Observation made of its answer, and the program that makes it
 ([0047](./docs/decisions/0047-the-demo-has-a-second-example-measurements-and-shows-the-observation-of-the-field-chosen.md)).
 Open a form of your own, from a file or pasted, and it goes through the same
 packages: its Questionnaire, or each place where there is none and why. It

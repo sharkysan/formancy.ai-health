@@ -119,7 +119,7 @@ const acts = {
     await page.getByRole('combobox', { name: 'Example', exact: true }).selectOption('vitals')
     await until(page, '3 Observations', 'the measurements’ Observations made')
     await press(page, 'Fill in')
-    const upper = page.getByLabel('Blood pressure, upper number', { exact: true })
+    const upper = page.getByLabel('Blood pressure, upper number in mmHg', { exact: true })
     await upper.focus()
     await upper.fill('141')
     await until(page, 'is new from your last change', 'the Observation made of the changed number')

@@ -6,6 +6,9 @@
  */
 
 .detail {
+  /* Over the list beside it, whose conditions are cut where they end but reach on: a term here is then under none of them, as axe reads it. */
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
@@ -101,6 +104,23 @@
 .facts dd {
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+
+/* Who made an Observation stands under it, and over what takes it along. */
+.json + .made {
+  padding-block-end: 0.5rem;
+}
+
+/* On the narrowest phones and at the largest text, a term stands over what it says. */
+@media (max-width: 24rem) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .facts dd {
+    margin-block-end: 0.25rem;
+  }
 }
 
 /* Options and conditions run on in a line, a comma between them, as a person would say them. */

@@ -26,7 +26,8 @@
  * profile and version algorithm, and an item's length, bounds, read-only
  * and hidden flags, how often it may be answered, the example shown in
  * its empty box, what it starts with -- an initial value, an option
- * selected -- and the control it is drawn with, a help item's `help`
+ * selected -- the category of an observation, and the control it is drawn
+ * with, a help item's `help`
  * among them, and an option's being chosen alone -- the page's words
  * leave to the JSON. It holds the bytes to no profile, which is the
  * validator's (0005): it is a reading, not a FHIR renderer.
@@ -158,11 +159,12 @@ const MEMBERS: Readonly<Record<'questionnaire' | 'item' | 'condition' | 'option'
 /** R4's core extensions, by their canonicals: identifiers, never fetched. */
 const R4 = 'http://hl7.org/fhir/StructureDefinition/'
 const TRANSLATION = `${R4}translation`
-const UNIT = `${R4}questionnaire-unit`
+export const UNIT = `${R4}questionnaire-unit`
 
 /** SDC 4.0.0's extensions of its observation-based extraction. */
 const SDC = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-'
-const EXTRACT = `${SDC}observationExtract`
+export const EXTRACT = `${SDC}observationExtract`
+export const CATEGORY = `${SDC}observation-extract-category`
 
 /**
  * The extensions health-questionnaire writes on the resource, on an item
@@ -184,7 +186,7 @@ const EXTENSIONS: Readonly<Record<'questionnaire' | 'item' | 'option', readonly 
     'questionnaire-unit',
   ]
     .map((name) => `${R4}${name}`)
-    .concat(EXTRACT, `${SDC}observation-extract-category`),
+    .concat(EXTRACT, CATEGORY),
   option: [`${R4}questionnaire-optionExclusive`],
 }
 
@@ -263,39 +265,37 @@ function extended(holder: FhirJsonObject, url: string, at: string): { readonly e
   return found[0]
 }
 
+/** A code with its system and the system's own word for it, and nothing else: a translation of that word would be another's. */
+function codeOf(value: FhirJson | undefined, at: string): ReadCode {
+  const coding = known(value, ['system', 'code', 'display'], at)
+  return { system: needed(coding, 'system', at), code: needed(coding, 'code', at), display: optional(coding, 'display', at, isString) }
+}
+
 /** The unit's word an item's number is asked for in. */
 function unitOf(holder: FhirJsonObject, at: string): string | undefined {
   const unit = extended(holder, UNIT, at)
   if (unit === undefined) return undefined
   const path = member(unit.at, 'valueCoding')
-  const coding = known(known(unit.extension, ['url', 'valueCoding'], unit.at).valueCoding, MEMBERS.coding, path)
-  return optional(coding, 'display', path, isString) ?? needed(coding, 'code', path)
+  const { display, code } = codeOf(known(unit.extension, ['url', 'valueCoding'], unit.at).valueCoding, path)
+  return display ?? code
 }
 
-/** What SDC's codes for how an item is taken out say of it: `independent` is what true is, inside a group that is an observation. */
-const TAKEN: ReadonlyMap<unknown, ReadItem['observed']> = new Map<unknown, ReadItem['observed']>([
-  [true, 'own'],
-  [false, undefined],
-  ['independent', 'own'],
-  ['component', 'component'],
-])
-
+/** How SDC's extraction takes an item's answer out, by true alone or by its code for the relation to the group's. */
 function observedOf(holder: FhirJsonObject, at: string): ReadItem['observed'] {
   const mark = extended(holder, EXTRACT, at)
   if (mark === undefined) return undefined
-  const { valueBoolean, valueCode, ...other } = known(mark.extension, ['url', 'valueBoolean', 'valueCode'], mark.at)
-  const said = valueBoolean ?? valueCode
-  if (!TAKEN.has(said) || (valueBoolean !== undefined && valueCode !== undefined) || Object.keys(other).length > 1) throw new Unread(mark.at)
-  return TAKEN.get(said)
+  const said = known(mark.extension, ['url', 'valueBoolean', 'valueCode'], mark.at)
+  const [whether, how] = [optional(said, 'valueBoolean', mark.at, isBoolean), optional(said, 'valueCode', mark.at, isString)]
+  if ((whether === undefined) === (how === undefined)) throw new Unread(mark.at)
+  if (how === undefined) return whether === true ? 'own' : undefined
+  if (how !== 'independent' && how !== 'component') throw new Unread(member(mark.at, 'valueCode'))
+  // What true is, inside a group that is an observation.
+  return how === 'independent' ? 'own' : how
 }
 
 /** An item's codes, each with its system: one without says nothing a person could look up. */
 const codesOf = (holder: FhirJsonObject, at: string): readonly ReadCode[] =>
-  listAt(holder, 'code', at).map((each, index) => {
-    const path = item(member(at, 'code'), index)
-    const coding = known(each, ['system', 'code', 'display'], path)
-    return { system: needed(coding, 'system', path), code: needed(coding, 'code', path), display: optional(coding, 'display', path, isString) }
-  })
+  listAt(holder, 'code', at).map((each, index) => codeOf(each, item(member(at, 'code'), index)))
 
 /** An item a condition can ask about, with the path it stands at. */
 interface Asked {

@@ -21,6 +21,8 @@ export interface ObservedViewProps {
   /** What the host says is an observation, beside the form. */
   readonly definitions: QuestionnaireContext['observations']
   readonly chosen: Place
+  /** To the answers, where the one of a field that is no observation is. */
+  readonly onAnswers: () => void
   /** The lines the last change of an answer brought, of an Observation by its name. */
   readonly freshOf: (name: string) => ReadonlySet<number>
   readonly isCorpus: (file: string, outcome: Outcome) => boolean
@@ -28,19 +30,27 @@ export interface ObservedViewProps {
   readonly words: Words
 }
 
-export function ObservedView({ observed, definitions, chosen, ...shown }: ObservedViewProps) {
+export function ObservedView({ observed, definitions, chosen, onAnswers, ...shown }: ObservedViewProps) {
   const { words } = shown
   const named = chosen.kind === 'field' ? observedIn(chosen.key, definitions) : undefined
-  if (named === undefined) return <p className="unmade">{words.observations.none}</p>
+  if (named === undefined)
+    return (
+      <p className="made">
+        {words.observations.none}{' '}
+        <button type="button" className="link" onClick={onAnswers}>
+          {words.observations.toAnswers}
+        </button>
+      </p>
+    )
   const texts = observed.of.get(named.linkId) ?? []
-  if (texts.length === 0) return <p className="unmade">{words.observations.unanswered}</p>
+  if (texts.length === 0) return <p className="made">{words.observations.unanswered}</p>
   return texts.map((json, index) => {
     const name = observationName(named.linkId, index)
     return <One key={name} name={name} json={json} file={FILES.vitals.observation(named.linkId)} component={named.component} chosen={chosen} {...shown} />
   })
 }
 
-interface OneProps extends Omit<ObservedViewProps, 'observed' | 'definitions'> {
+interface OneProps extends Omit<ObservedViewProps, 'observed' | 'definitions' | 'onAnswers'> {
   readonly json: string
   readonly name: string
   readonly file: string
@@ -52,10 +62,6 @@ function One({ json, name, file, component, chosen, freshOf, isCorpus, covering,
   const fresh = freshOf(name)
   return (
     <>
-      <p className="made">
-        {words.resources.madeBy(MAKERS.observations)}
-        {isCorpus(file, { kind: 'made', json }) ? ` ${words.resources.corpus(file)}` : ''}
-      </p>
       {reading === undefined ? null : <Facts reading={reading} words={words} />}
       <JsonView
         json={json}
@@ -66,6 +72,11 @@ function One({ json, name, file, component, chosen, freshOf, isCorpus, covering,
         up={covering}
         words={words}
       />
+      {/* Under it, so that on a phone the lines a change brought are in view with what they say. */}
+      <p className="made">
+        {words.observations.madeBy(MAKERS.observations)}
+        {isCorpus(file, { kind: 'made', json }) ? ` ${words.resources.corpus(file)}` : ''}
+      </p>
       <Take file={file} json={json} fresh={fresh} words={words} />
     </>
   )
@@ -90,7 +101,15 @@ function Value({ name, value, words }: { readonly name: ReadCode | undefined; re
   return (
     <>
       {name === undefined ? <dt>{words.observations.value}</dt> : <dt lang="en">{name.display ?? name.code}</dt>}
-      <dd>{value ?? words.observations.missing}</dd>
+      <dd>
+        {value ?? words.observations.missing}
+        {name === undefined ? null : (
+          <>
+            {' '}
+            (<code>{name.code}</code>)
+          </>
+        )}
+      </dd>
     </>
   )
 }

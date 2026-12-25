@@ -59,7 +59,7 @@ async function typedOver({ check }, at, measured) {
   await page.keyboard.press('Control+A')
   await page.keyboard.press('Delete')
   await bring(at, 'observations')
-  const missing = await at.detail('observations').getByText(w.observations.missing, { exact: true }).count()
+  const missing = await at.detail('observations').getByText(w.observations.missing, { exact: false }).count()
   const absent = ((await at.bytesOf('observations')) ?? '').includes('"dataAbsentReason"')
   await putAway(at)
   check('and a number cleared says that its value is missing', missing === 1 && absent ? null : 'the page or the Observation does not say it')

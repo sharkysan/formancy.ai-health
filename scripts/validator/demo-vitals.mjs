@@ -21,40 +21,44 @@ import { DEMO_LANGUAGES } from './demo-referral.mjs'
 const words = {
   'weight.label': ['Körpergewicht in Kilogramm', 'Poids en kilogrammes', 'Peso corporeo in chilogrammi', 'Body weight in kilograms'],
   'height.label': ['Körpergrösse in Zentimetern', 'Taille en centimètres', 'Statura in centimetri', 'Body height in centimetres'],
-  'pressure.label': ['Blutdruck in mmHg', 'Tension artérielle en mmHg', 'Pressione arteriosa in mmHg', 'Blood pressure in mmHg'],
+  'pressure.label': ['Blutdruck', 'Tension artérielle', 'Pressione arteriosa', 'Blood pressure'],
   // Each says that it is of the blood pressure: formancy draws a group's fields, and not its label.
   'systolic.label': [
-    'Blutdruck, oberer Wert',
-    'Tension artérielle, valeur supérieure',
-    'Pressione arteriosa, valore superiore',
-    'Blood pressure, upper number',
+    'Blutdruck, oberer Wert in mmHg',
+    'Tension artérielle, valeur supérieure en mmHg',
+    'Pressione arteriosa, valore superiore in mmHg',
+    'Blood pressure, upper number in mmHg',
   ],
   'diastolic.label': [
-    'Blutdruck, unterer Wert',
-    'Tension artérielle, valeur inférieure',
-    'Pressione arteriosa, valore inferiore',
-    'Blood pressure, lower number',
+    'Blutdruck, unterer Wert in mmHg',
+    'Tension artérielle, valeur inférieure en mmHg',
+    'Pressione arteriosa, valore inferiore in mmHg',
+    'Blood pressure, lower number in mmHg',
   ],
-  'remark.label': ['Bemerkung zur Messung', 'Remarque sur la mesure', 'Osservazione sulla misurazione', 'Remark on the measurement'],
+  'remark.label': ['Bemerkung zur Messung', 'Remarque sur la mesure', 'Nota sulla misura', 'Remark on the measurement'],
 }
 
 const t = (id) => ({ $t: id })
 
+/**
+ * No number has a lowest value: the page makes everything again at each
+ * digit, and 1 and 14 on the way to 141 would each be refused.
+ */
 export const demoVitals = {
   specVersion: '4',
   id: 'demo-vitals',
   title: 'Messwerte',
   model: {
     fields: [
-      { key: 'weight', type: 'number', label: t('weight.label'), required: true, min: 0.5, max: 400 },
-      { key: 'height', type: 'number', label: t('height.label'), min: 30, max: 250, step: 1 },
+      { key: 'weight', type: 'number', label: t('weight.label'), required: true, max: 400 },
+      { key: 'height', type: 'number', label: t('height.label'), max: 250, step: 1 },
       {
         key: 'pressure',
         type: 'group',
         label: t('pressure.label'),
         fields: [
-          { key: 'systolic', type: 'number', label: t('systolic.label'), min: 40, max: 300, step: 1 },
-          { key: 'diastolic', type: 'number', label: t('diastolic.label'), min: 20, max: 200, step: 1 },
+          { key: 'systolic', type: 'number', label: t('systolic.label'), max: 300, step: 1 },
+          { key: 'diastolic', type: 'number', label: t('diastolic.label'), max: 200, step: 1 },
         ],
       },
       { key: 'remark', type: 'textarea', label: t('remark.label'), maxLength: 500 },

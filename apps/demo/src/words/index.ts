@@ -181,9 +181,12 @@ export interface Words {
     readonly unchanged: Counted
     readonly asJson: string
     readonly lines: (gone: number, come: number) => string
-    /** R4's members the page has a word for; any other is named as R4 names it. */
+    /** R4's members the page has a word for, and what an observation's extensions say; any other is named as R4 names it. */
     readonly members: Readonly<
-      Record<'text' | '_text' | 'type' | 'required' | 'repeats' | 'answerOption' | 'enableWhen' | 'title' | 'version' | 'status', string>
+      Record<
+        'text' | '_text' | 'type' | 'required' | 'repeats' | 'answerOption' | 'enableWhen' | 'title' | 'version' | 'status' | 'code' | 'unit' | 'observed',
+        string
+      >
     >
   }
   /** The program that makes the Questionnaire, beside what it makes (0041). */
@@ -193,6 +196,8 @@ export interface Words {
     /** The text itself, within what the heading names. */
     readonly code: string
     readonly intro: string
+    /** Of the measurements, whose program goes on to their Observations. */
+    readonly measured: string
     readonly copy: string
   }
   /** What was made, beside the list or the form. */
@@ -238,7 +243,7 @@ export interface Words {
     /** Of an observation (0047): its code, the unit its number is in, and what is made of its answer. */
     readonly code: string
     readonly unit: string
-    readonly observed: { readonly label: string; readonly own: string; readonly component: string }
+    readonly observed: { readonly label: string; readonly own: string; readonly component: string; readonly none: string }
     readonly options: string
     /** Said before the canonical of the value set a question's options come from, which the resource does not hold. */
     readonly fromValueSet: string
@@ -271,8 +276,11 @@ export interface Words {
   readonly observations: {
     readonly heading: string
     readonly notMade: string
-    /** Of a field the host does not say is one. */
+    /** Who made it, of what, and who gives the code and the unit. */
+    readonly madeBy: (maker: string) => string
+    /** Of a field the host does not say is one, and the way to its answer. */
     readonly none: string
+    readonly toAnswers: string
     readonly unanswered: string
     readonly value: string
     /** Of a panel's number nobody typed. */
