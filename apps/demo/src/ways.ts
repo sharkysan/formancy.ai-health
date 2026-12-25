@@ -14,7 +14,7 @@ import type { Comparing } from './comparing.js'
 import { targetOf, type FieldTarget } from './engine.js'
 import type { Opened, OpenedId } from './examples.js'
 import { firstPlace, type Made } from './made.js'
-import type { Shown } from './results.js'
+import type { ResultId, Shown } from './results.js'
 import { eachOnce, placeId, samePlace, type Place } from './rows.js'
 import { TO_RESULT } from './verdict-line.js'
 import type { Work } from './work.js'
@@ -34,6 +34,10 @@ function toControl(id: string): void {
   control?.scrollIntoView({ block: 'center' })
   control?.focus({ preventScroll: true })
 }
+
+/** The result a change of an answer remakes, to show beside the form: the one shown, where it is one, or the Observations where there are some. */
+const remade = (shown: Shown, offered: readonly ResultId[]): ResultId =>
+  shown === 'document' || shown === 'observations' ? shown : offered.includes('observations') ? 'observations' : 'response'
 
 /** What of the results is shown, and what is chosen in the list. */
 interface Showing {
@@ -89,7 +93,7 @@ function placesIn(view: View, { refused, rows }: Made, comparing: () => Comparin
 
 export function useWays({ work, made, placement, comparing, compareWith, narrow, onCovered, refs }: WaysOver): Ways {
   const { engine } = work
-  const { rows, refused, verdict } = made
+  const { rows, refused, verdict, offered } = made
   const [showing, setShowing] = useState<Showing>(() => ({ view: 'fields', result: 'questionnaire', chosen: field(rows[0]?.key), stepped: false, find: '' }))
   const show = (change: Partial<Showing>) => setShowing((was) => ({ ...was, stepped: false, ...change }))
   const after = useAfterDrawing()
@@ -115,11 +119,11 @@ export function useWays({ work, made, placement, comparing, compareWith, narrow,
       after(() => (first === undefined ? undefined : document.getElementById(placeId(first))?.focus()))
     },
     toView: (next) => {
-      // What a change of an answer makes is the response; what the list reads is the Questionnaire.
+      // Beside the form, what a change of an answer makes; what the list reads is the Questionnaire.
       const places = placesIn(next, made, comparing)
       // A field the version before had, or one that is the same in both, is in no other list.
       const kept = places.some((place) => samePlace(place, chosen)) ? chosen : (places[0] ?? chosen)
-      show({ view: next, result: next === 'fill' ? 'response' : 'questionnaire', chosen: kept })
+      show({ view: next, result: next === 'fill' ? remade('response', offered) : 'questionnaire', chosen: kept })
     },
     toNextPlace: () => {
       const places = eachOnce(refused.map(({ place }) => place))
@@ -133,7 +137,7 @@ export function useWays({ work, made, placement, comparing, compareWith, narrow,
     },
     toField: () => {
       if (target === undefined) return
-      show({ view: 'fill', result: result === 'document' ? 'document' : 'response' })
+      show({ view: 'fill', result: remade(result, offered) })
       onCovered(false)
       after(() => toControl(target.id))
     },

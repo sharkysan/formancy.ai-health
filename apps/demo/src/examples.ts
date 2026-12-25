@@ -1,6 +1,6 @@
 /**
- * What the page can open: the corpus's referral, and the same referral
- * broken on purpose in exactly one way, so that a visitor sees what a
+ * What the page can open: the corpus's referral, its measurements (0047),
+ * and the referral broken on purpose in exactly one way, so that a visitor sees what a
  * refusal says and where it leads without breaking a form of their own
  * (0012, 0038). Each goes through the page as the referral does: nothing is
  * drawn for a broken one that is not drawn for a form that is whole.
@@ -19,14 +19,23 @@
 import type { FormSchema } from '@formancy/spec'
 import { questionnaireOf, type Outcome, type Sample } from './exports.js'
 
-/** The referral as the corpus holds it, and the five ways it is broken on purpose. */
-export const EXAMPLES = ['sample', 'version', 'unmapped', 'ahv', 'gln', 'not-pdfa'] as const
+/** The two that are whole, as the corpus holds them: the referral, and the measurements. */
+const WHOLE = ['sample', 'vitals'] as const
+
+/** Those, and the five ways the referral is broken on purpose. */
+export const EXAMPLES = [...WHOLE, 'version', 'unmapped', 'ahv', 'gln', 'not-pdfa'] as const
 export type ExampleId = (typeof EXAMPLES)[number]
+
+/** An example broken on purpose. */
+export type OnPurpose = Exclude<ExampleId, (typeof WHOLE)[number]>
+
+/** Whether `id` is an example broken on purpose, and neither a whole one nor the visitor's own form. */
+export const isOnPurpose = (id: OpenedId): id is OnPurpose => id !== 'own' && !(WHOLE as readonly string[]).includes(id)
 
 /** What is open, by its name: an example, or the visitor's own form (own.ts). */
 export type OpenedId = ExampleId | 'own'
 
-/** What is open: a referral, its form and its answers, and the letter that goes with it; or a form of the visitor's own, which has no referral and no letter of its own. */
+/** What is open: a referral, its form and its answers, and the letter that goes with it; or, in the referral's place, the measurements or a form of the visitor's own, which are no referral and have no letter. */
 export interface Opened {
   readonly id: OpenedId
   readonly sample: Sample
@@ -63,6 +72,8 @@ function changed(id: ExampleId, sample: Sample, letters: Letters): Omit<Opened, 
   switch (id) {
     case 'sample':
       return whole
+    case 'vitals':
+      return { ...whole, sample: { ...sample, ...sample.vitals } }
     // A spec version no formancy release reads: 0.15.0's spec reads 1 to 7.
     case 'version':
       return { ...whole, sample: withForm(sample, { specVersion: '8' as FormSchema['specVersion'] }) }
@@ -91,14 +102,8 @@ const say = (form: FormSchema, id: string, texts: readonly string[]): FormSchema
   } as NonNullable<FormSchema['i18n']>,
 })
 
-/**
- * The referral as it might have been before it was published as version 1: a
- * draft that still asked for a fax number and not yet for a day, with one
- * specialty fewer and a shorter question. Made up, for the page to compare
- * two versions with before anybody brings their own (0040).
- */
-export function earlierOf(sample: Sample): Sample {
-  const { version: _, ...context } = sample.questionnaireContext
+/** The referral when it still asked for a fax number and not yet for a day, with one specialty fewer and a shorter question. */
+function earlierReferral(sample: Sample): Sample {
   const fields = sample.form.model.fields.flatMap<unknown>((field) => {
     if (field.key === 'specialty' && 'options' in field && Array.isArray(field.options)) return [{ ...field, options: field.options.slice(0, -1) }]
     if (field.key === 'available_from') return [{ key: 'fax', type: 'text', label: { $t: 'fax.label' } }]
@@ -111,5 +116,32 @@ export function earlierOf(sample: Sample): Sample {
     'Domanda',
     'Question',
   ])
-  return { ...sample, form: worded, questionnaireContext: { ...context, status: 'draft' } }
+  return { ...sample, form: worded }
+}
+
+/**
+ * The measurements before the host said that the height and the blood
+ * pressure are observations, when the pressure was still a text: what a
+ * code, a unit and two numbers in place of a text change of a Questionnaire.
+ */
+function earlierVitals(sample: Sample): Sample {
+  const { weight } = sample.questionnaireContext.observations ?? {}
+  const asText = { key: 'pressure_text', type: 'text', label: { $t: 'pressure.label' }, maxLength: 20 } as const
+  const fields = sample.form.model.fields.map((field) => (field.key === 'pressure' ? asText : field))
+  return {
+    ...sample,
+    form: { ...sample.form, model: { ...sample.form.model, fields } },
+    questionnaireContext: { ...sample.questionnaireContext, ...(weight === undefined ? {} : { observations: { weight } }) },
+  }
+}
+
+/**
+ * What an example's form might have been before it was published as version
+ * 1: a draft. Made up, for the page to compare two versions with before
+ * anybody brings their own (0040).
+ */
+export function earlierOf(id: ExampleId, sample: Sample): Sample {
+  const earlier = id === 'vitals' ? earlierVitals({ ...sample, ...sample.vitals }) : earlierReferral(sample)
+  const { version: _, ...context } = earlier.questionnaireContext
+  return { ...earlier, questionnaireContext: { ...context, status: 'draft' } }
 }

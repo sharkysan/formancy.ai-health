@@ -28,12 +28,12 @@ afterEach(() => {
 })
 
 /** The result pane over `results`, with nothing chosen that is a field's. */
-const pane = (results: DetailProps['results'], result: DetailProps['result']) => (
+const pane = ({ observations, ...results }: Partial<DetailProps['results']>, result: DetailProps['result']) => (
   <Detail
-    results={results}
+    results={{ questionnaire: undefined, response: undefined, document: undefined, letter: undefined, observations, ...results }}
     offered={RESULTS}
     result={result}
-    file="a.json"
+    fileOf={() => 'a.json'}
     onResult={() => undefined}
     chosen={{ kind: 'form' }}
     row={undefined}
@@ -42,7 +42,7 @@ const pane = (results: DetailProps['results'], result: DetailProps['result']) =>
     onDetails={undefined}
     onStep={() => undefined}
     onClose={() => undefined}
-    fresh={new Set()}
+    freshOf={() => new Set()}
     form={form}
     context={{ base: 'https://praxis.example/fhir', status: 'draft' }}
     letter={{ pdf: new Uint8Array(), report: '0.3.0', placement: 'data', onPlacement: () => undefined }}
@@ -121,6 +121,9 @@ describe('a failure the page did not expect', () => {
     cleanup()
     render(pane({ questionnaire: { kind: 'refused', refusals: [] }, response: undefined, document: undefined, letter: undefined }, 'document'))
     expect(screen.getByText(en.document.notMade)).toBeDefined()
+    cleanup()
+    render(pane({ questionnaire: { kind: 'made', json: '{}' }, response: { kind: 'refused', refusals: [] } }, 'observations'))
+    expect(screen.getByText(en.observations.notMade)).toBeDefined()
   })
 
   // What was not asked for since its maker failed was not refused: said to
@@ -139,6 +142,7 @@ describe('a failure the page did not expect', () => {
       <VerdictLine
         verdict={{ kind: 'failed', result: 'document' }}
         answers="changed"
+        observed={undefined}
         changed
         missing={0}
         onDetails={undefined}

@@ -74,6 +74,11 @@ describe('the program the page shows', { timeout: 30_000 }, () => {
       },
     ] satisfies Sample['questionnaireContext'][])
       expect(await run({ ...sample, questionnaireContext })).toEqual(shown({ ...sample, questionnaireContext }))
+    // What the measurements' call says takes more than a line, and a person has to read it.
+    const measured = { ...sample, ...sample.vitals }
+    expect(await run(measured)).toEqual(shown(measured))
+    const program = programOf(measured.form, measured.questionnaireContext)
+    expect(Math.max(...program.split('\n').map(({ length }) => length))).toBeLessThanOrEqual(110)
   })
 
   // Refused in the page, a form is refused by the program: with every

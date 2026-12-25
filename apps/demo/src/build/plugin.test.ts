@@ -14,6 +14,7 @@ import {
   demoReferralContext,
   demoResponseContext,
 } from '../../../../scripts/validator/demo-referral.mjs'
+import { demoVitals, demoVitalsAnswers, demoVitalsContext, DEMO_VITALS_NAMES, demoVitalsResponseContext } from '../../../../scripts/validator/demo-vitals.mjs'
 import { NOTICES_FILE } from '../../../../scripts/third-party-notices.mjs'
 import { readLetter, sha256 } from '../../../../scripts/validator/letter.mjs'
 import type { Outcome } from '../exports.js'
@@ -43,6 +44,20 @@ import {
 const app = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const repo = join(app, '..', '..')
 
+/** The corpus's entries the page's first resources are: the referral's, the letter's, and the measurements'. */
+const FIRST = [
+  'questionnaire-demo-referral.json',
+  'questionnaireresponse-demo-referral.json',
+  'bundle-ch-orf-demo-referral.json',
+  'bundle-document-pdfa-2b-as-data.json',
+  'bundle-document-pdfa-2b-in-binary.json',
+  'questionnaire-demo-vitals.json',
+  'questionnaireresponse-demo-vitals.json',
+  'observation-demo-weight.json',
+  'observation-demo-height.json',
+  'observation-demo-pressure.json',
+]
+
 /** A module's source as the plugin loads it, with what it asked the dev server to watch. */
 async function load(id: string): Promise<{ readonly source: string | undefined; readonly watched: readonly string[] }> {
   const watched: string[] = []
@@ -69,7 +84,7 @@ describe("the plugin's modules", () => {
   // demo-referral.mjs: a value JSON cannot carry -- an undefined, a
   // function, a bigint -- would be dropped or refused on the way, and the
   // page would start from other data than the gate judged.
-  test('hand the page the corpus demo referral, every value as demo-referral.mjs holds it', async () => {
+  test('hand the page the corpus demo referral and measurements, every value as demo-referral.mjs and demo-vitals.mjs hold it', async () => {
     const original = {
       form: demoReferral,
       questionnaireContext: demoReferralContext,
@@ -77,6 +92,13 @@ describe("the plugin's modules", () => {
       chOrfContext: demoChOrfContext,
       answers: demoReferralAnswers,
       names: { response: DEMO_NAMES.response },
+      vitals: {
+        form: demoVitals,
+        questionnaireContext: demoVitalsContext,
+        responseContext: demoVitalsResponseContext,
+        answers: demoVitalsAnswers,
+        names: { response: DEMO_VITALS_NAMES.response },
+      },
     }
     expect(sampleOf()).toStrictEqual(original)
     expect(exported((await load(DEMO_MODULES[0] ?? '')).source)).toStrictEqual(original)
@@ -113,13 +135,7 @@ describe("the plugin's modules", () => {
     expect(facts.purpose).toMatch(/medical device/)
     // The page's letter documents are the corpus's PDF/A-2b ones, byte for
     // byte: the letter the page attaches is the one veraPDF judged.
-    expect(facts.corpus).toEqual([
-      'questionnaire-demo-referral.json',
-      'questionnaireresponse-demo-referral.json',
-      'bundle-ch-orf-demo-referral.json',
-      'bundle-document-pdfa-2b-as-data.json',
-      'bundle-document-pdfa-2b-in-binary.json',
-    ])
+    expect(facts.corpus).toEqual(FIRST)
     const { source } = await load(DEMO_MODULES[2] ?? '')
     expect(exported(source)).toStrictEqual(JSON.parse(JSON.stringify(facts)))
   })
@@ -145,13 +161,7 @@ describe('the notices the page links to', () => {
 describe('the first resources the build holds to the corpus', () => {
   const made = (json: string): Outcome => ({ kind: 'made', json })
   const entry = (file: string, resource: unknown, expect: unknown = 'accepted'): CorpusEntry => ({ file, expect, resource })
-  const files = [
-    'questionnaire-demo-referral.json',
-    'questionnaireresponse-demo-referral.json',
-    'bundle-ch-orf-demo-referral.json',
-    'bundle-document-pdfa-2b-as-data.json',
-    'bundle-document-pdfa-2b-in-binary.json',
-  ]
+  const files = FIRST
   const resource = (file: string) => ({ resourceType: 'Basic', id: file.replace('.json', '') })
   const json = (file: string) => `{"resourceType":"Basic","id":"${file.replace('.json', '')}"}`
   const page = new Map(files.map((file) => [file, made(json(file))]))

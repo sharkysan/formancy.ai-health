@@ -1,0 +1,282 @@
+import { fromBase64Binary } from '@formancy/health-core'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import facts from 'virtual:formancy-health-demo/facts'
+import letter from 'virtual:formancy-health-demo/letter'
+import sample from 'virtual:formancy-health-demo/sample'
+import { Demo } from './demo.js'
+import { byFile, FILES, firstOf } from './exports.js'
+import { unnamed, violations } from './test-accessible.js'
+import { blobAt } from './test-setup.js'
+import { LANGUAGES, WORDS, type Language } from './words/index.js'
+
+/**
+ * The measurements, the page's second example (0047), by role and
+ * accessible name, in jsdom: that they are the corpus's, which Observation
+ * a field's answer is in and what it says at a glance, an answer changed,
+ * cleared and refused, and a field that is none. What an Observation is
+ * made of is health-questionnaire's suite's.
+ */
+const en = WORDS.en
+const pdf = fromBase64Binary(letter.pdfa2b, 'letter')
+const plain = fromBase64Binary(letter.plain, 'plain letter')
+const first = byFile(firstOf(sample, pdf))
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  document.documentElement.lang = ''
+})
+
+const label = (key: string, language: Language = 'en') => String(sample.vitals.form.i18n?.messages?.[language]?.[`${key}.label`])
+const button = (name: string) => screen.getByRole('button', { name })
+const row = (key: string) => within(screen.getByRole('table')).getByRole('button', { name: label(key) })
+const status = () =>
+  screen
+    .getAllByRole('status')
+    .map(({ textContent }) => textContent)
+    .filter((text) => text !== '')
+
+/** The page with the measurements open. */
+async function open(user: UserEvent, language: Language = 'en') {
+  render(<Demo sample={sample} pdf={pdf} plain={plain} facts={facts} language={language} />)
+  await user.selectOptions(screen.getByRole('combobox', { name: WORDS[language].example.label }), 'vitals')
+}
+const toObservations = (user: UserEvent, language: Language = 'en') => user.click(button(WORDS[language].results.tabs.observations))
+
+/** The Observation shown: its bytes, and the lines of it drawn apart. */
+const shown = (language: Language = 'en') => {
+  const words = WORDS[language]
+  const region = screen.queryByRole('region', { name: words.resources.asJson(words.observations.heading) })
+  const lines = (kind: string) => [...(region?.querySelectorAll(`.line.${kind}`) ?? [])].map(({ textContent }) => textContent.trim().replace(/,$/, ''))
+  return { json: region?.getAttribute('data-json') ?? undefined, chosen: lines('chosen'), fresh: lines('fresh') }
+}
+
+/** What it says at a glance: each term and its definition. */
+const glance = () => {
+  const pane = screen.getByRole('region', { name: en.observations.heading })
+  const said = within(pane).getAllByRole('definition')
+  return within(pane)
+    .getAllByRole('term')
+    .map(({ textContent }, index) => [textContent, said[index]?.textContent])
+}
+const corpus = (linkId: string) => {
+  const outcome = first.get(FILES.vitals.observation(linkId))
+  return outcome?.kind === 'made' ? outcome.json : 'none'
+}
+
+describe('the measurements, as they open', () => {
+  // The page says of them what it says of the referral: that the validator
+  // gate judged these very bytes.
+  test.each(LANGUAGES)('are made whole, and every Observation is the corpus entry of its name, in %s', async (language) => {
+    const user = userEvent.setup()
+    await open(user, language)
+    const words = WORDS[language]
+    expect(status()).toEqual([words.verdict.observed(3)])
+    expect(screen.getByText(words.form.sample, { normalizer: (text) => text })).toBeDefined()
+    await toObservations(user, language)
+    for (const key of ['weight', 'height', 'pressure']) {
+      await user.click(within(screen.getByRole('table')).getByRole('button', { name: label(key, language) }))
+      expect(shown(language).json, key).toBe(corpus(key))
+      expect(
+        screen.getByText((text) => text.includes(words.resources.corpus(FILES.vitals.observation(key)))),
+        key,
+      ).toBeDefined()
+    }
+    expect([...(await violations()), ...unnamed()]).toEqual([])
+  })
+
+  // What a form does not say of itself stands with its field: a developer
+  // who sees a code there knows that somebody has to give it.
+  test('say of each field its code, its unit and what becomes of its answer', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    const said = async (key: string) => {
+      await user.click(row(key))
+      const pane = screen.getByRole('region', { name: en.questionnaire.heading })
+      const definitions = within(pane).getAllByRole('definition')
+      return Object.fromEntries(
+        within(pane)
+          .getAllByRole('term')
+          .map(({ textContent }, index) => [textContent, definitions[index]?.textContent]),
+      )
+    }
+    expect(await said('weight')).toMatchObject({
+      [en.readOut.code]: '29463-7 Body weight (LOINC)',
+      [en.readOut.unit]: 'kg',
+      [en.readOut.observed.label]: en.readOut.observed.own,
+    })
+    expect(await said('systolic')).toMatchObject({ [en.readOut.unit]: 'mmHg', [en.readOut.observed.label]: en.readOut.observed.component })
+    expect(await said('remark')).not.toHaveProperty(en.readOut.code)
+  })
+
+  // The list says at a glance which fields are measurements and which are
+  // not, and has no column that stands empty: of a condition no field has,
+  // or, of the referral, of a code.
+  test('are told apart in the list from what is none, by code and unit', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    const headings = () => screen.getAllByRole('columnheader').map(({ textContent }) => textContent)
+    const { field } = en.list
+    const { type, required, code, unit, shownWhen } = en.readOut
+    expect(headings()).toEqual([field, 'linkId', type, required, code, unit])
+    const cells = (key: string) =>
+      within(row(key).closest('tr') as HTMLElement)
+        .getAllByRole('cell')
+        .map(({ textContent }) => textContent)
+    expect(cells('systolic').slice(4)).toEqual(['8480-6', 'mmHg'])
+    expect(cells('pressure').slice(4)).toEqual(['85354-9', ''])
+    expect(cells('remark').slice(4)).toEqual(['', ''])
+    await user.selectOptions(screen.getByRole('combobox', { name: en.example.label }), 'sample')
+    expect(headings()).toEqual([field, 'linkId', type, required, shownWhen])
+  })
+
+  // Nobody is referred with them: a tab that leads to a CH ORF document or
+  // a letter would stand empty, and the referral has no Observations.
+  test('offer the Observations, and no document and no letter; the referral the other way round', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    const tabs = () =>
+      within(screen.getByRole('group', { name: en.results.label }))
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent)
+    expect(tabs()).toEqual([en.results.tabs.questionnaire, en.results.tabs.response, en.results.tabs.observations, en.program.tab])
+    await toObservations(user)
+    await user.selectOptions(screen.getByRole('combobox', { name: en.example.label }), 'sample')
+    expect(tabs()).toEqual([en.results.tabs.questionnaire, en.results.tabs.response, en.results.tabs.document, en.results.tabs.letter, en.program.tab])
+    expect(status()).toEqual([en.verdict.made])
+  })
+})
+
+describe('the Observation of a field', () => {
+  // The page leads from a question to where its answer went: a number of a
+  // blood pressure to its component, and the group to both.
+  test('is the one its answer is in, at the lines that say it, and says it at a glance', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await toObservations(user)
+    await user.click(row('weight'))
+    expect(glance()).toEqual([
+      [en.readOut.code, '29463-7 Body weight (LOINC)'],
+      [en.observations.value, '72.5 kg'],
+    ])
+    expect(shown().chosen).toContain('"value": 72.5')
+    await user.click(row('diastolic'))
+    expect(shown().json).toBe(corpus('pressure'))
+    expect(glance()).toEqual([
+      [en.readOut.code, '85354-9 Blood pressure panel with all children optional (LOINC)'],
+      ['Systolic blood pressure', '128 mmHg'],
+      ['Diastolic blood pressure', '82 mmHg'],
+    ])
+    expect(shown().chosen).toContain('"value": 82')
+    expect(shown().chosen).not.toContain('"value": 128')
+    await user.click(row('pressure'))
+    expect(shown().chosen).toEqual(expect.arrayContaining(['"value": 128', '"value": 82']))
+  })
+
+  // An empty place would leave open whether something went wrong.
+  test('is none for a field the host does not name, which says so', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await toObservations(user)
+    await user.click(row('remark'))
+    expect(screen.getByText(en.observations.none)).toBeDefined()
+    expect(shown().json).toBeUndefined()
+    expect(screen.queryByRole('link', { name: /observation/ })).toBeNull()
+  })
+
+  // Its bytes leave as they were made, under a name of their own.
+  test('is taken along by itself', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await toObservations(user)
+    await user.click(row('height'))
+    const link = await screen.findByRole('link', { name: en.resources.download('observation-demo-height.json') })
+    expect(await blobAt(link.getAttribute('href') ?? '')?.text()).toBe(corpus('height'))
+    await user.click(button(en.results.copy))
+    expect(await navigator.clipboard.readText()).toBe(corpus('height'))
+  })
+})
+
+describe('an answer to a measurement', () => {
+  const field = (key: string) => screen.getByLabelText((name) => name.startsWith(label(key)), { selector: 'input' })
+  const type = async (user: UserEvent, key: string, text: string) => {
+    await user.clear(field(key))
+    if (text !== '') await user.type(field(key), text)
+  }
+
+  // Beside the form stands what typing changes, at the field typed in, with
+  // its lines marked: that is what the page is for.
+  test('changes its Observation beside the form, and nothing says any more that a gate judged it', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(button(en.views.fill))
+    await type(user, 'systolic', '141')
+    expect(glance()).toContainEqual(['Systolic blood pressure', '141 mmHg'])
+    expect(shown().fresh).toContain('"value": 141')
+    expect(shown().fresh).not.toContain('"value": 82')
+    expect(screen.getByText(en.form.remeasured)).toBeDefined()
+    expect(screen.queryByText((text) => text.includes(en.resources.corpus(FILES.vitals.observation('pressure'))))).toBeNull()
+    // The others stand as they were.
+    await user.click(field('height'))
+    expect(shown().json).toBe(corpus('height'))
+    expect(shown().fresh).toEqual([])
+    // Back to the first answers, which no change of the visitor's brought.
+    await user.click(field('systolic'))
+    await user.click(button(en.form.reset))
+    expect(shown().json).toBe(corpus('pressure'))
+    expect(shown().fresh).toEqual([])
+  })
+
+  // Over a number somebody types another a digit at a time, and 1 and 14 are
+  // refused on the way: what was there before them is what 141 is compared
+  // with, or nothing would be marked, or all of it.
+  test('typed over is compared with what stood before it, past what was refused on the way', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(button(en.views.fill))
+    await user.click(field('systolic'))
+    for (const value of ['1', '14']) {
+      fireEvent.change(field('systolic'), { target: { value } })
+      expect(status()).toEqual([en.verdict.refused.response(1)])
+    }
+    fireEvent.change(field('systolic'), { target: { value: '141' } })
+    expect(shown().fresh).toEqual(['"value": 141'])
+    expect(screen.getByText(en.results.fresh(1))).toBeDefined()
+    // Nor does one left out for a while forget what it was.
+    await user.click(field('height'))
+    for (const value of ['', '180']) fireEvent.change(field('height'), { target: { value } })
+    expect(shown().fresh).toEqual(['"value": 180'])
+    await user.click(field('systolic'))
+    // Submitted, the form leads to the result, and to the one that is looked at.
+    await user.click(button(en.formancy['form.submit'] as string))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: label('systolic') })))
+    expect(button(en.results.tabs.observations).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  // Half a blood pressure says what is missing, and none of one is none.
+  test('left out says that its value is missing, and all of a group left out that there is none', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(button(en.views.fill))
+    await type(user, 'diastolic', '')
+    expect(glance()).toContainEqual(['Diastolic blood pressure', en.observations.missing])
+    expect(status()).toEqual([en.verdict.observed(3)])
+    await type(user, 'systolic', '')
+    expect(screen.getByText(en.observations.unanswered)).toBeDefined()
+    expect(status()).toEqual([en.verdict.observed(2)])
+  })
+
+  // A response refused has no Observations, and the page leads to why.
+  test('that is refused leaves no Observation, and leads to its field', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(button(en.views.fill))
+    await type(user, 'weight', '')
+    expect(status()).toEqual([en.verdict.refused.response(1)])
+    expect(screen.getByText(en.observations.notMade)).toBeDefined()
+    await user.click(button(en.verdict.toPlace))
+    expect(document.activeElement).toBe(field('weight'))
+  })
+})

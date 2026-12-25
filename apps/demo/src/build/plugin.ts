@@ -6,9 +6,9 @@
  * file, and the page never fetches: the policy it is served under allows
  * no connection at all (scripts/demo-headers.mjs).
  *
- * - **The sample** is scripts/validator/demo-referral.mjs's data, as JSON:
- *   the form, its answers and what the synthetic host says of them, which
- *   the validator gate judges.
+ * - **The sample** is scripts/validator/demo-referral.mjs's data, as JSON,
+ *   and demo-vitals.mjs's in it: each form, its answers and what the
+ *   synthetic host says of them, which the validator gate judges.
  * - **The letter** is the PDF health-corpus renders with Formancy Report,
  *   as PDF/A-2b, which the page attaches, and plain, which it declares
  *   PDF/A-2b on purpose (0019), each taken through `registeredLetters`,
@@ -50,6 +50,7 @@ import {
   demoReferralContext,
   demoResponseContext,
 } from '../../../../scripts/validator/demo-referral.mjs'
+import { demoVitals, demoVitalsAnswers, demoVitalsContext, DEMO_VITALS_NAMES, demoVitalsResponseContext } from '../../../../scripts/validator/demo-vitals.mjs'
 import { LETTER, registeredLetters } from '../../../../scripts/validator/letter.mjs'
 import { IG_PACKAGES, VALIDATOR_PIN, VERAPDF_PIN } from '../../../../scripts/validator/registers.mjs'
 import { byFile, FILES, firstOf, type Outcome, type Sample } from '../exports.js'
@@ -81,8 +82,8 @@ function readOutside(file: string): string {
 export const outsideReads = (): readonly string[] => [...read].sort()
 
 /**
- * The sample, as the page receives it: demo-referral.mjs's data through
- * JSON, which is how the module carries it.
+ * The sample, as the page receives it: demo-referral.mjs's data and
+ * demo-vitals.mjs's through JSON, which is how the module carries it.
  */
 export function sampleOf(): Sample {
   const sample = {
@@ -92,6 +93,13 @@ export function sampleOf(): Sample {
     chOrfContext: demoChOrfContext,
     answers: demoReferralAnswers,
     names: { response: DEMO_NAMES.response },
+    vitals: {
+      form: demoVitals,
+      questionnaireContext: demoVitalsContext,
+      responseContext: demoVitalsResponseContext,
+      answers: demoVitalsAnswers,
+      names: { response: DEMO_VITALS_NAMES.response },
+    },
   }
   return JSON.parse(JSON.stringify(sample)) as Sample
 }
@@ -121,7 +129,17 @@ export interface CorpusEntry {
  * is made of other bytes.
  */
 export function sampleProblems(first: ReadonlyMap<string, Outcome>, entries: readonly CorpusEntry[]): string[] {
-  const files = [FILES.questionnaire, FILES.response, FILES.document, FILES.letter.data, FILES.letter.binary]
+  const observed = Object.keys(demoVitalsContext.observations).map(FILES.vitals.observation)
+  const files = [
+    FILES.questionnaire,
+    FILES.response,
+    FILES.document,
+    FILES.letter.data,
+    FILES.letter.binary,
+    FILES.vitals.questionnaire,
+    FILES.vitals.response,
+    ...observed,
+  ]
   return files.flatMap((file) => {
     const made = first.get(file)
     const entry = entries.find((candidate) => candidate.file === file)

@@ -7,13 +7,13 @@ export const en = {
   language: 'Language',
   skip: 'Skip to the demo',
   title: 'Formancy Health – Demo',
-  lead: 'Formancy Health exports formancy forms, a person’s answers to them and the PDFs Formancy Report renders as resources of the HL7® FHIR® standard, shaped to a country’s profiles: so far, Switzerland’s CH Core and CH ORF. Here it runs in your browser, on a synthetic referral or on a form of your own.',
+  lead: 'Formancy Health exports formancy forms, a person’s answers to them and the PDFs Formancy Report renders as resources of the HL7® FHIR® standard, shaped to a country’s profiles: so far, Switzerland’s CH Core and CH ORF. Here it runs in your browser, on a synthetic referral, on synthetic measurements or on a form of your own.',
   banner:
     'This demo runs on synthetic data, and real patient data does not belong in it. What you type or open is turned into FHIR resources here, in your browser: this page sends it nowhere and keeps none of it, so reloading or closing the page loses it.',
   formancy: { 'form.submit': 'To the resources' },
   home: 'To formancy.ai',
   views: { label: 'View', fields: 'Fields', fill: 'Fill in', compare: 'Compare' },
-  example: { label: 'Example', sample: 'Referral', own: (title) => `Your form: ${title}` },
+  example: { label: 'Example', sample: 'Referral', vitals: 'Measurements', own: (title) => `Your form: ${title}` },
   open: {
     button: 'Open a form',
     heading: 'Open your form',
@@ -48,6 +48,7 @@ export const en = {
     heading: 'The form',
     sample: 'The sample, unchanged: CI’s validator gate judges these very resources, byte for byte.',
     changed: 'Changed by you, and not validated: the QuestionnaireResponse and the CH ORF document.',
+    remeasured: 'Changed by you, and not validated: the QuestionnaireResponse and the Observations.',
     broken: 'This example is wrong in one place, on purpose.',
     own: 'Your form. No validator checks here what is made of it.',
     undrawn: 'formancy cannot draw this form here.',
@@ -55,10 +56,15 @@ export const en = {
   },
   verdict: {
     made: 'Everything is made: the Questionnaire, the answers, the CH ORF document and the letter.',
+    observed: (count) =>
+      count === 1
+        ? 'Everything is made: the Questionnaire, the answers and one Observation.'
+        : `Everything is made: the Questionnaire, the answers and ${String(count)} Observations.`,
     refused: {
       questionnaire: (count) => (count === 1 ? 'No Questionnaire: one place is refused.' : `No Questionnaire: ${String(count)} places are refused.`),
       response: (count) =>
         count === 1 ? 'No QuestionnaireResponse: one answer is refused.' : `No QuestionnaireResponse: ${String(count)} answers are refused.`,
+      observations: (count) => (count === 1 ? 'No Observations: one detail is refused.' : `No Observations: ${String(count)} details are refused.`),
       document: (count) => (count === 1 ? 'No CH ORF document: one detail is refused.' : `No CH ORF document: ${String(count)} details are refused.`),
       letter: (count) =>
         count === 1 ? 'No document of the letter: one detail is refused.' : `No document of the letter: ${String(count)} details are refused.`,
@@ -104,7 +110,7 @@ export const en = {
     change: 'Change',
     what: 'In what',
     whole: 'The Questionnaire itself',
-    example: 'To try it: the synthetic referral and the draft before it. Open a form of your own and then its new version, and the page compares the two.',
+    example: 'To try it: the synthetic form and the draft before it. Open a form of your own and then its new version, and the page compares the two.',
     none: 'There is only one version of your form here so far. Open its new version, or an earlier one to compare with.',
     openBefore: 'Open an earlier version',
     unmade: {
@@ -133,7 +139,7 @@ export const en = {
   },
   results: {
     label: 'Result',
-    tabs: { questionnaire: 'Questionnaire', response: 'Answers', document: 'CH ORF', letter: 'Letter' },
+    tabs: { questionnaire: 'Questionnaire', response: 'Answers', observations: 'Observations', document: 'CH ORF', letter: 'Letter' },
     show: 'See the result',
     previous: 'Previous field',
     next: 'Next field',
@@ -185,6 +191,9 @@ export const en = {
     repeats: 'Repeats',
     yes: 'yes',
     no: 'no',
+    code: 'Code',
+    unit: 'Unit',
+    observed: { label: 'Becomes', own: 'an Observation of its own', component: 'a component of its group’s Observation' },
     options: 'Options',
     fromValueSet: 'From the ValueSet',
     shownWhen: 'Shown when',
@@ -206,6 +215,14 @@ export const en = {
   response: {
     heading: 'The answers, as a QuestionnaireResponse',
     notMade: 'Not made: the form is refused, and without a Questionnaire there are no answers to it.',
+  },
+  observations: {
+    heading: 'The measurement as an Observation',
+    notMade: 'Not made: Observations are taken out of the QuestionnaireResponse, and there is none.',
+    none: 'This field becomes no Observation: it is not said to be a measurement. Its answer is in the QuestionnaireResponse.',
+    unanswered: 'Not answered. Without an answer there is no Observation.',
+    value: 'Value',
+    missing: 'missing, not answered',
   },
   document: {
     heading: 'The referral, as a CH ORF document',
@@ -241,16 +258,18 @@ export const en = {
     heading: 'About this demo',
     evaluation: 'This demo is for evaluating the software, not for patient care.',
     making: (formancy) =>
-      `The form is a synthetic referral, drawn by formancy’s React renderer ${formancy}. It is what becomes the Questionnaire: each field an item, its key the item’s linkId. Each resource is made here, in your browser, by the package named with it. A package that refuses says why in English: this page shows its refusal as it is, and before it, what it means.`,
+      `The forms are synthetic, a referral and measurements, drawn by formancy’s React renderer ${formancy}. The form is what becomes the Questionnaire: each field an item, its key the item’s linkId. Each resource is made here, in your browser, by the package named with it. A package that refuses says why in English: this page shows its refusal as it is, and before it, what it means.`,
     reading:
       'The fields are read from the JSON beside them, the resource health-questionnaire wrote, not from the form: each item in its order and nesting, its text in this page’s language, its type, whether it is required or repeats, its options, and when it is shown. The rest is in the JSON alone, among it whether an item is read-only or hidden, its length and bounds, and how often it may be answered. Only where the package refuses the form does the list show the form’s own fields. This is no FHIR renderer and validates nothing: Formancy Health makes Questionnaires of formancy forms, and draws none.',
     questionnaire:
       'An SDC Questionnaire of the form: its items in the form’s four languages, its title in the one language the form gives it. It does not depend on the answers.',
+    observations:
+      'Of the measurements, the call says which fields are observations, by which code and in which unit: the form does not say it, and the packages infer nothing from a label. The codes are LOINC’s, the units UCUM’s. Nobody was measured, and nothing here computes, scores or warns.',
     document:
       'The referral and its answers as a CH ORF document. Its patient, author and order are synthetic and fixed: no field asks for an identifier. It carries the Questionnaire by its canonical, not inside, and no PDF: the letter is a document of its own.',
     purpose: 'Formancy Health says what it is not in one sentence, in English, which this page shows as its rules hold it:',
     conformance: (v) =>
-      `What this shows, and what it does not. In CI, the HL7 FHIR validator ${v.validator} checks the resources this code makes of a synthetic test corpus, offline: the Questionnaire against SDC ${v.sdc} on FHIR R4 ${v.r4}; the QuestionnaireResponse against its Questionnaire, SDC ${v.sdc} and CH ORF ${v.chOrf}’s profile for a response, and the CH ORF document against CH ORF ${v.chOrf} and CH Core ${v.chCore}, with CH Term ${v.chTerm}; the letter’s document Bundles against FHIR R4 ${v.r4}. veraPDF ${v.verapdf} judges the letter’s PDF, decoded from its document Bundles, as PDF/A-2b, and a plain control as not. CI’s validator gate fails when the validator finds an error, or a warning its register does not accept with a reason. The sample answers this page starts from are in that corpus, and so is every resource as it is shown before you change anything. What you enter here is not validated: this page runs no validator, and a document made of your input may not conform. Offline, the validator checks codes only against the code systems those packages hold: a LOINC or SNOMED CT code, and a language tag, are not checked. This is not a certification, and not an endorsement by HL7 or HL7 Switzerland.`,
+      `What this shows, and what it does not. In CI, the HL7 FHIR validator ${v.validator} checks the resources this code makes of a synthetic test corpus, offline: the Questionnaire against SDC ${v.sdc} on FHIR R4 ${v.r4}; the QuestionnaireResponse against its Questionnaire, SDC ${v.sdc} and CH ORF ${v.chOrf}’s profile for a response, and the CH ORF document against CH ORF ${v.chOrf} and CH Core ${v.chCore}, with CH Term ${v.chTerm}; the letter’s document Bundles against FHIR R4 ${v.r4}; the measurements’ Questionnaire against SDC’s profile for taking Observations out too, and these against FHIR R4’s profiles for body weight, body height and blood pressure. veraPDF ${v.verapdf} judges the letter’s PDF, decoded from its document Bundles, as PDF/A-2b, and a plain control as not. CI’s validator gate fails when the validator finds an error, or a warning its register does not accept with a reason. The sample answers this page starts from are in that corpus, and so is every resource as it is shown before you change anything. What you enter here is not validated: this page runs no validator, and a document made of your input may not conform. Offline, the validator checks codes only against the code systems those packages hold: a LOINC or SNOMED CT code, and a language tag, are not checked. This is not a certification, and not an endorsement by HL7 or HL7 Switzerland.`,
     register: 'The warnings the register accepts, and why',
     affiliation:
       'CH Core and CH ORF are implementation guides published by HL7 Switzerland. Formancy Health is not affiliated with, endorsed or certified by HL7, HL7 Switzerland or eHealth Suisse.',

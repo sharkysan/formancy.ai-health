@@ -38,7 +38,7 @@ Taken by a script from the built demo and held to the text it shows, as every pi
 - **Refuses rather than leaves out**: what a profile cannot say refuses the whole export, with every refusal at once, each naming where and never quoting a value ([0006](./docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md) to [0009](./docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
 - **Keeps every digit**: a decimal travels as its text, so `70.50` stays `70.50`, never through a JavaScript number, and the same input gives the same bytes ([0004](./docs/decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)).
 - **Judged by the HL7 FHIR validator**, in a gate of its own: offline, against pinned guide packages, over what the packages write of a synthetic corpus ([0005](./docs/decisions/0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md), [the validator gate](#the-validator-gate)).
-- **A demo at https://formancy.ai/health/** fills a synthetic Swiss referral in your browser and shows what the packages make of it ([Try it](#try-it), [0012](./docs/decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md)).
+- **A demo at https://formancy.ai/health/** fills a synthetic Swiss referral, or synthetic measurements, in your browser and shows what the packages make of it ([Try it](#try-it), [0012](./docs/decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md)).
 
 Planned and not here: documents for Switzerland's electronic patient
 record, the CH EPR, which carry a PDF/A; and the profiles of
@@ -91,6 +91,9 @@ rendered. One line says whether everything is made, or what is refused and
 where. The Questionnaire's items stand in a list, and the result beside it,
 its JSON at the lines of the field you choose; change an answer, and the
 lines it brought are marked. Any result can be copied or downloaded.
+A second form asks for a weight, a height and a blood pressure, and shows for
+each the Observation made of its answer
+([0047](./docs/decisions/0047-the-demo-has-a-second-example-measurements-and-shows-the-observation-of-the-field-chosen.md)).
 Open a form of your own, from a file or pasted, and it goes through the same
 packages: its Questionnaire, or each place where there is none and why. It
 is read in your browser, and sent and kept nowhere. Open its next version,
@@ -122,6 +125,10 @@ draws no Questionnaire
 <img src="./docs/images/readme/demo-compare.webp" width="1440" alt="The demo's comparison: on the left the Questionnaire itself, the question, the specialty, the practice fax and the appointment, each new, removed or changed; on the right the specialty's JSON, the lines of its new option in teal, each with a plus sign.">
 
 *The synthetic referral beside a draft it might have been: what is new, removed or changed, in the form's order, and the lines of the Questionnaire's JSON in which it is. “4 items are the same.” A form of your own is compared with the version you opened before it ([0040](./docs/decisions/0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md)).*
+
+<img src="./docs/images/readme/demo-observation.webp" width="1440" alt="The demo with its measurements: on the left the form on a white card, with a weight, a height, the two numbers of a blood pressure and a remark; on the right what the Observation of the blood pressure says, its code and both values, over its JSON, the changed value in teal.">
+
+*The demo's second form, with a blood pressure's upper number typed over, and beside it the one Observation made of the pressure, at the lines of that number: “141 mmHg” by LOINC's code for it, and “One line is new from your last change.” The codes and the units are the synthetic host's to say, and nobody was measured ([0046](./docs/decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md), [0047](./docs/decisions/0047-the-demo-has-a-second-example-measurements-and-shows-the-observation-of-the-field-chosen.md)).*
 
 <details>
 <summary>More: The letter in its document</summary>

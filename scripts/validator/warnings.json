@@ -34,7 +34,11 @@
         "observation-pressure.json",
         "observation-pressure-half.json",
         "observation-pressure-without-its-lower-number.json",
-        "observation-interview.json"
+        "observation-interview.json",
+        "questionnaire-demo-vitals.json",
+        "observation-demo-weight.json",
+        "observation-demo-height.json",
+        "observation-demo-pressure.json"
       ],
       "reason": "'Unable to validate code ... because the validator is running without terminology services', on LOINC's 29463-7, 8302-2, 85354-9, 8480-6 and 8462-4 and UCUM's kg, cm, mm[Hg] and /d, which no registered package holds whole (0043, 0046). R4's own profiles for body weight, body height and blood pressure, which the validator holds an Observation of these codes to, fix the codes and bind the units, so an Observation of another unit is refused, as observation-weight-in-centimetres.json is; what goes unchecked is that LOINC and UCUM have them. The validator raises it of a Questionnaire's codes and of a quantity's unit, and not of an Observation's own LOINC code, of which it says nothing: that each LOINC code and each unit is recorded is scripts/terminology.test.mjs's to hold. Accepted in these files alone."
     },
@@ -60,7 +64,8 @@
       "files": [
         "observation-pressure.json",
         "observation-pressure-half.json",
-        "observation-pressure-without-its-lower-number.json"
+        "observation-pressure-without-its-lower-number.json",
+        "observation-demo-pressure.json"
       ],
       "reason": "UCUM's mm[Hg], the unit of a blood pressure's components, which the validator cannot look up offline. It says so twice: with the id Error_validating_code_running_without_terminology_services, as of any quantity, and once more without an id where R4's blood pressure profile checks the same unit; of a component no profile holds it says it once, with the id (measured with validator 7.0.2 on 25 December 2026, 0046). The unit is recorded in scripts/terminology.test.mjs."
     }

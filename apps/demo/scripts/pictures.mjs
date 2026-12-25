@@ -115,8 +115,21 @@ const acts = {
     return { parts: parts(page) }
   },
 
+  'demo-observation': async (page) => {
+    await page.getByRole('combobox', { name: 'Example', exact: true }).selectOption('vitals')
+    await until(page, '3 Observations', 'the measurements’ Observations made')
+    await press(page, 'Fill in')
+    const upper = page.getByLabel('Blood pressure, upper number', { exact: true })
+    await upper.focus()
+    await upper.fill('141')
+    await until(page, 'is new from your last change', 'the Observation made of the changed number')
+    return { parts: parts(page) }
+  },
+
   'demo-letter': async (page) => {
-    await press(page, 'Fields')
+    // Back to the sample, whose letter it is.
+    await page.getByRole('combobox', { name: 'Example', exact: true }).selectOption('sample')
+    await until(page, 'Everything is made', 'the sample’s resources again')
     await press(page, 'Letter')
     await until(page, 'Made by @formancy/health-document', 'the letter’s document')
     return { parts: parts(page) }
@@ -159,7 +172,7 @@ try {
     headers: headersFor(`${ORIGIN}${base}`),
     fontFile: FONT_FILE,
     within: WITHIN,
-    data: 'the corpus’s synthetic demo referral, as the demo’s build carries it',
+    data: 'the corpus’s synthetic demo referral and measurements, as the demo’s build carries them',
     open: async (page) => {
       await page.goto(`${ORIGIN}${base}`)
       await page.getByRole('heading', { level: 1 }).waitFor()

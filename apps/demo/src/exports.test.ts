@@ -27,7 +27,16 @@ describe("the page's first resources", () => {
   // make that a claim about other bytes than the ones shown.
   test("are the validator corpus's accepted entries of their names, byte for byte", () => {
     const first = byFile(firstOf(sample, pdf))
-    expect([...first.keys()]).toEqual([FILES.questionnaire, FILES.response, FILES.document, FILES.letter.data, FILES.letter.binary])
+    expect([...first.keys()]).toEqual([
+      FILES.questionnaire,
+      FILES.response,
+      FILES.document,
+      FILES.letter.data,
+      FILES.letter.binary,
+      FILES.vitals.questionnaire,
+      FILES.vitals.response,
+      ...['weight', 'height', 'pressure'].map(FILES.vitals.observation),
+    ])
     expect(sampleProblems(first, entries)).toEqual([])
   })
 })

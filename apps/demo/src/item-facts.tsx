@@ -1,6 +1,7 @@
 /**
  * What an item of the Questionnaire says, in the page's language: its
- * linkId, type, whether it is required or repeats, its options, and the
+ * linkId, type, whether it is required or repeats, its code, its unit and
+ * what is made of its answer where it is an observation, its options, and the
  * conditions that show it, as `readOut` reads them of the bytes shown below
  * (0013). A text the resource holds in another language than the page's is
  * marked with that language, for a screen reader to read it in, and said to
@@ -8,7 +9,7 @@
  * resource's.
  */
 import { useId } from 'react'
-import type { ReadAnswer, ReadCondition, ReadItem, Wording } from './read-out.js'
+import type { ReadAnswer, ReadCode, ReadCondition, ReadItem, Wording } from './read-out.js'
 import type { Words } from './words/index.js'
 
 type ReadOutWords = Words['readOut']
@@ -26,6 +27,19 @@ export function Untranslated({ wording, words }: { readonly wording: Wording; re
     <>
       {' '}
       <span className="untranslated">({wording.lang === undefined ? words.unnamedLanguage : words.untranslated(wording.lang)})</span>
+    </>
+  )
+}
+
+/** The code system's name a person knows it by, or its uri. */
+const systemOf = (system: string): string => (system === 'http://loinc.org' ? 'LOINC' : system)
+
+/** A code as the resource has it, and its system's own word for it, which is English. */
+export function Code({ of: { system, code, display } }: { readonly of: ReadCode }) {
+  return (
+    <>
+      <code>{code}</code>
+      {display === undefined ? null : <span lang="en"> {display}</span>} ({systemOf(system)})
     </>
   )
 }
@@ -48,6 +62,28 @@ export function ItemFacts({ item, words }: { readonly item: ReadItem; readonly w
       <dd>{item.required ? words.yes : words.no}</dd>
       <dt>{words.repeats}</dt>
       <dd>{item.repeats ? words.yes : words.no}</dd>
+      {item.codes.length === 0 ? null : (
+        <>
+          <dt>{words.code}</dt>
+          {item.codes.map((code) => (
+            <dd key={`${code.system}|${code.code}`}>
+              <Code of={code} />
+            </dd>
+          ))}
+        </>
+      )}
+      {item.unit === undefined ? null : (
+        <>
+          <dt>{words.unit}</dt>
+          <dd>{item.unit}</dd>
+        </>
+      )}
+      {item.observed === undefined ? null : (
+        <>
+          <dt>{words.observed.label}</dt>
+          <dd>{words.observed[item.observed]}</dd>
+        </>
+      )}
       {item.valueSet === undefined ? null : (
         <>
           <dt>{words.options}</dt>

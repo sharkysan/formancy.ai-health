@@ -3,7 +3,8 @@
  * items in their order and nesting, each its text in the page's language,
  * its type, whether it is required or repeats, its options -- or the
  * value set they come from, which the resource names and does not hold
- * (0028) -- and the conditions that show it (0013).
+ * (0028) -- the conditions that show it (0013), and, where it is an
+ * observation, its code, its unit and how it is taken out (0047).
  *
  * Read from the bytes `writeJson` wrote -- the JSON shown below the
  * read-out and downloaded -- by health-core's `readJson`, and never from
@@ -65,6 +66,13 @@ export type ReadAnswer =
   | { readonly kind: 'number' | 'moment' | 'string'; readonly value: string }
   | { readonly kind: 'option'; readonly code: string; readonly display: Wording | undefined }
 
+/** A code of an item's: the system it is from, and that system's word for it, which no translation of ours is. */
+export interface ReadCode {
+  readonly system: string
+  readonly code: string
+  readonly display: string | undefined
+}
+
 export interface ReadCondition {
   /** The linkId of the item it asks about. */
   readonly question: string
@@ -83,6 +91,12 @@ export interface ReadItem {
   readonly options: readonly ReadOption[]
   /** The canonical of the value set its answers come from, which the resource names and does not hold (0028); undefined where it holds its options. */
   readonly valueSet: string | undefined
+  /** What it is of, by a code system's code, and its word for it: of an observation, or of a component of its group's. */
+  readonly codes: readonly ReadCode[]
+  /** The unit a number is asked for in, as a person reads it. */
+  readonly unit: string | undefined
+  /** How SDC's extraction takes its answer out: as an Observation of its own, as a component of its group's, or not at all. */
+  readonly observed: 'own' | 'component' | undefined
   readonly conditions: readonly ReadCondition[]
   /** How several conditions join, as R4's enableBehavior says it; undefined for one or none. */
   readonly behaviour: 'all' | 'any' | undefined
@@ -118,6 +132,7 @@ const MEMBERS: Readonly<Record<'questionnaire' | 'item' | 'condition' | 'option'
   item: [
     'extension',
     'linkId',
+    'code',
     'text',
     '_text',
     'type',
@@ -143,12 +158,17 @@ const MEMBERS: Readonly<Record<'questionnaire' | 'item' | 'condition' | 'option'
 /** R4's core extensions, by their canonicals: identifiers, never fetched. */
 const R4 = 'http://hl7.org/fhir/StructureDefinition/'
 const TRANSLATION = `${R4}translation`
+const UNIT = `${R4}questionnaire-unit`
+
+/** SDC 4.0.0's extensions of its observation-based extraction. */
+const SDC = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-'
+const EXTRACT = `${SDC}observationExtract`
 
 /**
  * The extensions health-questionnaire writes on the resource, on an item
- * and on an option (its `resource.ts`'s EXTENSION), none of which the
- * read-out reads: what they say is in the JSON alone, as the page's words
- * say.
+ * and on an option (its `resource.ts`'s EXTENSION). Of an item's the
+ * read-out reads its unit and how it is taken out; what the rest say is in
+ * the JSON alone, as the page's words say.
  */
 const EXTENSIONS: Readonly<Record<'questionnaire' | 'item' | 'option', readonly string[]>> = {
   questionnaire: [`${R4}artifact-versionAlgorithm`],
@@ -161,7 +181,10 @@ const EXTENSIONS: Readonly<Record<'questionnaire' | 'item' | 'option', readonly 
     'minLength',
     'minValue',
     'maxValue',
-  ].map((name) => `${R4}${name}`),
+    'questionnaire-unit',
+  ]
+    .map((name) => `${R4}${name}`)
+    .concat(EXTRACT, `${SDC}observation-extract-category`),
   option: [`${R4}questionnaire-optionExclusive`],
 }
 
@@ -228,6 +251,51 @@ function extensionsOf(holder: FhirJsonObject, at: string, urls: readonly string[
     if (typeof url !== 'string' || !urls.includes(url)) throw new Unread(path)
   }
 }
+
+/** The extension `url` of `holder`, with where it stands: undefined where there is none; two of one say two things, and stop the reading. */
+function extended(holder: FhirJsonObject, url: string, at: string): { readonly extension: FhirJsonObject; readonly at: string } | undefined {
+  const found = listAt(holder, 'extension', at).flatMap((each, index) => {
+    const path = item(member(at, 'extension'), index)
+    const extension = objectAt(each, path)
+    return extension.url === url ? [{ extension, at: path }] : []
+  })
+  if (found.length > 1) throw new Unread(found[1]?.at ?? at)
+  return found[0]
+}
+
+/** The unit's word an item's number is asked for in. */
+function unitOf(holder: FhirJsonObject, at: string): string | undefined {
+  const unit = extended(holder, UNIT, at)
+  if (unit === undefined) return undefined
+  const path = member(unit.at, 'valueCoding')
+  const coding = known(known(unit.extension, ['url', 'valueCoding'], unit.at).valueCoding, MEMBERS.coding, path)
+  return optional(coding, 'display', path, isString) ?? needed(coding, 'code', path)
+}
+
+/** What SDC's codes for how an item is taken out say of it: `independent` is what true is, inside a group that is an observation. */
+const TAKEN: ReadonlyMap<unknown, ReadItem['observed']> = new Map<unknown, ReadItem['observed']>([
+  [true, 'own'],
+  [false, undefined],
+  ['independent', 'own'],
+  ['component', 'component'],
+])
+
+function observedOf(holder: FhirJsonObject, at: string): ReadItem['observed'] {
+  const mark = extended(holder, EXTRACT, at)
+  if (mark === undefined) return undefined
+  const { valueBoolean, valueCode, ...other } = known(mark.extension, ['url', 'valueBoolean', 'valueCode'], mark.at)
+  const said = valueBoolean ?? valueCode
+  if (!TAKEN.has(said) || (valueBoolean !== undefined && valueCode !== undefined) || Object.keys(other).length > 1) throw new Unread(mark.at)
+  return TAKEN.get(said)
+}
+
+/** An item's codes, each with its system: one without says nothing a person could look up. */
+const codesOf = (holder: FhirJsonObject, at: string): readonly ReadCode[] =>
+  listAt(holder, 'code', at).map((each, index) => {
+    const path = item(member(at, 'code'), index)
+    const coding = known(each, ['system', 'code', 'display'], path)
+    return { system: needed(coding, 'system', path), code: needed(coding, 'code', path), display: optional(coding, 'display', path, isString) }
+  })
 
 /** An item a condition can ask about, with the path it stands at. */
 interface Asked {
@@ -368,6 +436,9 @@ function itemOf(each: FhirJson, at: string, scope: Scope): ReadItem {
     repeats: optional(holder, 'repeats', at, isBoolean) ?? false,
     options: optionsOf(holder, at, scope),
     valueSet,
+    codes: codesOf(holder, at),
+    unit: unitOf(holder, at),
+    observed: observedOf(holder, at),
     conditions,
     behaviour,
     items: itemsOf(holder, at, scope),

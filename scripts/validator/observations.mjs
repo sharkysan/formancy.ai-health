@@ -223,8 +223,8 @@ function panelOutput({ toObservations, toQuestionnaire, toQuestionnaireResponse 
 }
 
 /** What `result` made, or a throw: the gate stops on a refusal, which is the package refusing what the corpus says it writes. */
-function made(result) {
-  if (!result.ok) throw new Error(`the package refused a corpus observation: ${result.refusals.map((refusal) => refusal.message).join('; ')}`)
+export function made(result) {
+  if (!result.ok) throw new Error(`the package refused what the corpus is made of: ${result.refusals.map((refusal) => refusal.message).join('; ')}`)
   return result
 }
 

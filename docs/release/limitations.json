@@ -388,7 +388,7 @@
       ]
     },
     "0012": {
-      "reviewed": "sha256:09a564bddccd02446dd0fe04c81f4deaf8b89f72f280ffb7b58a9795f10f6775",
+      "reviewed": "sha256:5a394b7f2da2a868e602896208eb6b177c4fadc72c8b534e2b03f3bb2363684a",
       "limitations": [
         {
           "area": "demo",
@@ -435,7 +435,7 @@
       ]
     },
     "0013": {
-      "reviewed": "sha256:8f8fd7f019cbc0757c29153b2a1c50da162d725c4772dd777c5508e750ec5a5d",
+      "reviewed": "sha256:89da2daa7e38b24f0b30882ade3cf5da75f10cb73586066299ff69942093beb8",
       "limitations": [
         {
           "area": "demo",
@@ -920,6 +920,16 @@
           "area": "answers",
           "says": "An Observation of a group is made only where a person answered one of its components: what the form computed or the host filled in unseen is left out with the rest. SDC's own extraction says of no component why it has no value.",
           "heldBy": "packages/health-questionnaire/src/extract.test.ts"
+        }
+      ]
+    },
+    "0047": {
+      "reviewed": "sha256:c38d21313596fa50bd7344cbd7d308bf21c1dfbe68b4031679cec370e9ee75d4",
+      "limitations": [
+        {
+          "area": "demo",
+          "says": "The demo shows Observations of its own measurements alone: a form of the visitor's own has none there, since nobody has said its fields' codes, and a program can.",
+          "heldBy": "apps/demo/src/observed-journey.test.tsx"
         }
       ]
     }

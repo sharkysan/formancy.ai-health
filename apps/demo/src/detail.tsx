@@ -9,19 +9,20 @@ import type { Placement } from '@formancy/health-corpus/documents'
 import type { QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
 import { useMemo, type ReactNode } from 'react'
-import { Copy } from './copy.js'
 import { Download } from './download.js'
 import type { FieldTarget } from './engine.js'
-import { PDF_FILE, type Outcome } from './exports.js'
+import { PDF_FILE, type Observed, type Outcome } from './exports.js'
 import { whyOf } from './field-list.js'
 import { Icon } from './icons.js'
 import { ItemFacts, Said, Untranslated } from './item-facts.js'
 import { JsonView } from './json-view.js'
 import { itemOf, linesOf, nearest } from './lines.js'
+import { ObservedView } from './observed-view.js'
 import { Pane, type PaneProps } from './pane.js'
 import { ProgramView } from './program-view.js'
-import { MAKERS, RESULTS, type ResultId, type Results, type Shown } from './results.js'
+import { MAKERS, RESULTS, type ResultId, type Results, type Shown, type Single } from './results.js'
 import { placeOf, samePlace, type Place, type Row } from './rows.js'
+import { Take } from './take.js'
 import type { Words } from './words/index.js'
 
 export interface DetailProps extends PaneProps {
@@ -29,8 +30,8 @@ export interface DetailProps extends PaneProps {
   /** Those that can be made of what is open. */
   readonly offered: readonly ResultId[]
   readonly result: Shown
-  /** The file the result shown downloads as. */
-  readonly file: string
+  /** The file a result downloads as. */
+  readonly fileOf: (result: Single) => string
   readonly onResult: (result: Shown) => void
   /** What is chosen in the list, and its row where it is a field's. */
   readonly chosen: Place
@@ -40,8 +41,8 @@ export interface DetailProps extends PaneProps {
   readonly onField: () => void
   /** To what is said beside a form of the visitor's own, where that is what is chosen. */
   readonly onDetails: (() => void) | undefined
-  /** The lines the last change of an answer brought, of the result shown. */
-  readonly fresh: ReadonlySet<number>
+  /** The lines the last change of an answer brought, of a result or of an Observation. */
+  readonly freshOf: (name: string) => ReadonlySet<number>
   /** The form as it is read, for the place a refusal is about. */
   readonly form: FormSchema
   /** What is said beside the form, which the program that makes its Questionnaire says too. */
@@ -80,12 +81,10 @@ export function Detail(props: DetailProps) {
 /** One result, and what a person takes along of it. */
 function Result(props: ResultProps) {
   const { results, result, letter, words } = props
-  const outcome = results[result]
   return (
     <>
       {result === 'letter' ? <Letter {...letter} words={words} /> : null}
-      <Body {...props} outcome={outcome} />
-      {outcome?.kind === 'made' ? <Take {...props} json={outcome.json} /> : null}
+      <Body {...props} outcome={results[result]} />
     </>
   )
 }
@@ -111,12 +110,16 @@ function Beside({ row, chosen, target, onField, onDetails, name, words }: Detail
   )
 }
 
-function Body(props: ResultProps & { readonly outcome: Outcome | undefined }) {
-  const { outcome, result, results, words } = props
+function Body(props: ResultProps & { readonly outcome: Outcome | Observed | undefined }) {
+  const { outcome, result, results, words, context } = props
   if (outcome === undefined) {
     // Not asked for: since what it is made of was refused, or since that failed.
     const failed = RESULTS.some((each) => results[each]?.kind === 'failed')
-    return <p className="unmade">{!failed && (result === 'response' || result === 'document') ? words[result].notMade : words.resources.failed}</p>
+    return (
+      <p className="unmade">
+        {!failed && (result === 'response' || result === 'document' || result === 'observations') ? words[result].notMade : words.resources.failed}
+      </p>
+    )
   }
   switch (outcome.kind) {
     case 'failed':
@@ -124,7 +127,11 @@ function Body(props: ResultProps & { readonly outcome: Outcome | undefined }) {
     case 'refused':
       return <Refused {...props} refusals={outcome.refusals} />
     case 'made':
-      return <Made {...props} json={outcome.json} outcome={outcome} />
+      return 'of' in outcome ? (
+        <ObservedView {...props} observed={outcome} definitions={context.observations} />
+      ) : (
+        <Made {...props} result={result as Single} json={outcome.json} outcome={outcome} />
+      )
   }
 }
 
@@ -134,12 +141,13 @@ function Made({
   result,
   chosen,
   row,
-  fresh,
-  file,
+  freshOf,
+  fileOf,
   isCorpus,
   covering,
   words,
-}: ResultProps & { readonly json: string; readonly outcome: Outcome }) {
+}: ResultProps & { readonly result: Single; readonly json: string; readonly outcome: Outcome }) {
+  const [file, fresh] = [fileOf(result), freshOf(result)]
   const focus = useMemo(() => (chosen.kind === 'field' ? itemOf(linesOf(json), chosen.key) : undefined), [json, chosen])
   const label = row?.label
   return (
@@ -168,6 +176,7 @@ function Made({
         up={covering}
         words={words}
       />
+      <Take file={file} json={json} fresh={fresh} words={words} />
     </>
   )
 }
@@ -232,19 +241,6 @@ function Letter({ pdf, report, placement, onPlacement, words }: DetailProps['let
           </label>
         ))}
       </fieldset>
-    </div>
-  )
-}
-
-/** What a person takes along: the bytes shown, as a file or on the clipboard, and how many of its lines the last change brought. */
-function Take({ file, fresh, json, words }: DetailProps & { readonly json: string }) {
-  return (
-    <div className="take">
-      {fresh.size === 0 ? null : <p className="brought">{words.results.fresh(fresh.size)}</p>}
-      <Download file={file} bytes={json} type="application/fhir+json">
-        {words.resources.download(file)}
-      </Download>
-      <Copy text={json} label={words.results.copy} words={words.results} />
     </div>
   )
 }

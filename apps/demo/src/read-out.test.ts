@@ -32,6 +32,15 @@ const demo = ((): string => {
   if (made.kind !== 'made') throw new Error('the package did not make the demo’s Questionnaire')
   return made.json
 })()
+/** The demo's measurements, whose first item is a weight: its unit, and the mark that its answer is taken out as an Observation. */
+const vitals = ((): string => {
+  const made = questionnaireOf(sampleOf().vitals)
+  if (made.kind !== 'made') throw new Error('the package did not make the Questionnaire of the demo’s measurements')
+  return made.json
+})()
+const UNIT =
+  '{"url":"http://hl7.org/fhir/StructureDefinition/questionnaire-unit","valueCoding":{"system":"http://unitsofmeasure.org","code":"kg","display":"kg"}}'
+const MARK = '{"url":"http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract","valueBoolean":true}'
 const intakeJson = json(intake, intakeContext)
 const minimalJson = json(minimal, minimalContext)
 
@@ -506,6 +515,18 @@ describe('what the read-out cannot read', () => {
     ['an option with no code', demo, demo.replace('"code":"dermatology",', ''), '$.item[1].answerOption[0].valueCoding.code'],
   ])('refuses %s, where it stops', (_name, source, bytes, at) => {
     refused(source, bytes, at)
+  })
+
+  // What an item is of, and in which unit, is what a measurement says:
+  // two units, a relation the package does not write, or a code of no
+  // system read out as if nothing were wrong would say another one (0047).
+  test.each([
+    ['two units of one number', UNIT, `${UNIT},${UNIT}`, '$.item[0].extension[3]'],
+    ['a way of taking an answer out the package does not write', MARK, MARK.replace('"valueBoolean":true', '"valueCode":"member"'), '$.item[0].extension[3]'],
+    ['one said twice over', MARK, MARK.replace('"valueBoolean":true', '"valueBoolean":true,"valueCode":"component"'), '$.item[0].extension[3]'],
+    ['a code of no system', '"code":[{"system":"http://loinc.org",', '"code":[{', '$.item[0].code[0].system'],
+  ])('refuses %s, where it stops', (_name, was, is, at) => {
+    refused(vitals, vitals.replace(was, is), at)
   })
 
   // readJson reads a document nested deeper than a call stack, with a

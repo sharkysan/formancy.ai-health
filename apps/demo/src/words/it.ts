@@ -11,7 +11,7 @@ export const it = {
   language: 'Lingua',
   skip: 'Vai alla demo',
   title: 'Formancy Health – Demo',
-  lead: 'Formancy Health esporta i moduli formancy, le risposte di una persona e i PDF resi da Formancy Report come risorse dello standard HL7® FHIR®, adattate ai profili di un paese: per ora, CH Core e CH ORF della Svizzera. Qui funziona nel vostro browser, su una richiesta di consulto fittizia o su un vostro modulo.',
+  lead: 'Formancy Health esporta i moduli formancy, le risposte di una persona e i PDF resi da Formancy Report come risorse dello standard HL7® FHIR®, adattate ai profili di un paese: per ora, CH Core e CH ORF della Svizzera. Qui funziona nel vostro browser, su una richiesta di consulto fittizia, su misure fittizie o su un vostro modulo.',
   banner:
     'Questa demo funziona con dati fittizi: i dati reali dei pazienti non vanno inseriti qui. Ciò che inserite o aprite viene trasformato qui, nel vostro browser, in risorse FHIR: questa pagina non lo invia da nessuna parte e non ne conserva nulla. Se ricaricate o chiudete la pagina, va tutto perso.',
   // 'form.submit' labels the submit control in every language; in Italian
@@ -32,7 +32,7 @@ export const it = {
   },
   home: 'A formancy.ai',
   views: { label: 'Vista', fields: 'Campi', fill: 'Compila', compare: 'Confrontare' },
-  example: { label: 'Esempio', sample: 'Richiesta di consulto', own: (title) => `Il vostro modulo: ${title}` },
+  example: { label: 'Esempio', sample: 'Richiesta di consulto', vitals: 'Misure', own: (title) => `Il vostro modulo: ${title}` },
   open: {
     button: 'Aprire un modulo',
     heading: 'Aprire il vostro modulo',
@@ -68,6 +68,7 @@ export const it = {
     heading: 'Il modulo',
     sample: 'L’esempio, invariato: il controllo del validatore giudica in CI proprio queste risorse, byte per byte.',
     changed: 'Modificati da voi e non validati: la QuestionnaireResponse e il documento CH ORF.',
+    remeasured: 'Modificati da voi e non validati: la QuestionnaireResponse e le Observation.',
     broken: 'Questo esempio è sbagliato in un punto, di proposito.',
     own: 'Il vostro modulo. Nessun validatore controlla qui ciò che ne viene fatto.',
     undrawn: 'formancy non può disegnare questo modulo qui.',
@@ -75,10 +76,16 @@ export const it = {
   },
   verdict: {
     made: 'Tutto è fatto: il Questionnaire, le risposte, il documento CH ORF e la lettera.',
+    observed: (count) =>
+      count === 1
+        ? 'Tutto è fatto: il Questionnaire, le risposte e una Observation.'
+        : `Tutto è fatto: il Questionnaire, le risposte e ${String(count)} Observation.`,
     refused: {
       questionnaire: (count) => (count === 1 ? 'Nessun Questionnaire: un punto è rifiutato.' : `Nessun Questionnaire: ${String(count)} punti sono rifiutati.`),
       response: (count) =>
         count === 1 ? 'Nessuna QuestionnaireResponse: una risposta è rifiutata.' : `Nessuna QuestionnaireResponse: ${String(count)} risposte sono rifiutate.`,
+      observations: (count) =>
+        count === 1 ? 'Nessuna Observation: un’indicazione è rifiutata.' : `Nessuna Observation: ${String(count)} indicazioni sono rifiutate.`,
       document: (count) =>
         count === 1 ? 'Nessun documento CH ORF: un’indicazione è rifiutata.' : `Nessun documento CH ORF: ${String(count)} indicazioni sono rifiutate.`,
       letter: (count) =>
@@ -127,8 +134,7 @@ export const it = {
     change: 'Modifica',
     what: 'In che cosa',
     whole: 'Il Questionnaire stesso',
-    example:
-      'Per provare: la richiesta di consulto fittizia e la bozza che la precede. Aprite un vostro modulo e poi la sua nuova versione, e la pagina confronta le due.',
+    example: 'Per provare: il modulo fittizio e la bozza che lo precede. Aprite un vostro modulo e poi la sua nuova versione, e la pagina confronta le due.',
     none: 'Del vostro modulo c’è qui per ora una sola versione. Aprite la sua nuova versione, o una precedente da confrontare.',
     openBefore: 'Aprire una versione precedente',
     unmade: {
@@ -157,7 +163,7 @@ export const it = {
   },
   results: {
     label: 'Risultato',
-    tabs: { questionnaire: 'Questionnaire', response: 'Risposte', document: 'CH ORF', letter: 'Lettera' },
+    tabs: { questionnaire: 'Questionnaire', response: 'Risposte', observations: 'Observation', document: 'CH ORF', letter: 'Lettera' },
     show: 'Vedi il risultato',
     previous: 'Campo precedente',
     next: 'Campo seguente',
@@ -209,6 +215,9 @@ export const it = {
     repeats: 'Si ripete',
     yes: 'sì',
     no: 'no',
+    code: 'Codice',
+    unit: 'Unità',
+    observed: { label: 'Diventa', own: 'una Observation a sé', component: 'un componente della Observation del suo gruppo' },
     options: 'Opzioni',
     fromValueSet: 'Dal ValueSet',
     shownWhen: 'Mostrato se',
@@ -230,6 +239,14 @@ export const it = {
   response: {
     heading: 'Le risposte, come QuestionnaireResponse',
     notMade: 'Non fatto: il modulo è rifiutato, e senza Questionnaire non ci sono risposte a esso.',
+  },
+  observations: {
+    heading: 'La misura come Observation',
+    notMade: 'Non fatte: le Observation si ricavano dalla QuestionnaireResponse, e non ce n’è una.',
+    none: 'Questo campo non diventa una Observation: non è indicato come misura. La sua risposta è nella QuestionnaireResponse.',
+    unanswered: 'Senza risposta. Senza risposta non c’è una Observation.',
+    value: 'Valore',
+    missing: 'manca, senza risposta',
   },
   document: {
     heading: 'La richiesta, come documento CH ORF',
@@ -268,16 +285,18 @@ export const it = {
     heading: 'Su questa demo',
     evaluation: 'Questa demo serve a valutare il software, non a curare pazienti.',
     making: (formancy) =>
-      `Il modulo è una richiesta di consulto fittizia, disegnata dal renderer React di formancy ${formancy}. È questo a diventare il Questionnaire: ogni campo un item, la sua chiave il linkId di questo. Ogni risorsa è fatta qui, nel vostro browser, dal pacchetto indicato con essa. Un pacchetto che rifiuta dice perché in inglese: questa pagina mostra il suo rifiuto così com’è e, prima, che cosa significa.`,
+      `I moduli sono fittizi, una richiesta di consulto e delle misure, disegnati dal renderer React di formancy ${formancy}. È il modulo a diventare il Questionnaire: ogni campo un item, la sua chiave il linkId di questo. Ogni risorsa è fatta qui, nel vostro browser, dal pacchetto indicato con essa. Un pacchetto che rifiuta dice perché in inglese: questa pagina mostra il suo rifiuto così com’è e, prima, che cosa significa.`,
     reading:
       'I campi sono letti dal JSON accanto, la risorsa scritta da health-questionnaire, non dal modulo: ogni item nel suo ordine e annidamento, il suo testo nella lingua di questa pagina, il suo tipo, se è obbligatorio o si ripete, le sue opzioni e quando è mostrato. Il resto sta solo nel JSON, tra cui se un item è di sola lettura o nascosto, la sua lunghezza, i suoi limiti e quante volte può ricevere una risposta. Solo dove il pacchetto rifiuta il modulo, l’elenco mostra i campi di questo. Questo non è un renderer FHIR e non valida nulla: Formancy Health fa Questionnaire dei moduli formancy, e non ne disegna nessuno.',
     questionnaire:
       'Un Questionnaire SDC del modulo: i suoi item nelle quattro lingue del modulo, il titolo nell’unica lingua in cui il modulo lo dà. Non dipende dalle risposte.',
+    observations:
+      'Per le misure, la chiamata dice quali campi sono misure, con quale codice e in quale unità: il modulo non lo dice, e i pacchetti non deducono nulla da un’etichetta. I codici sono di LOINC, le unità di UCUM. Nessuno è stato misurato, e nulla qui calcola, valuta o avverte.',
     document:
       'La richiesta e le sue risposte come documento CH ORF. La paziente, l’autore e l’incarico sono fittizi e fissi: nessun campo chiede un identificativo. Porta il Questionnaire tramite il suo canonical, non al suo interno, e nessun PDF: la lettera è un documento a sé.',
     purpose: 'Formancy Health dice in una frase, in inglese, che cosa non è; questa pagina la mostra come le sue regole la tengono:',
     conformance: (v) =>
-      `Che cosa mostra, e che cosa no. In CI, il validatore HL7 FHIR ${v.validator} verifica offline le risorse che questo codice fa di un corpus di test sintetico: il Questionnaire contro SDC ${v.sdc} su FHIR R4 ${v.r4}; la QuestionnaireResponse contro il suo Questionnaire, SDC ${v.sdc} e il profilo di risposta di CH ORF ${v.chOrf}, e il documento CH ORF contro CH ORF ${v.chOrf} e CH Core ${v.chCore}, con CH Term ${v.chTerm}; i Bundle di documento della lettera contro FHIR R4 ${v.r4}. veraPDF ${v.verapdf} giudica il PDF della lettera, decodificato dai suoi Bundle di documento, conforme a PDF/A-2b, e un PDF semplice di controllo non conforme. Il controllo del validatore in CI fallisce se il validatore trova un errore, o un avviso che il suo registro non accetta con una ragione. Le risposte d’esempio da cui parte questa pagina sono in quel corpus, e così ogni risorsa, come appare prima della vostra prima modifica. Ciò che inserite qui non è validato: questa pagina non esegue alcun validatore, e un documento fatto dei vostri dati può non essere conforme. Offline, il validatore verifica i codici solo rispetto ai sistemi di codici che quei pacchetti contengono: un codice LOINC o SNOMED CT, e un tag di lingua, non sono verificati. Non è una certificazione, né un’approvazione di HL7 o di HL7 Switzerland.`,
+      `Che cosa mostra, e che cosa no. In CI, il validatore HL7 FHIR ${v.validator} verifica offline le risorse che questo codice fa di un corpus di test sintetico: il Questionnaire contro SDC ${v.sdc} su FHIR R4 ${v.r4}; la QuestionnaireResponse contro il suo Questionnaire, SDC ${v.sdc} e il profilo di risposta di CH ORF ${v.chOrf}, e il documento CH ORF contro CH ORF ${v.chOrf} e CH Core ${v.chCore}, con CH Term ${v.chTerm}; i Bundle di documento della lettera contro FHIR R4 ${v.r4}; il Questionnaire delle misure anche contro il profilo di SDC per ricavare Observation, e queste contro i profili di FHIR R4 per peso corporeo, statura e pressione arteriosa. veraPDF ${v.verapdf} giudica il PDF della lettera, decodificato dai suoi Bundle di documento, conforme a PDF/A-2b, e un PDF semplice di controllo non conforme. Il controllo del validatore in CI fallisce se il validatore trova un errore, o un avviso che il suo registro non accetta con una ragione. Le risposte d’esempio da cui parte questa pagina sono in quel corpus, e così ogni risorsa, come appare prima della vostra prima modifica. Ciò che inserite qui non è validato: questa pagina non esegue alcun validatore, e un documento fatto dei vostri dati può non essere conforme. Offline, il validatore verifica i codici solo rispetto ai sistemi di codici che quei pacchetti contengono: un codice LOINC o SNOMED CT, e un tag di lingua, non sono verificati. Non è una certificazione, né un’approvazione di HL7 o di HL7 Switzerland.`,
     register: 'Gli avvisi che il registro accetta, e perché',
     affiliation:
       'CH Core e CH ORF sono guide di implementazione pubblicate da HL7 Switzerland. Formancy Health non è affiliato a HL7, a HL7 Switzerland o a eHealth Suisse, né approvato o certificato da loro.',

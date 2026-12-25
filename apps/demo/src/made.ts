@@ -1,19 +1,18 @@
 /**
  * What the packages make of what is open, kept while what each is made of
- * stays the same: the four results and the verdict over them, the list of
+ * stays the same: the results and the verdict over them, the list of
  * fields with every refusal at its place, and which lines the last change
  * of an answer brought. The one place the page's parts read it from.
  */
 import type { Placement } from '@formancy/health-corpus/documents'
-import { useMemo, useState } from 'react'
-import { newLines } from './changed.js'
-import type { Letters, Opened } from './examples.js'
-import { answeredOf, answeredOwnOf, byFile, firstOf, letterOf, type Outcome, type Sample } from './exports.js'
+import { useMemo } from 'react'
+import { isOnPurpose, type Letters, type Opened, type OpenedId } from './examples.js'
+import { answeredOf, answeredOwnOf, answeredVitalsOf, byFile, FILES, firstOf, letterOf, type Observed, type Outcome, type Sample } from './exports.js'
 import type { Facts } from './facts.js'
 import type { Placed } from './field-list.js'
-import { linesOf } from './lines.js'
+import { useFresh } from './fresh.js'
 import { readOut, type ReadOut } from './read-out.js'
-import { fileOf, OF_ONES_OWN, RESULTS, verdictOf, type ResultId, type Results, type Verdict } from './results.js'
+import { fileOf, OF_ONES_OWN, OF_REFERRAL, OF_VITALS, verdictOf, type ResultId, type Results, type Single, type Verdict } from './results.js'
 import { ownFile } from './own.js'
 import { placeOf, rowsOf, type Place, type Row } from './rows.js'
 import type { Work } from './work.js'
@@ -26,34 +25,44 @@ export interface Made {
   readonly verdict: Verdict
   /** How many required answers a form of the visitor's own still lacks: its response is in progress while any does. */
   readonly missing: number
+  /** How many Observations are made; undefined where nothing says that an answer is one. */
+  readonly observed: number | undefined
   /** The verdict's refusals, each with what it is about. */
   readonly refused: readonly Placed[]
   /** The Questionnaire read out, where there is one. */
   readonly read: ReadOut | undefined
   readonly rows: readonly Row[]
-  /** Whose answers these are: the corpus's referral's own, changed, an example's broken on purpose, or to a form of the visitor's own. */
-  readonly answers: 'sample' | 'changed' | 'broken' | 'own'
+  /** Whose answers these are: the corpus's own, the referral's or the measurements' changed, an example's broken on purpose, or to a form of the visitor's own. */
+  readonly answers: 'sample' | 'changed' | 'remeasured' | 'broken' | 'own'
   /** Whether they are others than it opened with. */
   readonly changed: boolean
-  /** The lines of a result the last change of an answer brought. */
-  readonly freshOf: (result: ResultId) => ReadonlySet<number>
+  /** The lines the last change of an answer brought, of a result by its id, or of an Observation by its name. */
+  readonly freshOf: (name: string) => ReadonlySet<number>
   readonly isCorpus: (file: string, outcome: Outcome) => boolean
   /** The file a result downloads as. */
-  readonly fileOf: (result: ResultId) => string
+  readonly fileOf: (result: Single) => string
 }
 
 const jsonOf = (outcome: Outcome | undefined): string | undefined => (outcome?.kind === 'made' ? outcome.json : undefined)
 
-/** What `answers` to what is open make: a response, and of a referral the document that carries it. */
-const answeredIn = (opened: Opened, answers: unknown): { readonly response: Outcome; readonly document?: Outcome | undefined; readonly missing?: number } =>
-  opened.id === 'own' ? answeredOwnOf(opened.sample, answers) : answeredOf(opened.sample, answers)
+/** What `answers` to what is open make: a response, of a referral the document that carries it, and of the measurements their Observations. */
+function answeredIn(
+  { id, sample }: Opened,
+  answers: unknown,
+): { readonly response: Outcome; readonly document?: Outcome | undefined; readonly observations?: Observed | undefined; readonly missing?: number } {
+  return id === 'own' ? answeredOwnOf(sample, answers) : id === 'vitals' ? answeredVitalsOf(sample, answers) : answeredOf(sample, answers)
+}
+
+/** What is made of what is open. */
+const offeredOf = (id: OpenedId): readonly ResultId[] => (id === 'own' ? OF_ONES_OWN : id === 'vitals' ? OF_VITALS : OF_REFERRAL)
 
 /** What is made of `opened` with `answers`: no response where the form is refused, since it would be refused for the form again. */
 function resultsOf(opened: Opened, answers: unknown, placement: Placement): { readonly results: Results; readonly missing: number } {
   const { questionnaire } = opened
   const answered = questionnaire.kind === 'made' ? answeredIn(opened, answers) : undefined
-  const letter = opened.id === 'own' ? undefined : letterOf(opened.letter, placement)
-  return { results: { questionnaire, response: answered?.response, document: answered?.document, letter }, missing: answered?.missing ?? 0 }
+  const letter = offeredOf(opened.id).includes('letter') ? letterOf(opened.letter, placement) : undefined
+  const { response, observations, document, missing = 0 } = answered ?? {}
+  return { results: { questionnaire, response, observations, document, letter }, missing }
 }
 
 const placedOf = (verdict: Verdict, form: Sample['form']): readonly Placed[] =>
@@ -70,21 +79,33 @@ export function firstPlace(opened: Opened, placement: Placement): { readonly res
   }
 }
 
-const NONE: ReadonlySet<number> = new Set()
+/** What an Observation is known by among the texts of what is open: its item's linkId, and which of its answers it is. */
+export const observationName = (linkId: string, index: number): string => `${linkId} ${String(index)}`
 
-/**
- * The lines of `json` that the change before it brought, while `of`, what
- * is open and since when, is the same: a refusal between two resources is
- * no text to compare with, so the one before it is kept.
- */
-function useFresh(json: string | undefined, of: number): ReadonlySet<number> {
-  const [held, setHeld] = useState({ json, of, fresh: NONE })
-  if (held.of !== of) setHeld({ json, of, fresh: NONE })
-  else if (json !== undefined && json !== held.json) {
-    const texts = (text: string) => linesOf(text).map((line) => line.text)
-    setHeld({ json, of, fresh: held.json === undefined ? NONE : newLines(texts(held.json), texts(json)) })
+/** Every text an answer may change, by what it is known by. */
+function textsOf({ response, document, observations }: Results): ReadonlyMap<string, string> {
+  const texts = new Map<string, string>()
+  if (response?.kind === 'made') texts.set('response', response.json)
+  if (document?.kind === 'made') texts.set('document', document.json)
+  if (observations?.kind === 'made')
+    for (const [linkId, each] of observations.of) each.forEach((json, index) => texts.set(observationName(linkId, index), json))
+  return texts
+}
+
+/** What the page says of the answers to `id`: its first ones, or changed. */
+function whose(id: OpenedId, changed: boolean): Made['answers'] {
+  if (id === 'own') return 'own'
+  if (!changed) return isOnPurpose(id) ? 'broken' : 'sample'
+  return id === 'vitals' ? 'remeasured' : 'changed'
+}
+
+/** The file a result of what is open downloads as: its name in the corpus, or one of the visitor's own form's. */
+function fileIn({ id, sample }: Opened, result: Single, placement: Placement): string {
+  if (result === 'questionnaire' || result === 'response') {
+    if (id === 'own') return ownFile(sample.form, result)
+    if (id === 'vitals') return FILES.vitals[result]
   }
-  return held.fresh
+  return fileOf(result, placement)
 }
 
 export function useMade(
@@ -106,23 +127,25 @@ export function useMade(
   // names, byte for byte, and listed them: a resource is one while it is
   // the first's bytes.
   const first = useMemo(() => byFile(firstOf(sample, letters.pdf)), [sample, letters])
-  const response = useFresh(jsonOf(results.response), generation)
-  const document = useFresh(jsonOf(results.document), generation)
+  const texts = useMemo(() => textsOf(results), [results])
+  const freshOf = useFresh(texts, generation)
   const verdict = useMemo(() => verdictOf(results), [results])
   const refused = useMemo(() => placedOf(verdict, form), [verdict, form])
-  const isOwn = opened.id === 'own'
+  const { id } = opened
+  const isOwn = id === 'own'
   return {
     results,
-    offered: isOwn ? OF_ONES_OWN : RESULTS,
+    offered: offeredOf(id),
     verdict,
     missing,
+    observed: results.observations?.kind === 'made' ? [...results.observations.of.values()].flat().length : undefined,
     refused,
     read,
     rows,
-    answers: isOwn ? 'own' : changed ? 'changed' : opened.id === 'sample' ? 'sample' : 'broken',
+    answers: whose(id, changed),
     changed,
-    freshOf: (result) => (result === 'response' ? response : result === 'document' ? document : NONE),
-    fileOf: (result) => (isOwn && (result === 'questionnaire' || result === 'response') ? ownFile(form, result) : fileOf(result, placement)),
+    freshOf,
+    fileOf: (result) => fileIn(opened, result, placement),
     isCorpus: (file, outcome) => !isOwn && facts.corpus.includes(file) && jsonOf(outcome) !== undefined && jsonOf(outcome) === jsonOf(first.get(file)),
   }
 }

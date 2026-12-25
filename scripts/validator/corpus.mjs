@@ -55,7 +55,7 @@
 // validator checks offline.
 
 import { chOrfOutput } from './ch-orf.mjs'
-import { DEMO_NAMES, demoChOrfContext, demoReferral, demoReferralAnswers, demoReferralContext, demoResponseContext } from './demo-referral.mjs'
+import { demoOutput } from './demo-output.mjs'
 import {
   intake,
   intakeContext,
@@ -422,30 +422,6 @@ function documentOutput(core, { toQuestionnaireResponse }, { NAMES, referralDocu
         attachment(bundle).hash = '2jmj7l5rSw0yVb/vlWAYkK/YBwk='
       }),
     },
-  ]
-}
-
-/**
- * The demo's referral (0012), accepted: the Questionnaire
- * `@formancy/health-questionnaire` makes of the demo's form, the response
- * it makes of the answers the demo starts with, claiming CH ORF's profile
- * as the CH ORF document carries it, and that document, which
- * `@formancy/health-ch` makes of them. What the demo shows before anything
- * is changed is these, which apps/demo's suite holds byte for byte. The
- * response is the document's: of the document's patient, by its author's
- * role, each named by its urn:uuid.
- */
-function demoOutput({ toQuestionnaire, toQuestionnaireResponse }, ch) {
-  const response = answered(toQuestionnaireResponse, demoReferral, demoReferralAnswers, {
-    ...demoResponseContext,
-    profiles: [ch.PROFILES.questionnaireResponse],
-  })
-  const document = ch.toChOrfDocument({ ...demoChOrfContext, response: { fullUrl: DEMO_NAMES.response, questionnaireResponse: response } })
-  if (!document.ok) throw new Error(`the package refused a corpus document: ${document.refusals.map((refusal) => refusal.message).join('; ')}`)
-  return [
-    { file: 'questionnaire-demo-referral.json', expect: 'accepted', definition: true, resource: exported(toQuestionnaire, demoReferral, demoReferralContext) },
-    { file: 'questionnaireresponse-demo-referral.json', expect: 'accepted', resource: response },
-    { file: 'bundle-ch-orf-demo-referral.json', expect: 'accepted', resource: document.bundle },
   ]
 }
 

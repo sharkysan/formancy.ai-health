@@ -16,7 +16,7 @@
  * reads before they ship.
  */
 import type { FormWords } from '@formancy/core/words'
-import type { ExampleId } from '../examples.js'
+import type { OnPurpose } from '../examples.js'
 import type { Unopened } from '../own.js'
 import type { ItemType } from '../read-out.js'
 import type { ResultId } from '../results.js'
@@ -43,9 +43,6 @@ export interface Versions {
 
 /** R4's orderings, said in words of a number or of a moment. */
 export type Ordering = '>' | '<' | '>=' | '<='
-
-/** The five ways the page opens the referral broken on purpose (src/examples.ts). */
-export type OnPurpose = Exclude<ExampleId, 'sample'>
 
 /** Something counted, said in the page's language: one of it, or several. */
 export type Counted = (count: number) => string
@@ -88,7 +85,7 @@ export interface Words {
   /** What the page's main part shows: the list of fields, or the form to fill in. */
   readonly views: { readonly label: string; readonly fields: string; readonly fill: string; readonly compare: string }
   /** The choice of what is open; the referral broken on purpose is named by `refused`. */
-  readonly example: { readonly label: string; readonly sample: string; readonly own: (title: string) => string }
+  readonly example: { readonly label: string; readonly sample: string; readonly vitals: string; readonly own: (title: string) => string }
   /** Opening a form of the visitor's own (0039). */
   readonly open: {
     readonly button: string
@@ -124,6 +121,8 @@ export interface Words {
     readonly heading: string
     readonly sample: string
     readonly changed: string
+    /** The same of the measurements. */
+    readonly remeasured: string
     readonly broken: string
     /** Of a form of the visitor's own, answered or not. */
     readonly own: string
@@ -134,6 +133,8 @@ export interface Words {
   /** The one thing said of everything made, at the head of the page (src/results.ts). */
   readonly verdict: {
     readonly made: string
+    /** Of the measurements, and how many Observations are made of them. */
+    readonly observed: Counted
     readonly refused: Readonly<Record<ResultId, Counted>>
     /** Of a form of the visitor's own, of which two results are made; `missing` while required answers are. */
     readonly own: { readonly made: string; readonly missing: Counted }
@@ -234,6 +235,10 @@ export interface Words {
     readonly repeats: string
     readonly yes: string
     readonly no: string
+    /** Of an observation (0047): its code, the unit its number is in, and what is made of its answer. */
+    readonly code: string
+    readonly unit: string
+    readonly observed: { readonly label: string; readonly own: string; readonly component: string }
     readonly options: string
     /** Said before the canonical of the value set a question's options come from, which the resource does not hold. */
     readonly fromValueSet: string
@@ -262,6 +267,17 @@ export interface Words {
     readonly unread: string
   }
   readonly response: { readonly heading: string; readonly notMade: string }
+  /** The Observation a field's answer is in (0047). */
+  readonly observations: {
+    readonly heading: string
+    readonly notMade: string
+    /** Of a field the host does not say is one. */
+    readonly none: string
+    readonly unanswered: string
+    readonly value: string
+    /** Of a panel's number nobody typed. */
+    readonly missing: string
+  }
   readonly document: { readonly heading: string; readonly notMade: string }
   readonly letter: {
     readonly heading: string
@@ -282,6 +298,8 @@ export interface Words {
     /** What the list of fields is read from, and what it is not (0013). */
     readonly reading: string
     readonly questionnaire: string
+    /** Where an observation's code and unit come from, and what the page's measurements are not. */
+    readonly observations: string
     readonly document: string
     readonly purpose: string
     readonly conformance: (versions: Versions) => string

@@ -30,6 +30,7 @@ export function About({ words, facts, covered }: NoticesProps) {
       <p>{words.about.making(facts.formancy)}</p>
       <p>{words.about.reading}</p>
       <p>{words.about.questionnaire}</p>
+      <p>{words.about.observations}</p>
       <p>{words.about.document}</p>
       <p>{words.about.purpose}</p>
       <blockquote lang="en">
