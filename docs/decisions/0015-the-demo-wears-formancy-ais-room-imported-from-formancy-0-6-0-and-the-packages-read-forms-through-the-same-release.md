@@ -1,6 +1,6 @@
 # 0015 — Wear formancy.ai's room in the demo, `@formancy/themes`' `room.css` imported after the workbench from formancy 0.6.0, the first release that ships it, with the form on Blueprint's own paper; and read forms through 0.6.0's `@formancy/spec` in the packages too, so the page bundles one
 
-- **Status:** accepted; its formancy release moved to 0.15.0 throughout -- the packages', the demo's and the lint rules' -- with no release excused from pnpm's minimum release age, by [0020](0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)
+- **Status:** accepted; its formancy release moved to 0.15.0 throughout -- the packages', the demo's and the lint rules' -- with no release excused from pnpm's minimum release age, by [0020](0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md); at 0.17.0, whose room is light, by [0042](0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md)
 - **Date:** 2026-10-19
 - **Deciders:** Daniel Bacher
 - **Verified by:** the demo's suite and its browser gate, every package's

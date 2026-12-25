@@ -136,6 +136,11 @@ even when an administrator wrote them
   `writeJson` walk with their own stack, so nesting costs memory and never
   throws a RangeError; a getter is refused unrun, and a proxy that throws is
   refused ([0004](../decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)).
+  An answer is walked the same way. formancy's validator is not, so a form
+  whose objects and lists stand more than a hundred deep is refused before
+  it reads one ([0049](../decisions/0049-a-form-past-a-hundred-levels-and-an-attachment-that-carries-one-pdf-and-names-another-are-refused.md)).
+- **What an export answers with is the host's**, and shares no object with
+  another export, so a host that changes one changes no other (0049).
 - **What the host hands over is copied.** A PDF's bytes are copied once,
   by calling nothing they bring, so a Node Buffer the host reuses changes
   nothing attached; a document's entries are written and read back, so the
@@ -160,10 +165,14 @@ even when an administrator wrote them
   held to too ([`characters.ts`](../../packages/health-core/src/characters.ts)).
   A form's texts and a person's answers are held to it by `string`, and
   refused at their field ([0045](../decisions/0045-a-forms-texts-and-a-persons-answers-hold-only-characters-a-resource-can-carry.md)).
-  A narrative is made here, never taken from a host, its titles escaped,
-  since a host's XHTML would need a reader of R4's allowed markup ([0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
-- **What is not bounded**: a PDF's size, which nothing has measured a bound
-  for ([0008](../decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)),
+  The Composition's narrative is made here, never taken from a host, its
+  titles escaped, since a host's XHTML would need a reader of R4's allowed
+  markup; a narrative in a resource the host hands over as an entry is
+  the host's, carried as it wrote it and not read, and `health-ch` takes
+  none ([0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
+- **What is not bounded**: how many fields a form has, so a host that takes
+  forms from strangers bounds their size first (0049); a PDF's size, which nothing
+  has measured a bound for ([0008](../decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)),
   and the length of a text, which is the only bound on reading it.
 - **The gate's downloads are untrusted too.** Each is refused unless its
   hash is the registered one, and a package's tarball is unpacked by a
@@ -355,9 +364,10 @@ renderer's ([0006](../decisions/0006-a-formancy-form-is-an-sdc-questionnaire-ref
 
 The demo is a page, beside the packages and never published, and
 formancy.ai's concept applied as a formancy release ships it: the room,
-`@formancy/themes/room.css`, imported after its workbench, a dark
-ground and glass panels, violet for what a person acts on and teal for
-what the system did, Archivo for the headings, and the form in Blueprint
+`@formancy/themes/room.css`, imported after its workbench, light since
+formancy 0.17.0 ([0042](../decisions/0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md)):
+white sheets on a tinted ground, violet for what a person acts on, one
+tint under what is chosen and teal for what the system did, Archivo for the headings, and the form in Blueprint
 on Blueprint's own paper, as formancy.ai's admin previews one
 ([0012](../decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md), [0015](../decisions/0015-the-demo-wears-formancy-ais-room-imported-from-formancy-0-6-0-and-the-packages-read-forms-through-the-same-release.md)).
 Its own stylesheet states no colour: every one is a variable a theme it

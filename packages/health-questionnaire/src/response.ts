@@ -88,12 +88,27 @@ function checkNames(holder: Holder, pairs: readonly Pair[], path: string, refusa
   if (Object.keys(holder).some((name) => !names.has(name))) refusals.add('unknown', path)
 }
 
-/** Whether anything in `value` is an answer: a value, a tick, a row with one. A row's identity is not. */
+/**
+ * Whether anything in `value` is an answer: a value, a tick, a row with
+ * one. A row's identity is not. It is asked before the value's type is, so
+ * the value may be anything: the walk keeps its own stack, and looks into
+ * each object once, so that one nested deeper than a call stack, or that
+ * holds itself, is refused for what it is.
+ */
 function holdsAnswer(value: unknown): boolean {
-  if (unanswered(value)) return false
-  if (Array.isArray(value)) return value.some(holdsAnswer)
-  if (isPlain(value)) return Object.entries(value).some(([name, inner]) => name !== ROW_ID && holdsAnswer(inner))
-  return true
+  const seen = new Set<unknown>()
+  const stack: unknown[] = [value]
+  while (stack.length > 0) {
+    const next = stack.pop()
+    if (unanswered(next) || seen.has(next)) continue
+    seen.add(next)
+    if (Array.isArray(next)) {
+      for (const inner of next as readonly unknown[]) stack.push(inner)
+    } else if (isPlain(next)) {
+      for (const [name, inner] of Object.entries(next)) if (name !== ROW_ID) stack.push(inner)
+    } else return true
+  }
+  return false
 }
 
 /** The item of a group or a page around `children`; none when nothing inside is answered. */

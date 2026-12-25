@@ -41,6 +41,7 @@ const RULES = {
   // branches on one class and one set of rules across every package.
   version: 'it is written in a version of its format that nothing here reads',
   invalid: 'the validator of its own format refuses it, so what it says is not known',
+  depth: 'it is nested deeper than anything is read here, so what it says is not known',
   unmapped: 'nothing in the resource says what it says, and nothing here approximates it',
   missing: 'a text the resource needs of it is absent, and nothing here supplies one or falls back to another language',
   // What a submission's answers hold and a response cannot (0007). A
@@ -67,7 +68,7 @@ const RULES = {
   unreferenced: 'the Composition does not refer to it, directly or through another entry, and a document holds only what its Composition refers to',
   'duplicate-entry': 'it names a Bundle entry by a fullUrl another entry has, and a document names each entry once',
   mismatch:
-    'it says of an attachment what the bytes the attachment carries or names do not have -- their size, their hash, the media type their Binary says, or the PDF/A part and conformance their own metadata declares -- so a receiver would be told of one PDF and given another',
+    'it says of an attachment what the bytes the attachment carries or names do not have -- their size, their hash, the media type their Binary says, that those it carries are those it names, or the PDF/A part and conformance their own metadata declares -- so a receiver would be told of one PDF and given another',
   // What a country's guide asks of a host's input and the input does not
   // hold (0009). An identifier is a person's or an organisation's, so a
   // refusal of one says what is wrong with its form and never a digit.

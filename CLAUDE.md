@@ -102,7 +102,7 @@ JavaScript number -- writes and reads FHIR JSON exactly, by a writer and a
 parser of its own, and holds the one `Refusal` every package refuses with
 ([0004](docs/decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)).
 `@formancy/health-questionnaire` exports a formancy form, read through
-`@formancy/spec` 0.15.0, as an SDC 4.0.0 Questionnaire, or refuses it whole
+`@formancy/spec` 0.17.0, as an SDC 4.0.0 Questionnaire, or refuses it whole
 ([0006](docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md)),
 every spec version 1 to 7, what 5 to 7 add to a field or an option
 mapped, refused by name or not carried as `properties.ts` holds

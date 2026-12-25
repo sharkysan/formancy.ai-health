@@ -3,7 +3,7 @@ import { SPEC_VERSIONS, type FieldDef, type LogicRule } from '@formancy/spec'
 import { describe, expect, test } from 'vitest'
 import { placesOf } from './places.js'
 import { SPEC_VERSIONS_MAPPED, pairsOf, toQuestionnaire } from './questionnaire.js'
-import { HOST, URL, exported, form, refused, ruled } from './test-support.js'
+import { HOST, URL, exported, form, refused, refusedAnswers, ruled } from './test-support.js'
 
 const name = { key: 'given_name', type: 'text', label: 'Given name', required: true } as const
 
@@ -87,6 +87,49 @@ describe('toQuestionnaire', () => {
     ]
     const rules: LogicRule[] = [{ target: 'reason', kind: 'visible', cel: "size == 's'" }]
     expect(writeJson(exported({ ...ruled(fields, rules), specVersion }))).toBe(writeJson(exported(ruled(fields, rules))))
+  })
+
+  // formancy's validator walks a form on the call stack and threw a
+  // RangeError at one nested some hundred groups deep, sooner under a
+  // host's own calls, where a host is told it gets a refusal: measured in
+  // questionnaire.ts. Twenty thousand deep, the walk that counts must not
+  // throw either.
+  test('refuses a form nested deeper than it reads, before formancy reads it, in every export', () => {
+    const nested = (groups: number) => {
+      let field: FieldDef = { key: 'leaf', type: 'text' }
+      for (let level = 0; level < groups; level++) field = { key: `g${level}`, type: 'group', fields: [field] }
+      return form([field])
+    }
+    expect(exported(nested(48)).item).toHaveLength(1)
+    for (const groups of [49, 20_000]) {
+      expect(refused(nested(groups))).toEqual(['depth form'])
+      expect(refusedAnswers(nested(groups), {})).toEqual(['depth form'])
+    }
+    // A form handed over as an object can hold itself, which has no depth.
+    const round = form([name]) as unknown as Record<string, unknown>
+    round['self'] = round
+    expect(refused(round)).toEqual(['depth form'])
+  })
+
+  // What an export answers with is the host's to change. An extension two
+  // items or two exports shared would carry one form's change into the
+  // next one's Questionnaire, for as long as the process runs.
+  test('shares nothing between two exports, nor between two items', () => {
+    const alone = { value: 'none', label: 'None', exclusive: true }
+    const fields: FieldDef[] = ['a', 'b'].map((key) => ({ key, type: 'selectboxes', description: 'Help', options: [{ value: 'x', label: 'X' }, alone] }))
+    const schema = form(fields, { specVersion: '7' })
+    const before = writeJson(exported(schema))
+    const seen = new Set<object>()
+    const walk = (value: unknown): void => {
+      if (typeof value !== 'object' || value === null) return
+      expect(seen.has(value)).toBe(false)
+      seen.add(value)
+      for (const inner of Object.values(value)) walk(inner)
+    }
+    walk(exported(schema))
+    walk(exported(schema))
+    expect(before).toContain('questionnaire-optionExclusive')
+    expect(before).toContain('questionnaire-itemControl')
   })
 
   // What a form means is formancy's validator's to say (0002): a form it

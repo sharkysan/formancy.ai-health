@@ -18,6 +18,29 @@ later.
   program beside the results holds what you said, and reads the answers from a
   file of their own.
   ([0048](docs/decisions/0048-a-visitor-says-which-fields-of-their-own-form-are-observations-at-the-field-and-the-package-judges-it-before-the-dialog-closes.md))
+- **An export answers for any form and any answer, however deep, and a document
+  for the PDF it carries.** A form whose objects and lists stand more than a
+  hundred deep is refused as `depth`, a new rule, before formancy's validator
+  reads it, where the call could end in a RangeError; so could an answer in a
+  repeater's row, which is refused for its type now. An attachment with `data`
+  whose `url` names a Binary must carry that Binary's bytes, and a reference
+  with a `language` beside it is resolved as any other. Two exports share no
+  object any more, so changing one changes no other. How many fields a form has
+  is still not bounded, and a narrative in a resource you hand over is still
+  carried as you wrote it: both are said where you would look for them.
+  ([0049](docs/decisions/0049-a-form-past-a-hundred-levels-and-an-attachment-that-carries-one-pdf-and-names-another-are-refused.md))
+- **Forms are read through formancy 0.17.0, was 0.15.0,** exactly as before:
+  the same seven spec versions, the same types and rules. Checking a form no
+  longer takes time by the square of its mistakes. An application that types
+  its forms with `@formancy/spec` moves with it, so that one copy is
+  installed. A submission from a draft resumed on a changed form may now hold
+  set-aside answers in a row, under `__orphaned`; it is refused there, as it
+  was at the top.
+  ([0042](docs/decisions/0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md))
+- **The demo is light,** as formancy.ai's admin is from 0.17.0 on: white sheets
+  on a tinted ground. A field you choose and its lines in the JSON have one
+  colour, on both sides of the page.
+  ([0042](docs/decisions/0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md))
 - **The demo shows measurements.** Beside the referral it opens a second form, a
   weight, a height and a blood pressure, and for the field you choose the
   Observation its answer is in: the code, the value in its unit, and the JSON to

@@ -63,9 +63,9 @@ corpus's synthetic referral filled with formancy's React renderer, and
 what the packages make of it, in the visitor's browser. Its colours are
 `@formancy/themes`' as the release its manifest pins ships them, the
 workbench, formancy.ai's room after it and Blueprint for the form, at
-0.15.0, imported
+0.17.0, imported
 ([0015](../decisions/0015-the-demo-wears-formancy-ais-room-imported-from-formancy-0-6-0-and-the-packages-read-forms-through-the-same-release.md),
-[0020](../decisions/0020-formancy-0-15-0-throughout-and-forms-of-spec-versions-5-to-7-refused-whole-until-a-decision-maps-them.md)),
+[0042](../decisions/0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md)),
 and its own stylesheet states
 none and declares no variable
 ([0002](../decisions/0002-depend-on-upstream-never-copy-it.md)); its build

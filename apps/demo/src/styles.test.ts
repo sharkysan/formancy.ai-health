@@ -232,7 +232,7 @@ describe("the demo's stylesheets", () => {
   // under [data-formancy-theme='blueprint'] -- reads as nothing outside it,
   // as surely as one no theme declares: the form's paper read outside the
   // form would be no paper, and only axe's contrast, in a browser, would
-  // see Blueprint's ink on the dark room. Inside the scope is a selector
+  // see that nothing stands behind Blueprint's ink. Inside the scope is a selector
   // that names it, on the element or above it.
   test('read a variable a theme scopes only in a rule that names its scope', () => {
     const scopes = scopesOf(WORN.map((file) => withoutComments(themes(file))))
@@ -283,9 +283,9 @@ describe("the demo's stylesheets", () => {
 })
 
 describe('the stylesheets main.tsx imports', () => {
-  // The workbench declares its light defaults on :root and the room sets
-  // them to its own, on :root too, so the room after the workbench or its
-  // panes stay light in the dark room, as room.css's header says; Blueprint
+  // The workbench declares its defaults on :root and the room sets them to
+  // its own, on :root too, so the room after the workbench or its panes
+  // keep colours that are none of the room's, as room.css's header says; Blueprint
   // dresses the form on top of both. In another order a theme's rule loses
   // to the one it was written over. A stylesheet the page imports from
   // elsewhere would be a palette nobody holds here.

@@ -194,7 +194,8 @@ the value, which may be a person's.
 
 The packages that map an input to a resource refuse with the same class,
 so a host branches on one: `version`, an input in a version of its format
-nothing reads; `invalid`, one its own format's validator refuses;
+nothing reads; `depth`, one nested deeper than anything is read;
+`invalid`, one its own format's validator refuses;
 `unmapped`, something the resource cannot say as the input says it; and
 `missing`, a text the resource needs and the input lacks, with the
 `language` it is missing in
@@ -216,7 +217,7 @@ resource needs from the host and was not given; `dangling`, a reference
 to a resource the Bundle does not hold; `unreferenced`, an entry the
 Composition does not reach; `duplicate-entry`, a second entry of one
 name; and `mismatch`, an attachment whose size, hash or media type is not
-that of the bytes it carries or names
+that of the bytes it carries or names, or that carries others than it names
 ([0008](../../docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)).
 A country's profiles refuse with four more: `identifier`, an identifier
 not of the form its system gives it, or one under a system whose

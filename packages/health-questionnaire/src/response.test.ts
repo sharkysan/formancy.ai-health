@@ -354,6 +354,16 @@ describe('the items of a response', () => {
   test('refuses a name its form does not have, without repeating it', () => {
     const refusals = refusedAnswers(form([address, contacts]), { 'Erika Muster': 'x', address: { street: 'x' }, contacts: [{ _id: 'r1', Muster: 1 }] })
     expect(refusals).toEqual(['unknown answers', 'unknown answers.address', 'unknown answers.contacts[0]'])
+    // What formancy sets aside when a draft is resumed on a changed form: the
+    // answer to a question that is gone, at the top and, from 0.17.0, in its
+    // row. Left out, nobody would hear that something was answered (0042).
+    const aside = { __orphaned: { fax: 'synthetic' } }
+    expect(
+      refusedAnswers(form([{ key: 'rows', type: 'repeater', fields: [{ key: 'name', type: 'text' }] }]), {
+        ...aside,
+        rows: [{ _id: 'r1', name: 'x', ...aside }],
+      }),
+    ).toEqual(['unknown answers', 'unknown answers.rows[0]'])
   })
 
   // A page scopes no data in formancy: its key is no answer's name, and a
@@ -405,6 +415,25 @@ describe('missing, null and suppressed answers', () => {
     // A question refused is no answer to the conditions after it, so what
     // it would have enabled is refused beside it, the cause first (0007).
     expect(refusedAnswers(shownWhenUrgent, { urgency: 'URGENT', detail: 'typed' })).toEqual(['option answers.urgency', 'disabled answers.detail'])
+  })
+
+  // Whether a row or a disabled field holds an answer is asked before its
+  // type is: a walk on the call stack threw a RangeError at a value nested
+  // some thousands deep, and at one that holds itself, where a host is
+  // told it gets a refusal.
+  test('refuses an answer nested deeper than a call stack, or that holds itself, in a row and on a disabled item', () => {
+    let deep: unknown = 'x'
+    for (let level = 0; level < 100_000; level++) deep = [deep]
+    const round: unknown[] = []
+    round.push(round)
+    const rows = form([{ key: 'rows', type: 'repeater', fields: [{ key: 'note', type: 'text' }] }])
+    for (const value of [deep, { inner: deep }]) {
+      expect(refusedAnswers(rows, { rows: [{ note: value }] })).toEqual(['answer-type answers.rows[0].note'])
+      expect(refusedAnswers(shownWhenUrgent, { urgency: 'routine', detail: value })).toEqual(['disabled answers.detail'])
+    }
+    // Nothing in it is an answer, however often it holds itself: the row is
+    // an empty one, as formancy pads a repeater with.
+    expect(answered(rows, { rows: [{ note: round }] })).not.toHaveProperty('item')
   })
 
   // An empty value on a disabled item is no answer to suppress: null, and

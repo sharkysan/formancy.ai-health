@@ -109,7 +109,7 @@ application would have to say, and what comes of it, and takes the call along.
 - **An answers' file of one name.** A browser saves a second one under another,
   and the program would go on reading the first. The form's file says its version
   in its name; a mark made of somebody's answers would say something of them.
-- **The page's script is some @@KB@@ kilobytes larger,** mostly words in four
+- **The page's script is some 28 kilobytes larger,** mostly words in four
   languages. No native reader has read the French and the Italian.
 
 **What it forecloses.** Nothing.

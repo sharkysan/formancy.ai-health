@@ -54,6 +54,7 @@ describe('a refusal', () => {
   test.each([
     ['version', 'form.specVersion'],
     ['invalid', 'form.model.fields[0].key'],
+    ['depth', 'form'],
     ['unmapped', 'form.model.fields[2].type'],
     ['missing', 'form.model.fields[1].label'],
   ] as const)('for a mapping, %s, has words of its own and names its path', (rule, path) => {
@@ -120,7 +121,7 @@ describe('a refusal', () => {
       'pdf.producer: it declares a PDF profile, or a producer of one, that no gate here has proved, and a declaration is never taken on trust: a PDF is attached as plain, or as the PDF/A a producer a gate here proved makes',
     )
     expect(new Refusal('mismatch', 'pdf.bytes').message).toBe(
-      'pdf.bytes: it says of an attachment what the bytes the attachment carries or names do not have -- their size, their hash, the media type their Binary says, or the PDF/A part and conformance their own metadata declares -- so a receiver would be told of one PDF and given another',
+      'pdf.bytes: it says of an attachment what the bytes the attachment carries or names do not have -- their size, their hash, the media type their Binary says, that those it carries are those it names, or the PDF/A part and conformance their own metadata declares -- so a receiver would be told of one PDF and given another',
     )
   })
 
