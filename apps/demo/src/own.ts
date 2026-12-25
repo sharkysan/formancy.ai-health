@@ -115,7 +115,7 @@ export function firstContext(form: FormSchema): QuestionnaireContext {
  * again, by its id, what its visitor had said of it, so that a form changed
  * and opened again is not described anew each time; its languages follow the
  * form's, unless they had been changed, and what is said to be an observation
- * stands for the fields it has (0048), which `goneFrom` says are not all.
+ * stands for the fields it has (0048).
  */
 export function nextContext(form: FormSchema, before: Pick<Sample, 'form' | 'questionnaireContext'> | undefined): QuestionnaireContext {
   const first = firstContext(form)

@@ -75,7 +75,7 @@ export function nameableOf(form: FormSchema, key: string): Nameable | undefined 
 }
 
 /** What `observations` say of `key`: its own member, and nothing every object has, since a field may be keyed `constructor`. */
-const saidOf = (observations: Observations | undefined, key: string): ObservationDefinition | undefined =>
+export const saidOf = (observations: Observations | undefined, key: string): ObservationDefinition | undefined =>
   memberOf(observations, key) as ObservationDefinition | undefined
 
 /**
@@ -169,81 +169,79 @@ export function namedWith(context: QuestionnaireContext, key: string, definition
   return named.length === 0 ? others : { ...others, observations: Object.fromEntries(named) }
 }
 
-/** The names of the fields `form` has. */
-const namesIn = (form: FormSchema): ReadonlySet<string | undefined> => new Set(fieldsOf(form).map(({ name }) => name))
-
 /**
  * What of `observations`, said of another version of `form`, is said of a
  * field it has. A group whose components are all gone keeps its code, and the
- * package asks for one of its fields: nobody else would say that it has none.
+ * package asks for one of its fields: left out, its code would be typed again.
+ * What was said of a group is not said of a question that has its key now.
  */
 export function keptIn(form: FormSchema, observations: Observations | undefined): Observations | undefined {
-  const names = namesIn(form)
+  const names = new Set(fieldsOf(form).map(({ name }) => name))
   const kept = Object.entries(observations ?? {}).flatMap(([key, { components, ...definition }]) => {
     if (!names.has(key)) return []
     if (components === undefined) return [[key, definition] as const]
+    if (nameableOf(form, key)?.parts === undefined) return []
     const parts = Object.entries(components).filter(([part]) => names.has(part))
     return [[key, { ...definition, components: Object.fromEntries(parts) }] as const]
   })
   return kept.length === 0 ? undefined : Object.fromEntries(kept)
 }
 
-/** The fields `observations`, said of another version of `form`, are said of and it has not: by key, in the order they were said. */
-export function goneFrom(form: FormSchema, observations: Observations | undefined): readonly string[] {
-  const names = namesIn(form)
-  return Object.entries(observations ?? {})
-    .flatMap(([key, { components = {} }]) => [key, ...Object.keys(components)])
-    .filter((key) => !names.has(key))
+/** Every field `observations` say something of, by key: a group, and each of its components after it. */
+export const saidIn = (observations: Observations | undefined): readonly string[] =>
+  Object.entries(observations ?? {}).flatMap(([key, { components = {} }]) => [key, ...Object.keys(components)])
+
+/** The fields something was said of in `before` and nothing is in `now`. */
+export function goneFrom(before: Observations | undefined, now: Observations | undefined): readonly string[] {
+  const said = new Set(saidIn(now))
+  return saidIn(before).filter((key) => !said.has(key))
 }
 
-const OBSERVED = 'context.observations'
+/** The least a Questionnaire is asked for with: of a version or a language that is refused the package goes no further, and says nothing of an observation. */
+const LEAST: QuestionnaireContext = { base: 'https://forms.example.org/fhir', status: 'draft' }
 
-/** Whether a refusal at `path` is of what is said to be an observation, or of the answer such a field starts with. */
-const ofNaming = (path: string): boolean => path.startsWith(OBSERVED) || path.endsWith('.default')
+/** The field of `observations` that what is refused at `path` is about: the one named, whichever of its components it is; undefined of what is none of theirs. */
+function namedAt(form: FormSchema, path: string, observations: Observations | undefined): string | undefined {
+  const place = placeOf(path, form, 'questionnaire')
+  return place.kind === 'field' ? observedIn(place.key, observations)?.linkId : undefined
+}
 
-/** What the package refuses of `form` for what `observations` say alone: with the least said beside them, since of a version or a language that is refused it goes no further. */
+/** What the package refuses of `form` for what `observations` say, and for nothing else: of the form itself only the answer such a field starts with. */
 function refusedOf(form: FormSchema, observations: Observations | undefined): readonly Refusal[] {
-  const made = questionnaireOf({
-    form,
-    questionnaireContext: { base: 'https://forms.example.org/fhir', status: 'draft', ...(observations === undefined ? {} : { observations }) },
-  })
-  return made.kind === 'refused' ? made.refusals.filter(({ path }) => ofNaming(path)) : []
-}
-
-/**
- * What the package refuses of `next`, in which the field `key` was named just
- * now: what is about that field and its components, and what naming it brought
- * about elsewhere, which was not so `before`. What was wrong with another
- * field before is not this one's to put right. Of a form refused for something
- * of its own it says nothing yet: that refusal comes first, and this one after it.
- */
-export function judged(form: FormSchema, next: Observations | undefined, key: string, before: Observations | undefined): readonly Refusal[] {
-  const own = new Set([key, ...Object.keys(saidOf(next, key)?.components ?? {})])
-  const known = new Set(refusedOf(form, before).map(({ rule, path }) => `${rule} ${path}`))
-  return refusedOf(form, next).filter(({ rule, path }) => {
-    const place = placeOf(path, form, 'questionnaire')
-    return (place.kind === 'field' && own.has(place.key)) || !known.has(`${rule} ${path}`)
-  })
+  const made = questionnaireOf({ form, questionnaireContext: observations === undefined ? LEAST : { ...LEAST, observations } })
+  if (made.kind !== 'refused') return []
+  return made.refusals.filter(
+    ({ path }) => path.startsWith('context.observations') || (path.endsWith('.default') && namedAt(form, path, observations) !== undefined),
+  )
 }
 
 /**
  * `context` without what is said of a field of `form` the package makes no
  * observation of: an earlier version is opened to be compared, and has nowhere
- * for anybody to put it right.
+ * for anybody to put it right. Asked again without what was refused, since one
+ * thing wrong may keep the package from the next; each time of less.
  */
 export function fittingIn(form: FormSchema, context: QuestionnaireContext): QuestionnaireContext {
   const { observations } = context
-  const refused = refusedOf(form, observations).flatMap(({ path }) => {
-    const place = placeOf(path, form, 'questionnaire')
-    const said = place.kind === 'field' ? observedIn(place.key, observations) : undefined
-    return said === undefined ? [] : [said.linkId]
-  })
+  const refused = refusedOf(form, observations).flatMap(({ path }) => namedAt(form, path, observations) ?? [])
   return refused.length === 0
     ? context
     : fittingIn(
         form,
         refused.reduce((fitting, key) => namedWith(fitting, key, undefined), context),
       )
+}
+
+/**
+ * What the package refuses of what `context` says of the field `key`, named
+ * just now: beside what is said of other fields and right by itself, so that
+ * all of it is this one's, wherever it stands. What is wrong with another field
+ * is not this one's to put right, and would keep the package from this one. Of
+ * a form refused for something of its own it says nothing yet: that comes first.
+ */
+export function judged(form: FormSchema, context: QuestionnaireContext, key: string): readonly Refusal[] {
+  const others = fittingIn(form, namedWith(context, key, undefined))
+  return refusedOf(form, namedWith(others, key, saidOf(context.observations, key)).observations)
 }
 
 /** The name of a dialog's input: whose it is, the part's of a group or nobody's, and what is typed in it. */

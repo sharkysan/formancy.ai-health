@@ -12,7 +12,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AskedField } from './asked-field.js'
 import { Dialog } from './dialog.js'
 import { whyOf } from './field-list.js'
-import { BLANK, definitionOf, inputOf, judged, namedWith, typedOf, type InputName, type Nameable, type Typed } from './naming.js'
+import { BLANK, definitionOf, inputOf, judged, namedWith, saidOf, typedOf, type InputName, type Nameable, type Typed } from './naming.js'
 import { useNarrow } from './narrow.js'
 import { MAKERS } from './results.js'
 import { placeOf } from './rows.js'
@@ -22,6 +22,8 @@ interface NamingFormProps {
   readonly form: FormSchema
   readonly context: QuestionnaireContext
   readonly field: Nameable
+  /** The field it was asked from, by key: itself, or one in the group it is. */
+  readonly from: string
   /** A field's name, by its key. */
   readonly labelOf: (key: string) => ReactNode
   readonly onContext: (context: QuestionnaireContext) => void
@@ -29,7 +31,7 @@ interface NamingFormProps {
   readonly words: Words
 }
 
-export function NamingForm({ form, context, field, labelOf, onContext, onClose, words }: NamingFormProps) {
+export function NamingForm({ form, context, field, from, labelOf, onContext, onClose, words }: NamingFormProps) {
   const { naming, details, results } = words
   const [typed, setTyped] = useState(() => typedOf(context.observations, field.key, field))
   const [refused, setRefused] = useState<readonly Refusal[]>([])
@@ -38,8 +40,11 @@ export function NamingForm({ form, context, field, labelOf, onContext, onClose, 
   const narrow = useNarrow()
   const [onFirst] = useState(!narrow)
   useEffect(() => {
-    if (onFirst) asked.current?.querySelector('input')?.focus()
-  }, [onFirst])
+    // Of a field in a group, at that field's part of it.
+    const part = [...(asked.current?.querySelectorAll('fieldset') ?? [])].find(({ name }) => name === from)
+    part?.scrollIntoView({ block: 'start' })
+    if (onFirst) (part ?? asked.current)?.querySelector('input')?.focus()
+  }, [onFirst, from])
   useEffect(() => {
     if (refused.length === 0) return
     const wrong = asked.current?.querySelector<HTMLElement>('[aria-invalid]')
@@ -64,7 +69,7 @@ export function NamingForm({ form, context, field, labelOf, onContext, onClose, 
         onSubmit={(event) => {
           event.preventDefault()
           const next = namedWith(context, field.key, definitionOf(typed, field))
-          const refusals = judged(form, next.observations, field.key, context.observations)
+          const refusals = judged(form, next, field.key)
           if (refusals.length === 0) onContext(next)
           else setRefused(refusals)
         }}
@@ -82,7 +87,7 @@ export function NamingForm({ form, context, field, labelOf, onContext, onClose, 
           words={words}
         />
         {field.parts?.map(({ key, number }) => (
-          <fieldset key={key} className="part">
+          <fieldset key={key} name={key} className="part">
             <legend>
               {labelOf(key)} <code>{key}</code>
             </legend>
@@ -129,7 +134,7 @@ export function NamingForm({ form, context, field, labelOf, onContext, onClose, 
           <button type="submit" className="primary">
             {details.apply}
           </button>
-          {context.observations?.[field.key] === undefined ? null : (
+          {saidOf(context.observations, field.key) === undefined ? null : (
             <button type="button" className="quiet" onClick={() => onContext(namedWith(context, field.key, undefined))}>
               {naming.remove}
             </button>

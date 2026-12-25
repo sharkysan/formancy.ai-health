@@ -40,8 +40,8 @@ export interface DetailProps extends PaneProps, Pick<ObservedViewProps, 'missing
   /** The field the form drew for the row, where there is one to lead to. */
   readonly target: FieldTarget | undefined
   readonly onField: () => void
-  /** To the form, where what is chosen is answered. */
-  readonly onAnswer: () => void
+  /** To the form, where what an Observation waits for is answered; undefined where the form does not show it now. */
+  readonly onAnswer: (() => void) | undefined
   /** To the answers, where the Observation of what is chosen would be. */
   readonly onAnswers: () => void
   /** What a refusal is about, by its name, and the way there. */

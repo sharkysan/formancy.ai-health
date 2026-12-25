@@ -61,6 +61,8 @@ async function paste(user: UserEvent, form: unknown, words = en) {
   await user.click(button(words.open.go))
 }
 
+const OPTIONS = ['a', 'b'].map((value) => ({ value, label: `Option ${value}` }))
+
 const type = (input: HTMLElement, value: string) => fireEvent.change(input, { target: { value } })
 
 /** `key` answered with `value`, in the form. */
@@ -174,6 +176,45 @@ describe('a field of one’s own form', () => {
     expect(verdict()).toEqual([en.verdict.observed(1)])
   })
 
+  // While a required answer is missing the way leads to that, whichever field is
+  // chosen: back at the one already answered, nobody would find what it waits for.
+  test('waits for the required answer that is missing, and leads to it', async () => {
+    const user = userEvent.setup()
+    const fields = [
+      { key: 'a', type: 'text', label: 'A' },
+      { key: 'more', type: 'text', label: 'More' },
+      { key: 'kind', type: 'radio', label: 'Kind', required: true, options: OPTIONS },
+    ]
+    await open(user, { specVersion: '7', id: 'later', title: 'Later', model: { fields } })
+    await user.click(button(en.naming.start))
+    type(box(en.naming.code), 'a')
+    await user.click(button(en.details.apply))
+    await user.click(button(en.views.fill))
+    type(screen.getByLabelText('A'), 'x')
+    await user.click(screen.getByLabelText('A'))
+    expect(pane().getByText(en.observations.unfinished(1))).toBeDefined()
+    await user.click(button(en.observations.toMissing))
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Option a' }))
+  })
+
+  // Hidden by a rule, a field has nowhere to lead to, and the page says that it
+  // is hidden: a way to another field in its place would be a wrong one.
+  test('that the form does not show offers no way to its answer', async () => {
+    const user = userEvent.setup()
+    const fields = [
+      { key: 'a', type: 'checkbox', label: 'A' },
+      { key: 'b', type: 'text', label: 'B' },
+    ]
+    const logic = { rules: [{ target: 'b', kind: 'visible', cel: 'a == true' }] }
+    await open(user, { specVersion: '7', id: 'hidden', title: 'Hidden', model: { fields }, logic })
+    await user.click(within(screen.getByRole('table')).getByRole('button', { name: 'B' }))
+    await user.click(button(en.naming.start))
+    type(box(en.naming.code), 'b')
+    await user.click(button(en.details.apply))
+    expect(pane().getByText(en.observations.unanswered)).toBeDefined()
+    expect(screen.queryByRole('button', { name: en.observations.answer })).toBeNull()
+  })
+
   // Changed from kilograms to grams, the number is in grams everywhere.
   test('has the unit it was changed to, to read as well as by its code', async () => {
     const user = userEvent.setup()
@@ -230,7 +271,6 @@ describe('a field of one’s own form', () => {
     }
   })
 
-  const OPTIONS = ['a', 'b'].map((value) => ({ value, label: `Option ${value}` }))
   /** What the page says at a glance of the one field of a form, said to be an observation and answered: with no unit asked of it, since it is no number. */
   async function glanceAt(user: UserEvent, field: Readonly<Record<string, unknown>>, answered: () => void): Promise<(string | null | undefined)[]> {
     await open(user, { specVersion: '7', id: 'kinds', title: 'Kinds', model: { fields: [{ key: 'one', label: 'One', ...field }] } })
@@ -363,17 +403,29 @@ describe('a group, and what is in it', () => {
     // The way to the answer, of a group whose own control there is none.
     await user.click(button(en.observations.answer))
     expect(document.activeElement).toBe(screen.getByLabelText('Children'))
+    // Of a field the form does not show, there is no way to it.
+    await user.click(button(en.views.fields))
+    await user.click(button(en.results.tabs.observations))
+    await user.click(inList('Youngest'))
+    await user.click(button(en.naming.start))
+    // Asked from a field of the group, the dialog opens at it.
+    expect(document.activeElement).toBe(partOf('Youngest').getByRole('textbox', { name: en.naming.code }))
+    type(partOf('Youngest').getByRole('textbox', { name: en.naming.code }), 'youngest')
+    type(partOf('Youngest').getByRole('textbox', { name: en.naming.unit }), 'a')
+    await user.click(button(en.details.apply))
+    expect(button(en.observations.answer)).toBeDefined()
+    await user.click(button(en.views.fill))
+    await user.click(screen.getByLabelText('Children'))
     type(screen.getByLabelText('Children'), '0')
     const glance = () =>
       pane()
         .getAllByRole('term')
         .map(({ textContent }, index) => [textContent, pane().getAllByRole('definition')[index]?.textContent])
-    expect(glance().at(-1)).toEqual(['children', '0 (children)'])
-    await user.click(button(en.naming.change))
-    type(partOf('Youngest').getByRole('textbox', { name: en.naming.code }), 'youngest')
-    type(partOf('Youngest').getByRole('textbox', { name: en.naming.unit }), 'a')
-    await user.click(button(en.details.apply))
-    expect(glance().at(-1)).toEqual(['youngest', `${en.observations.unasked} (youngest)`])
+    // By its code where it was given no name, and that once.
+    expect(glance().slice(-2)).toEqual([
+      ['children', '0'],
+      ['youngest', en.observations.unasked],
+    ])
   })
 
   // Forgotten, a component is given its code where the others have theirs, and
@@ -507,7 +559,10 @@ describe('what was said of a field', () => {
     expect(screen.queryByText(en.naming.gone('weight'))).toBeNull()
     await user.selectOptions(choice, 'own')
     expect(screen.getByText(en.naming.gone('weight'))).toBeDefined()
-    await paste(user, mine)
+    // Said again of the field under its new key, there is nothing left to say.
+    await user.click(row('weight'))
+    await user.click(button(en.results.tabs.observations))
+    await nameWeightFromHere(user)
     expect(screen.queryByText(en.naming.gone('weight'))).toBeNull()
   })
 

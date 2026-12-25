@@ -37,8 +37,8 @@ export interface ObservedViewProps {
   readonly chosen: Place
   /** The row chosen, whose item says what an Observation of its answer would be of. */
   readonly row: Row | undefined
-  /** To the form, where the field chosen, or the first of a group's, is answered. */
-  readonly onAnswer: () => void
+  /** To the form, where the first required answer that is missing is given, or where the field chosen, or the first of a group's, is; undefined where the form shows none of them now. */
+  readonly onAnswer: (() => void) | undefined
   /** To the answers, where the one of a field that is no observation is. */
   readonly onAnswers: () => void
   /** The lines the last change of an answer brought, of an Observation by its name. */
@@ -54,9 +54,10 @@ export function ObservedView({ observed, missing, naming, definitions, chosen, r
   const { words } = shown
   const named = chosen.kind === 'field' ? observedIn(chosen.key, definitions) : undefined
   if (named === undefined) return <Unnamed naming={naming} onAnswers={onAnswers} words={words} />
-  if (observed === undefined) return <None why={words.observations.unfinished(missing)} item={row?.item} onAnswer={onAnswer} words={words} />
+  if (observed === undefined)
+    return <None why={words.observations.unfinished(missing)} to={words.observations.toMissing} item={row?.item} onAnswer={onAnswer} words={words} />
   const texts = observed.of.get(named.linkId) ?? []
-  if (texts.length === 0) return <None why={words.observations.unanswered} item={row?.item} onAnswer={onAnswer} words={words} />
+  if (texts.length === 0) return <None why={words.observations.unanswered} to={words.observations.answer} item={row?.item} onAnswer={onAnswer} words={words} />
   return texts.map((json, index) => {
     const name = observationName(named.linkId, index)
     return (
@@ -78,18 +79,22 @@ export function ObservedView({ observed, missing, naming, definitions, chosen, r
 
 interface NoneProps extends Pick<ObservedViewProps, 'onAnswer' | 'words'> {
   readonly why: string
+  /** The name of the way on. */
+  readonly to: string
   readonly item: ReadItem | undefined
 }
 
 /** Of a field that is one and has none yet: why, the way to where it is answered, and what it would be of, read from its item. */
-function None({ why, item, onAnswer, words }: NoneProps) {
+function None({ why, to, item, onAnswer, words }: NoneProps) {
   return (
     <>
       <div className="with">
         <p>{why}</p>
-        <button type="button" className="quiet" onClick={onAnswer}>
-          {words.observations.answer}
-        </button>
+        {onAnswer === undefined ? null : (
+          <button type="button" className="quiet" onClick={onAnswer}>
+            {to}
+          </button>
+        )}
       </div>
       <dl className="facts">
         <dt>{words.readOut.code}</dt>
@@ -190,7 +195,7 @@ function Value({ name, of: { value, unasked }, words }: { readonly name: ReadCod
       {name === undefined ? <dt>{observations.value}</dt> : <dt lang="en">{name.display ?? name.code}</dt>}
       <dd>
         {typeof value === 'boolean' ? (value ? readOut.yes : readOut.no) : (value ?? observations[unasked ? 'unasked' : 'missing'])}
-        {name === undefined ? null : (
+        {name?.display === undefined ? null : (
           <>
             {' '}
             (<code>{name.code}</code>)

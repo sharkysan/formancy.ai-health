@@ -13,6 +13,7 @@ import { CompareDetail } from './compare-detail.js'
 import { CompareList, placeOfRow } from './compare-list.js'
 import { comparing as comparingOf, useComparing } from './comparing.js'
 import { Detail } from './detail.js'
+import { isShown } from './engine.js'
 import type { Letters, Opened } from './examples.js'
 import type { Sample } from './exports.js'
 import type { Facts } from './facts.js'
@@ -62,6 +63,11 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
   const onDetails = opened.id === 'own' ? asking.details : undefined
   const { form, questionnaireContext: context } = opened.sample
   const nameable = useMemo(() => (chosen.kind === 'field' ? nameableOf(form, chosen.key) : undefined), [form, chosen])
+  // What an Observation waits for: the required answers that are missing, or the field's own, or those of a group's fields.
+  const awaited = made.missing > 0 ? made.lacking : nameable === undefined ? [] : [nameable.key, ...(nameable.parts ?? []).map(({ key }) => key)]
+  const { engine } = work
+  const shown = engine === undefined ? [] : awaited.filter((key) => isShown(engine, key))
+  const answering = shown.length === 0 ? undefined : shown
   const taken = useMemo(() => takenOf(opened), [opened])
   const rowOf = (key: string) => made.rows.find((row) => row.key === key)
   const labelOf = (key: string) => {
@@ -163,7 +169,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 row={chosen.kind === 'field' ? rowOf(chosen.key) : undefined}
                 target={ways.target}
                 onField={ways.toField}
-                onAnswer={() => ways.toAnswer(nameable === undefined ? [] : [nameable.key, ...(nameable.parts ?? []).map(({ key }) => key)])}
+                onAnswer={answering === undefined ? undefined : () => ways.toAnswer(answering)}
                 onAnswers={ways.toAnswers}
                 nameOf={(place) => (place.kind === 'field' ? (rowOf(place.key)?.label?.text ?? place.key) : words.places[place.kind])}
                 onPlace={ways.toPlace}
@@ -172,7 +178,11 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 form={form}
                 context={context}
                 missing={made.missing}
-                naming={opened.id === 'own' ? { nameable, onName: (key) => asking.observation(askedAt(form, key, context.observations)) } : undefined}
+                naming={
+                  opened.id === 'own'
+                    ? { nameable, onName: (key) => asking.observation(askedAt(form, key, context.observations), chosen.kind === 'field' ? chosen.key : key) }
+                    : undefined
+                }
                 observationFile={made.observationFile}
                 taken={taken}
                 typed={work.answers}

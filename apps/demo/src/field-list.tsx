@@ -62,7 +62,7 @@ interface FieldListProps {
   readonly find: string
   readonly onFind: (find: string) => void
   readonly example: OpenedId
-  /** The fields the version before was said to have observations of, and this one has not. */
+  /** The fields something was said of in the version before, and nothing is in this one. */
   readonly gone: readonly string[]
   readonly words: Words
 }

@@ -10,7 +10,7 @@ import { useMemo, useState, useSyncExternalStore } from 'react'
 import { engineFor } from './engine.js'
 import { open, type Letters, type Opened, type OpenedId } from './examples.js'
 import { questionnaireOf, type Sample } from './exports.js'
-import { fittingIn, goneFrom } from './naming.js'
+import { fittingIn, goneFrom, saidIn } from './naming.js'
 import { nextContext, ownSample } from './own.js'
 import type { Language } from './words/index.js'
 
@@ -20,7 +20,7 @@ export interface Work {
   readonly own: Opened | undefined
   /** The version of it opened before, to compare it with (0040): undefined where there was none. */
   readonly before: Opened | undefined
-  /** The fields the version before was said to have observations of, and the visitor's own form that is open has not (0048). */
+  /** The fields something was said of in the version before, and nothing is in the visitor's own form that is open (0048); none once it is said of as many again. */
   readonly gone: readonly string[]
   /** Undefined where formancy's engine does not run the form, which a visitor's own may be. */
   readonly engine: FormEngine | undefined
@@ -43,11 +43,15 @@ export interface Work {
 interface Kept {
   readonly now: Opened
   readonly before: Opened | undefined
-  /** The fields something was said of that `now` has not. */
-  readonly gone: readonly string[]
+  /** The fields something was said of before and nothing is of `now`, and of how many something was said then. */
+  readonly gone: { readonly keys: readonly string[]; readonly said: number }
 }
 
 const NONE: readonly string[] = []
+const NOTHING_GONE = { keys: NONE, said: 0 }
+
+/** What is still gone of what was said: nobody has said as much again. */
+const stillGone = ({ now, gone }: Kept): readonly string[] => (saidIn(now.sample.questionnaireContext.observations).length < gone.said ? gone.keys : NONE)
 
 interface State {
   readonly opened: Opened
@@ -104,7 +108,7 @@ export function useWork(sample: Sample, letters: Letters, language: Language): W
     const opened = open('sample', sample, letters)
     return { opened, own: undefined, kept: new Map(), left: undefined, engine: engineOf(opened, language, opened.sample.answers), generation: 0, language }
   })
-  const keep = (was: State, now: Opened, before: Opened | undefined, gone = was.kept.get(idOf(now))?.gone ?? NONE): Pick<State, 'own' | 'kept'> => ({
+  const keep = (was: State, now: Opened, before: Opened | undefined, gone = was.kept.get(idOf(now))?.gone ?? NOTHING_GONE): Pick<State, 'own' | 'kept'> => ({
     own: idOf(now),
     kept: new Map(was.kept).set(idOf(now), { now, before, gone }),
   })
@@ -130,7 +134,7 @@ export function useWork(sample: Sample, letters: Letters, language: Language): W
     opened,
     own,
     before: mine?.before,
-    gone: opened.id === 'own' ? (mine?.gone ?? NONE) : NONE,
+    gone: opened.id === 'own' && mine !== undefined ? stillGone(mine) : NONE,
     engine,
     generation,
     answers,
@@ -145,7 +149,8 @@ export function useWork(sample: Sample, letters: Letters, language: Language): W
       const started = engineOf(blank, language, undefined)
       const first = started === undefined ? {} : (started.value() as Sample['answers'])
       const next = { ...blank, sample: { ...blank.sample, answers: first } }
-      const gone = goneFrom(form, before?.now.sample.questionnaireContext.observations)
+      const { observations } = before?.now.sample.questionnaireContext ?? {}
+      const gone = { keys: goneFrom(observations, next.sample.questionnaireContext.observations), said: saidIn(observations).length }
       setState((was) => ({ ...was, ...keep(was, next, versionBefore(next, before), gone) }))
       return start(next, started)
     },

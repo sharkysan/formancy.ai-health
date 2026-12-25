@@ -242,6 +242,7 @@ export const de = {
     madeOfYours: (maker) =>
       `Aus den Antworten erstellt von ${maker}. Was es misst, haben Sie angegeben, und die behandelte Person ist erfunden. In Ihrer Anwendung sagt beides der Aufruf.`,
     answer: 'Im Formular beantworten',
+    toMissing: 'Zur fehlenden Antwort',
     cannot: {
       answerless: 'Aus diesem Feld kann keine Observation entstehen: Es hat keine Antwort, die in einer stehen könnte.',
       repeated: 'Aus diesem Feld kann keine Observation entstehen: Es wird für jede Zeile einmal gefragt, und eine Observation würde nicht sagen, für welche.',
@@ -275,8 +276,8 @@ export const de = {
     none: 'Keine',
     system: 'Codesystem',
     systemIs: 'Seine URI: die von LOINC oder eine eigene.',
-    left: 'Keine Komponente werden können Felder, die mit einer Antwort beginnen, mehrere annehmen oder für jede Zeile gefragt werden:',
-    gone: (keys) => `Als Observation angegeben waren auch Felder, die diese Version nicht hat: ${keys}. Diese Angaben sind weg.`,
+    left: 'Diese Felder können keine Komponente werden, weil sie mit einer Antwort beginnen, mehrere annehmen oder für jede Zeile gefragt werden:',
+    gone: (keys) => `Diese Angaben zu Observations passen nicht mehr zu dieser Version und sind weg: ${keys}.`,
     needs: {
       code: 'Geben Sie den Code an.',
       unit: 'Eine Zahl braucht ihre Einheit, zum Beispiel kg.',

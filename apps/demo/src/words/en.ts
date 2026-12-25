@@ -235,8 +235,9 @@ export const en = {
         ? 'Not yet: Observations are made of completed answers, and one required answer is still missing.'
         : `Not yet: Observations are made of completed answers, and ${String(count)} required answers are still missing.`,
     madeOfYours: (maker) =>
-      `Made from the answers by ${maker}. What it measures is what you said, and the patient is made up. In your application, the call says both.`,
+      `Made from the answers by ${maker}. You said what it measures, and the patient is made up. In your application, the call says both.`,
     answer: 'Answer it in the form',
+    toMissing: 'To the missing answer',
     cannot: {
       answerless: 'No Observation can be made of this field: it has no answer that one could hold.',
       repeated: 'No Observation can be made of this field: it is asked once for each row, and an Observation would not say for which.',
@@ -270,12 +271,12 @@ export const en = {
     none: 'None',
     system: 'Code system',
     systemIs: 'Its URI: LOINC’s, or one of your own.',
-    left: 'Fields that start with an answer, take several, or are asked for each row cannot be components:',
-    gone: (keys) => `Fields this version does not have were said to be observations too: ${keys}. What was said of them is gone.`,
+    left: 'These fields cannot be components, since they start with an answer, take several, or are asked for each row:',
+    gone: (keys) => `What you said of these fields as observations no longer applies to this version, and is gone: ${keys}.`,
     needs: {
       code: 'Enter the code.',
       unit: 'A number needs its unit, such as kg.',
-      category: 'Choose a category: the group around it has one, which would else be this one’s too.',
+      category: 'Choose a category: the group around it has one, which would otherwise apply here too.',
       system: 'Enter the code system as a URI without spaces, such as http://loinc.org.',
       components: 'Give at least one field of the group a code.',
     },

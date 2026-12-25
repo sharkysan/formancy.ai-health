@@ -264,6 +264,7 @@ export const it = {
     madeOfYours: (maker) =>
       `Fatta dalle risposte da ${maker}. Che cosa misura lo avete indicato voi, e la persona curata è inventata. Nella vostra applicazione dice entrambe le cose la chiamata.`,
     answer: 'Rispondere nel modulo',
+    toMissing: 'Alla risposta mancante',
     cannot: {
       answerless: 'Da questo campo non si può ricavare nessun’Observation: non ha una risposta che possa contenere.',
       repeated: 'Da questo campo non si può ricavare nessun’Observation: è chiesto una volta per ogni riga, e un’Observation non direbbe per quale.',
@@ -287,7 +288,7 @@ export const it = {
     codeIs: 'Per esempio 29463-7 per il peso corporeo in LOINC.',
     groupCodeIs: 'Per esempio 85354-9 per una pressione arteriosa in LOINC.',
     display: 'Denominazione',
-    displayIs: 'Come sta nel sistema di codici. Un codice LOINC va accompagnato dalla sua.',
+    displayIs: 'Come sta nel sistema di codici. Un codice LOINC va accompagnato dalla sua denominazione.',
     unit: 'Unità come codice UCUM',
     unitIs: 'Per esempio kg o mm[Hg], e 1 per un conteggio.',
     unitText: 'Unità come viene mostrata',
@@ -297,8 +298,8 @@ export const it = {
     none: 'Nessuna',
     system: 'Sistema di codici',
     systemIs: 'Il suo URI: quello di LOINC, o uno vostro.',
-    left: 'I campi che iniziano con una risposta, ne accettano più di una o sono chiesti per ogni riga non possono essere componenti:',
-    gone: (keys) => `Erano indicati come Observation anche campi che questa versione non ha: ${keys}. Quelle indicazioni sono perse.`,
+    left: 'Questi campi non possono essere componenti, perché iniziano con una risposta, ne accettano più di una o sono chiesti per ogni riga:',
+    gone: (keys) => `Ciò che avevate indicato di questi campi come Observation non vale più per questa versione ed è perso: ${keys}.`,
     needs: {
       code: 'Indicate il codice.',
       unit: 'Un numero ha bisogno della sua unità, per esempio kg.',

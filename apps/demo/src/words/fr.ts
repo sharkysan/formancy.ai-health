@@ -249,6 +249,7 @@ export const fr = {
     madeOfYours: (maker) =>
       `Faite à partir des réponses par ${maker}. Ce qu’elle mesure, vous l’avez indiqué, et la personne traitée est fictive. Dans votre application, c’est l’appel qui dit les deux.`,
     answer: 'Répondre dans le formulaire',
+    toMissing: 'À la réponse manquante',
     cannot: {
       answerless: 'Aucune Observation ne peut être faite de ce champ : il n’a pas de réponse qu’elle puisse contenir.',
       repeated: 'Aucune Observation ne peut être faite de ce champ : il est demandé une fois par ligne, et une Observation ne dirait pas pour laquelle.',
@@ -272,7 +273,7 @@ export const fr = {
     codeIs: 'Par exemple 29463-7 pour le poids corporel dans LOINC.',
     groupCodeIs: 'Par exemple 85354-9 pour une tension artérielle dans LOINC.',
     display: 'Libellé',
-    displayIs: 'Tel qu’il figure dans le système de codes. Un code LOINC s’accompagne du sien.',
+    displayIs: 'Tel qu’il figure dans le système de codes. Un code LOINC s’accompagne de son libellé.',
     unit: 'Unité en code UCUM',
     unitIs: 'Par exemple kg ou mm[Hg], et 1 pour un comptage.',
     unitText: 'Unité telle qu’elle s’affiche',
@@ -282,8 +283,8 @@ export const fr = {
     none: 'Aucune',
     system: 'Système de codes',
     systemIs: 'Son URI : celle de LOINC, ou une à vous.',
-    left: 'Les champs qui commencent avec une réponse, en acceptent plusieurs ou sont demandés à chaque ligne ne peuvent pas être des composants :',
-    gone: (keys) => `Des champs que cette version n’a pas étaient aussi indiqués comme Observations : ${keys}. Ces indications sont perdues.`,
+    left: 'Ces champs ne peuvent pas être des composants, car ils commencent avec une réponse, en acceptent plusieurs ou sont demandés à chaque ligne :',
+    gone: (keys) => `Ce que vous aviez indiqué de ces champs comme Observations ne vaut plus pour cette version et est perdu : ${keys}.`,
     needs: {
       code: 'Indiquez le code.',
       unit: 'Un nombre a besoin de son unité, par exemple kg.',

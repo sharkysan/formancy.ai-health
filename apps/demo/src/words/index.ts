@@ -288,8 +288,9 @@ export interface Words {
     readonly unnamed: string
     readonly unfinished: Counted
     readonly madeOfYours: (maker: string) => string
-    /** The way to where it is answered. */
+    /** The ways to where it is answered, and to the required answer that is missing. */
     readonly answer: string
+    readonly toMissing: string
     /** Why none can be made of a field. */
     readonly cannot: Readonly<Record<Unfit, string>>
     readonly unanswered: string
@@ -327,7 +328,7 @@ export interface Words {
     readonly systemIs: string
     /** Before the names of the group's fields that can be no component. */
     readonly left: string
-    /** Of the fields, by key, that something was said of and this version of the form has not. */
+    /** Of the fields, by key, that something was said of and nothing is in this version of the form: it has them no more, or not as they were. */
     readonly gone: (keys: string) => string
     /** What is missing, and what to do: at the input it is typed in. */
     readonly needs: { readonly [Needed in 'code' | 'unit' | 'category' | 'system' | 'components']: string }

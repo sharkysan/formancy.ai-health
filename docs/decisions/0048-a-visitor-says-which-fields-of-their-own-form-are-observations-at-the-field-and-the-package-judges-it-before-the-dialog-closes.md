@@ -54,7 +54,8 @@ can.
 - **The package judges it before the dialog closes.** Its refusal stands at the
   input it is about, and says in the page's words what to do; once, it stands in
   the package's own. The page behind stays as it was. The page checks nothing
-  itself.
+  itself. What was said of other fields is judged with it as far as it is right:
+  one thing wrong keeps the package from the next.
 - **It is not asked where it cannot be.** A text to read, a field in a repeater
   and one that starts with an answer say why no Observation can be made of them.
   That is the package's rule, said a second time by the page: a test asks the
@@ -62,11 +63,12 @@ can.
 - **What was said stands** for the next version of the form, as the rest said
   beside it does
   ([0040](0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md)),
-  for the fields that version has, and the page names those it has not. A field
-  that is another kind of question now, or a group none of whose components is
-  there any more, is refused at its row, as the call would be, and put right
-  from there. Of an earlier version opened to be compared, only what the package
-  takes is said: nobody can put it right there.
+  for the fields that version has. What it no longer fits is named: a field that
+  is gone, a group that is a question now, and the components of a group that is
+  taken apart. A field that is another kind of question now, or a group none of
+  whose components is there any more, is refused at its row, as the call would
+  be, and put right from there. Of an earlier version opened to be compared, only
+  what the package takes is said: nobody can put it right there.
 - **The patient is made up, and appears only then.** No Observation is of nobody.
   Once a field is said to be one, the response and its Observations are of the
   measurements' synthetic patient, a name that is nobody's. Until then the
@@ -74,8 +76,8 @@ can.
   [0039](0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md)
   decided.
 - **None before the answers are complete.** While a required answer is missing
-  the page says so, shows the code and the unit it would be of, and leads to
-  where it is answered.
+  the page says so, shows the code and the unit it would be of, and leads to that
+  answer; and with none missing, to the field's own, where the form shows it.
 - **The program goes on to the Observations** and reads the answers from a file
   of their own, taken along beside it. The program is code somebody keeps, and
   holds nothing that was typed into the form.
@@ -98,8 +100,8 @@ application would have to say, and what comes of it, and takes the call along.
   package takes several of each; a program can say them.
 - **A field renamed loses its code,** and a group the component: the page cannot
   know that it is the same question. It names the fields, and no more.
-- **An observation of its own inside a group that is one** cannot be said here,
-  though the package takes it.
+- **An observation of its own inside a group that is one** cannot be said here of a
+  field that could be its component, though the package takes it.
 - **Of a form refused for something of its own,** the package does not come to
   what is said of its fields: the dialog closes, and a unit missing there is
   refused once the form is put right.

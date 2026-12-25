@@ -26,6 +26,8 @@ export interface Made {
   readonly verdict: Verdict
   /** How many required answers a form of the visitor's own still lacks: its response is in progress while any does. */
   readonly missing: number
+  /** The fields those are of, by key, in the form's order. */
+  readonly lacking: readonly string[]
   /** How many Observations are made; undefined where nothing says that an answer is one. */
   readonly observed: number | undefined
   /** The verdict's refusals, each with what it is about. */
@@ -52,7 +54,13 @@ const jsonOf = (outcome: Outcome | undefined): string | undefined => (outcome?.k
 function answeredIn(
   { id, sample }: Opened,
   answers: unknown,
-): { readonly response: Outcome; readonly document?: Outcome | undefined; readonly observations?: Observed | undefined; readonly missing?: number } {
+): {
+  readonly response: Outcome
+  readonly document?: Outcome | undefined
+  readonly observations?: Observed | undefined
+  readonly missing?: number
+  readonly lacking?: readonly string[]
+} {
   return id === 'own' ? answeredOwnOf(sample, answers) : id === 'vitals' ? answeredVitalsOf(sample, answers) : answeredOf(sample, answers)
 }
 
@@ -60,12 +68,21 @@ function answeredIn(
 const offeredOf = (id: OpenedId): readonly ResultId[] => (id === 'own' ? OF_ONES_OWN : id === 'vitals' ? OF_VITALS : OF_REFERRAL)
 
 /** What is made of `opened` with `answers`: no response where the form is refused, since it would be refused for the form again. */
-function resultsOf(opened: Opened, answers: unknown, placement: Placement): { readonly results: Results; readonly missing: number } {
+function resultsOf(
+  opened: Opened,
+  answers: unknown,
+  placement: Placement,
+): { readonly results: Results; readonly missing: number; readonly lacking: readonly string[] } {
   const { questionnaire } = opened
   const answered = questionnaire.kind === 'made' ? answeredIn(opened, answers) : undefined
   const letter = offeredOf(opened.id).includes('letter') ? letterOf(opened.letter, placement) : undefined
-  const { response, observations, document, missing = 0 } = answered ?? {}
-  return { results: { questionnaire, response, observations, document, letter }, missing }
+  const { response, observations, document, missing = 0, lacking = [] } = answered ?? {}
+  const places = lacking.map((path) => placeOf(path, opened.sample.form, 'response'))
+  return {
+    results: { questionnaire, response, observations, document, letter },
+    missing,
+    lacking: places.flatMap((place) => (place.kind === 'field' ? [place.key] : [])),
+  }
 }
 
 function placedOf(verdict: Verdict, { form, questionnaireContext: { observations } }: Pick<Sample, 'form' | 'questionnaireContext'>): readonly Placed[] {
@@ -125,7 +142,7 @@ export function useMade(
   const { opened, answers, generation } = work
   const { questionnaire } = opened
   const { form } = opened.sample
-  const { results, missing } = useMemo(() => resultsOf(opened, answers, placement), [opened, answers, placement])
+  const { results, missing, lacking } = useMemo(() => resultsOf(opened, answers, placement), [opened, answers, placement])
   const read = useMemo(() => (questionnaire.kind === 'made' ? readOut(questionnaire.json, language) : undefined), [questionnaire, language])
   const rows = useMemo(() => rowsOf(read, form, language), [read, form, language])
   // The answers are changed while they make another response than the example's own do.
@@ -146,6 +163,7 @@ export function useMade(
     offered: offeredOf(id),
     verdict,
     missing,
+    lacking,
     observed: results.observations?.kind === 'made' ? [...results.observations.of.values()].flat().length : undefined,
     refused,
     read,

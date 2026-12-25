@@ -14,8 +14,9 @@ import type { Words } from './words/index.js'
 
 export interface Asking {
   readonly of: 'form' | 'before' | 'details' | 'observation' | undefined
-  /** Of an observation, the field it is asked of. */
+  /** Of an observation, the field it is asked of, and the one it was asked from: that field, or one in its group. */
   readonly key: string
+  readonly from: string
   /** A new number each time something is asked for: a dialog closed may be told so only once the next is open. */
   readonly time: number
   /** What was wrong with the last file or text given. */
@@ -26,7 +27,7 @@ export interface Asking {
   /** For an earlier version of the form that is open. */
   readonly before: () => void
   readonly details: () => void
-  readonly observation: (key: string) => void
+  readonly observation: (key: string, from: string) => void
   readonly taken: (taken: Taken) => void
   /** Reads a file, unless something else is done before it is read. */
   readonly read: (file: File) => void
@@ -35,11 +36,11 @@ export interface Asking {
   readonly done: () => void
 }
 
-const NOTHING = { of: undefined, why: undefined, time: 0, key: '' } as const
+const NOTHING = { of: undefined, why: undefined, time: 0, key: '', from: '' } as const
 
 /** What is asked for just now, and the ways to ask; `toOwn` is told of a form once one is read, `toBefore` of an earlier version asked for. */
 export function useAsking(toOwn: (form: FormSchema) => void, toBefore: (form: FormSchema) => void): Asking {
-  const [asked, setAsked] = useState<Pick<Asking, 'of' | 'why' | 'time' | 'key'>>(NOTHING)
+  const [asked, setAsked] = useState<Pick<Asking, 'of' | 'why' | 'time' | 'key' | 'from'>>(NOTHING)
   const latest = useRef(0)
   const moveOn = useCallback(() => void (latest.current += 1), [])
   const done = useCallback(() => {
@@ -64,14 +65,14 @@ export function useAsking(toOwn: (form: FormSchema) => void, toBefore: (form: Fo
     void formIn(file).then((given) => (mine === latest.current ? taken(given) : undefined))
   }
   const over = useLetGo(read)
-  const ask = (of: Asking['of'], key = '') => setAsked(({ time }) => ({ of, key, why: undefined, time: time + 1 }))
+  const ask = (of: Asking['of'], key = '', from = '') => setAsked(({ time }) => ({ of, key, from, why: undefined, time: time + 1 }))
   return {
     ...asked,
     over,
     form: () => ask('form'),
     before: () => ask('before'),
     details: () => ask('details'),
-    observation: (key) => ask('observation', key),
+    observation: (key, from) => ask('observation', key, from),
     taken,
     read,
     moveOn,
@@ -124,6 +125,7 @@ export function Asked({ asking, form, context, labelOf, onContext, onNamed, word
           form={form}
           context={context}
           field={field}
+          from={asking.from}
           labelOf={labelOf}
           onContext={(next) => {
             onNamed(next)
