@@ -10,6 +10,18 @@ later.
 
 ## Unreleased
 
+- **Forms are read through formancy 0.17.0, was 0.15.0,** exactly as before:
+  the same seven spec versions, the same types and rules. Checking a form no
+  longer takes time by the square of its mistakes. An application that types
+  its forms with `@formancy/spec` moves with it, so that one copy is
+  installed. A submission from a draft resumed on a changed form may now hold
+  set-aside answers in a row, under `__orphaned`; it is refused there, as it
+  was at the top.
+  ([0042](docs/decisions/0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md))
+- **The demo is light,** as formancy.ai's admin is from 0.17.0 on: white sheets
+  on a tinted ground. A field you choose and its lines in the JSON have one
+  colour, on both sides of the page.
+  ([0042](docs/decisions/0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md))
 - **The demo shows measurements.** Beside the referral it opens a second form, a
   weight, a height and a blood pressure, and for the field you choose the
   Observation its answer is in: the code, the value in its unit, and the JSON to

@@ -354,6 +354,16 @@ describe('the items of a response', () => {
   test('refuses a name its form does not have, without repeating it', () => {
     const refusals = refusedAnswers(form([address, contacts]), { 'Erika Muster': 'x', address: { street: 'x' }, contacts: [{ _id: 'r1', Muster: 1 }] })
     expect(refusals).toEqual(['unknown answers', 'unknown answers.address', 'unknown answers.contacts[0]'])
+    // What formancy sets aside when a draft is resumed on a changed form: the
+    // answer to a question that is gone, at the top and, from 0.17.0, in its
+    // row. Left out, nobody would hear that something was answered (0042).
+    const aside = { __orphaned: { fax: 'synthetic' } }
+    expect(
+      refusedAnswers(form([{ key: 'rows', type: 'repeater', fields: [{ key: 'name', type: 'text' }] }]), {
+        ...aside,
+        rows: [{ _id: 'r1', name: 'x', ...aside }],
+      }),
+    ).toEqual(['unknown answers', 'unknown answers.rows[0]'])
   })
 
   // A page scopes no data in formancy: its key is no answer's name, and a

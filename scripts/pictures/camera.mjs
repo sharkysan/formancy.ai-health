@@ -48,7 +48,7 @@ export { digest } from './record.mjs'
  * What a context is opened with, for every scene. The locale is also the
  * language the demo opens in (its words' firstLanguage). Nothing here reads
  * the colour scheme; light is Playwright's default, said, and the room is
- * dark whatever it says (0015).
+ * light whatever it says (0042).
  */
 export const SETTINGS = Object.freeze({ deviceScaleFactor: 2, locale: 'en-US', timezoneId: 'UTC', reducedMotion: 'reduce', colorScheme: 'light', height: 900 })
 

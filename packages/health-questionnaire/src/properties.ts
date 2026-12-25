@@ -1,6 +1,6 @@
 /**
  * What becomes of each property a formancy field or option can carry,
- * decided here once for every property `@formancy/spec` 0.15.0 defines,
+ * decided here once for every property `@formancy/spec` 0.17.0 defines,
  * versions 1 to 7 (0006, 0022, 0023, 0024, 0025, 0026, 0027, 0028):
  *
  * - `mapped`: the mapping reads it, and writes it where SDC has an
