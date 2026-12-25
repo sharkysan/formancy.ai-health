@@ -147,6 +147,16 @@ describe("the page's words", () => {
     }
   })
 
+  // Of the measurements it is the Observations, and there is no CH ORF document to speak of.
+  test('say, once the measurements are changed, that the response and the Observations changed, and nothing else', () => {
+    for (const language of LANGUAGES) {
+      const { remeasured } = WORDS[language].form
+      expect(remeasured, language).toContain('QuestionnaireResponse')
+      expect(remeasured, language).toContain('Observation')
+      expect(remeasured, language).not.toMatch(/CH.ORF|Bundle|Questionnaire(?!Response)/)
+    }
+  })
+
   // The list of fields is a reading of the resource beside it, and the page says
   // what it is not, reviewed in each language for its parts: it is read
   // from the JSON, not from the form; what it does not read is in the JSON

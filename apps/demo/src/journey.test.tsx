@@ -7,13 +7,13 @@ import facts from 'virtual:formancy-health-demo/facts'
 import letter from 'virtual:formancy-health-demo/letter'
 import sample from 'virtual:formancy-health-demo/sample'
 import { Demo } from './demo.js'
-import { EXAMPLES, type ExampleId } from './examples.js'
+import { EXAMPLES, isOnPurpose, type ExampleId, type OnPurpose } from './examples.js'
 import { byFile, FILES, firstOf, PDF_FILE } from './exports.js'
 import { LINKS } from './links.js'
-import { RESULTS, type ResultId } from './results.js'
+import { OF_REFERRAL, type ResultId } from './results.js'
 import { unnamed, violations } from './test-accessible.js'
 import { blobAt, scrolled } from './test-setup.js'
-import { LANGUAGES, WORDS, type Language, type OnPurpose } from './words/index.js'
+import { LANGUAGES, WORDS, type Language } from './words/index.js'
 
 /**
  * A visitor's way through the page, by role and accessible name, in jsdom,
@@ -87,7 +87,7 @@ const json = (file: string): string | undefined => {
 }
 
 /** The corpus file each result is as the page opens. */
-const CORPUS: Readonly<Record<ResultId, string>> = {
+const CORPUS: Readonly<Record<(typeof OF_REFERRAL)[number], string>> = {
   questionnaire: FILES.questionnaire,
   response: FILES.response,
   document: FILES.document,
@@ -111,7 +111,7 @@ describe('the page, as it opens', () => {
     expect(verdict()).toEqual([en.verdict.made])
     expect(screen.getByText(en.form.sample)).toBeDefined()
     expect(screen.queryByRole('button', { name: en.form.reset })).toBeNull()
-    for (const result of RESULTS) {
+    for (const result of OF_REFERRAL) {
       await show(user, result)
       expect(screen.getByRole('region', { name: en[result].heading })).toBeDefined()
       expect(bytesOf(result), result).toBe(json(CORPUS[result]))
@@ -501,7 +501,7 @@ describe('an example broken on purpose', () => {
   test('says the package’s own words in English, marked so, on a German page', async () => {
     const user = userEvent.setup()
     open('de-CH')
-    for (const id of EXAMPLES.filter((each) => each !== 'sample')) {
+    for (const id of EXAMPLES.filter(isOnPurpose)) {
       await choose(user, id, 'de-CH')
       const rule = REFUSED[id].rule
       expect(screen.getByText(rule, { selector: 'code' }).closest('[lang]')?.getAttribute('lang'), id).toBe('en')
@@ -571,6 +571,25 @@ describe('the page in Italian', () => {
     await submit()
     read()
     cleanup()
+    // The measurements reach what a number is told: past its bound, and between its steps.
+    open(language)
+    await choose(user, 'vitals', language)
+    await fill(user, language)
+    const measured = screen.getByRole('region', { name: WORDS[language].form.heading })
+    const labelled = (key: string) => String(sample.vitals.form.i18n?.messages?.[language]?.[`${key}.label`])
+    for (const [key, value] of [
+      ['weight', '401'],
+      ['height', '178.5'],
+      ['systolic', '-1'],
+    ] as const)
+      fireEvent.change(
+        within(measured).getByLabelText((name) => name.startsWith(labelled(key)), { selector: 'input' }),
+        { target: { value } },
+      )
+    await user.click(within(measured).getByRole('button', { name: word }))
+    const walker = document.createTreeWalker(measured, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) drawn.push(walker.currentNode.textContent ?? '')
+    cleanup()
     return (word) => {
       const pattern = word
         .split(PLACEHOLDER)
@@ -602,6 +621,9 @@ describe('the page in Italian', () => {
       'This question needs an answer.',
       'Enter at most {count} characters.',
       'Enter {earliest} or later.',
+      'Enter {min} or more.',
+      'Enter {max} or less.',
+      'Enter a value in steps of {step}.',
     ]
     expect(reached.filter(inEnglish)).toEqual(reached)
     const inItalian = await drawsIn('it')
@@ -617,7 +639,7 @@ describe('the downloads', () => {
   test('are the bytes each result holds, and the PDF the bytes its Bundles carry', async () => {
     const user = userEvent.setup()
     open()
-    for (const result of RESULTS) {
+    for (const result of OF_REFERRAL) {
       await show(user, result)
       expect(new TextDecoder().decode(await downloaded(en.resources.download(CORPUS[result]))), result).toBe(json(CORPUS[result]))
     }

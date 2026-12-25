@@ -1,5 +1,5 @@
 /** The head of the page: the way back to formancy.ai, what is open, what of it is shown, and the page's language. */
-import { EXAMPLES, type OpenedId } from './examples.js'
+import { EXAMPLES, isOnPurpose, type OpenedId } from './examples.js'
 import { Icon } from './icons.js'
 import { LINKS } from './links.js'
 import { LANGUAGES, WORDS, type Language, type Words } from './words/index.js'
@@ -44,7 +44,7 @@ export function Bar({ example, onExample, own, onOpen, view, onView, language, o
           {own === undefined ? null : <option value="own">{words.example.own(own)}</option>}
           {EXAMPLES.map((each) => (
             <option key={each} value={each}>
-              {each === 'sample' ? words.example.sample : words.refused.cases[each].heading}
+              {isOnPurpose(each) ? words.refused.cases[each].heading : words.example[each]}
             </option>
           ))}
         </select>

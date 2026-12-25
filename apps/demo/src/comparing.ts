@@ -1,6 +1,6 @@
 /**
  * The two versions the page compares (0040): a form of the visitor's own
- * with the last other version of it they opened, or the referral with the
+ * with the last other version of it they opened, or an example with the
  * draft it might have been. Made when it is asked for, and kept while both stay.
  */
 import { useMemo } from 'react'
@@ -17,10 +17,10 @@ export type Comparing =
   | { readonly kind: 'unmade'; readonly which: 'before' | 'after' }
   | { readonly kind: 'compared'; readonly comparison: Comparison }
 
-/** `opened` compared with `before`, or, where it is an example, with the referral's draft. */
+/** `opened` compared with `before`, or, where it is an example, with its draft. */
 export function comparing(opened: Opened, before: Opened | undefined, sample: Sample, language: Language): Comparing {
   const after = opened.questionnaire
-  const earlier = opened.id === 'own' ? before?.questionnaire : questionnaireOf(earlierOf(sample))
+  const earlier = opened.id === 'own' ? before?.questionnaire : questionnaireOf(earlierOf(opened.id, sample))
   if (earlier === undefined) return { kind: 'none' }
   if (after.kind !== 'made') return { kind: 'unmade', which: 'after' }
   if (earlier.kind !== 'made') return { kind: 'unmade', which: 'before' }

@@ -9,19 +9,20 @@ import type { Placement } from '@formancy/health-corpus/documents'
 import type { QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
 import { useMemo, type ReactNode } from 'react'
-import { Copy } from './copy.js'
 import { Download } from './download.js'
 import type { FieldTarget } from './engine.js'
-import { PDF_FILE, type Outcome } from './exports.js'
+import { PDF_FILE, type Filled, type Observed, type Outcome } from './exports.js'
 import { whyOf } from './field-list.js'
 import { Icon } from './icons.js'
 import { ItemFacts, Said, Untranslated } from './item-facts.js'
 import { JsonView } from './json-view.js'
 import { itemOf, linesOf, nearest } from './lines.js'
+import { ObservedView } from './observed-view.js'
 import { Pane, type PaneProps } from './pane.js'
 import { ProgramView } from './program-view.js'
-import { MAKERS, RESULTS, type ResultId, type Results, type Shown } from './results.js'
+import { MAKERS, RESULTS, type ResultId, type Results, type Shown, type Single } from './results.js'
 import { placeOf, samePlace, type Place, type Row } from './rows.js'
+import { Take } from './take.js'
 import type { Words } from './words/index.js'
 
 export interface DetailProps extends PaneProps {
@@ -29,8 +30,8 @@ export interface DetailProps extends PaneProps {
   /** Those that can be made of what is open. */
   readonly offered: readonly ResultId[]
   readonly result: Shown
-  /** The file the result shown downloads as. */
-  readonly file: string
+  /** The file a result downloads as. */
+  readonly fileOf: (result: Single) => string
   readonly onResult: (result: Shown) => void
   /** What is chosen in the list, and its row where it is a field's. */
   readonly chosen: Place
@@ -38,14 +39,21 @@ export interface DetailProps extends PaneProps {
   /** The field the form drew for the row, where there is one to lead to. */
   readonly target: FieldTarget | undefined
   readonly onField: () => void
+  /** To the answers, where the Observation of what is chosen would be. */
+  readonly onAnswers: () => void
+  /** What a refusal is about, by its name, and the way there. */
+  readonly nameOf: (place: Place) => string
+  readonly onPlace: (place: Place) => void
   /** To what is said beside a form of the visitor's own, where that is what is chosen. */
   readonly onDetails: (() => void) | undefined
-  /** The lines the last change of an answer brought, of the result shown. */
-  readonly fresh: ReadonlySet<number>
+  /** The lines the last change of an answer brought, of a result or of an Observation. */
+  readonly freshOf: (name: string) => ReadonlySet<number>
   /** The form as it is read, for the place a refusal is about. */
   readonly form: FormSchema
   /** What is said beside the form, which the program that makes its Questionnaire says too. */
   readonly context: QuestionnaireContext
+  /** The measurements, where they are what is open. */
+  readonly measured: Filled | undefined
   readonly letter: { readonly pdf: Uint8Array; readonly report: string; readonly placement: Placement; readonly onPlacement: (placement: Placement) => void }
   readonly isCorpus: (file: string, outcome: Outcome) => boolean
 }
@@ -54,7 +62,7 @@ export interface DetailProps extends PaneProps {
 type ResultProps = DetailProps & { readonly result: ResultId }
 
 export function Detail(props: DetailProps) {
-  const { offered, result, onResult, chosen, row, form, context, words } = props
+  const { offered, result, onResult, chosen, row, form, context, measured, words } = props
   const label = row?.label
   const name = row === undefined ? (chosen.kind === 'field' ? chosen.key : words.places[chosen.kind]) : (label?.text ?? row.key)
   return (
@@ -72,7 +80,7 @@ export function Detail(props: DetailProps) {
           </button>
         ))}
       </div>
-      {result === 'program' ? <ProgramView form={form} context={context} words={words} /> : <Result {...props} result={result} />}
+      {result === 'program' ? <ProgramView form={form} context={context} measured={measured} words={words} /> : <Result {...props} result={result} />}
     </Pane>
   )
 }
@@ -80,12 +88,10 @@ export function Detail(props: DetailProps) {
 /** One result, and what a person takes along of it. */
 function Result(props: ResultProps) {
   const { results, result, letter, words } = props
-  const outcome = results[result]
   return (
     <>
       {result === 'letter' ? <Letter {...letter} words={words} /> : null}
-      <Body {...props} outcome={outcome} />
-      {outcome?.kind === 'made' ? <Take {...props} json={outcome.json} /> : null}
+      <Body {...props} outcome={results[result]} />
     </>
   )
 }
@@ -111,8 +117,16 @@ function Beside({ row, chosen, target, onField, onDetails, name, words }: Detail
   )
 }
 
-function Body(props: ResultProps & { readonly outcome: Outcome | undefined }) {
-  const { outcome, result, results, words } = props
+function Body(props: ResultProps & { readonly outcome: Outcome | Observed | undefined }) {
+  const { outcome, result, results, words, context } = props
+  if (result === 'observations' && results.response?.kind === 'refused')
+    // Why there is no response is why there is no Observation: it is said here, where somebody typing looks.
+    return (
+      <>
+        <Refused {...props} result="response" refusals={results.response.refusals} />
+        <p className="made">{words.observations.notMade}</p>
+      </>
+    )
   if (outcome === undefined) {
     // Not asked for: since what it is made of was refused, or since that failed.
     const failed = RESULTS.some((each) => results[each]?.kind === 'failed')
@@ -124,7 +138,11 @@ function Body(props: ResultProps & { readonly outcome: Outcome | undefined }) {
     case 'refused':
       return <Refused {...props} refusals={outcome.refusals} />
     case 'made':
-      return <Made {...props} json={outcome.json} outcome={outcome} />
+      return 'of' in outcome ? (
+        <ObservedView {...props} observed={outcome} definitions={context.observations} />
+      ) : (
+        <Made {...props} result={result as Single} json={outcome.json} outcome={outcome} />
+      )
   }
 }
 
@@ -134,12 +152,14 @@ function Made({
   result,
   chosen,
   row,
-  fresh,
-  file,
+  freshOf,
+  fileOf,
   isCorpus,
   covering,
+  context,
   words,
-}: ResultProps & { readonly json: string; readonly outcome: Outcome }) {
+}: ResultProps & { readonly result: Single; readonly json: string; readonly outcome: Outcome }) {
+  const [file, fresh] = [fileOf(result), freshOf(result)]
   const focus = useMemo(() => (chosen.kind === 'field' ? itemOf(linesOf(json), chosen.key) : undefined), [json, chosen])
   const label = row?.label
   return (
@@ -155,7 +175,7 @@ function Made({
               <Untranslated wording={label} words={words.readOut} />
             </p>
           ) : null}
-          <ItemFacts item={row.item} words={words.readOut} />
+          <ItemFacts item={row.item} observing={context.observations !== undefined} words={words.readOut} />
         </>
       ) : null}
       <JsonView
@@ -168,6 +188,7 @@ function Made({
         up={covering}
         words={words}
       />
+      <Take file={file} json={json} fresh={fresh} words={words} />
     </>
   )
 }
@@ -176,7 +197,7 @@ function Made({
 const LISTED = 50
 
 /** The refusals, those at the place chosen first; and, of the form, the place of the first of them. */
-function Refused({ result, refusals, chosen, form, covering, words }: ResultProps & { readonly refusals: readonly Refusal[] }) {
+function Refused({ result, refusals, chosen, form, nameOf, onPlace, covering, words }: ResultProps & { readonly refusals: readonly Refusal[] }) {
   const isHere = ({ path }: Refusal) => samePlace(placeOf(path, form, result), chosen)
   const ordered = [...refusals.filter(isHere), ...refusals.filter((each) => !isHere(each))]
   const listed = ordered.slice(0, LISTED)
@@ -192,7 +213,11 @@ function Refused({ result, refusals, chosen, form, covering, words }: ResultProp
           <li key={index}>
             <p>
               <Icon name="refused" />
-              <strong>{whyOf(refusal, words)}</strong>
+              <span>
+                {/* Under the name of the field chosen, one of another field would be read as this one's. */}
+                {isHere(refusal) ? null : <Elsewhere place={placeOf(refusal.path, form, result)} nameOf={nameOf} onPlace={onPlace} />}
+                <strong>{whyOf(refusal, words)}</strong>
+              </span>
             </p>
             {/* The package's own words, unchanged: in English, its rule and its message, which names a path and never a value (health-core's `Refusal`). */}
             <p lang="en">
@@ -209,6 +234,18 @@ function Refused({ result, refusals, chosen, form, covering, words }: ResultProp
       {at === undefined || at === '' ? null : (
         <JsonView key="form" json={json} name={words.results.placeInForm} focus={at} asked={chosen} up={covering} words={words} />
       )}
+    </>
+  )
+}
+
+/** What a refusal is about, where that is not what is chosen: its name, and the way to it. */
+function Elsewhere({ place, nameOf, onPlace }: { readonly place: Place } & Pick<DetailProps, 'nameOf' | 'onPlace'>) {
+  return (
+    <>
+      <button type="button" className="link" onClick={() => onPlace(place)}>
+        {nameOf(place)}
+      </button>
+      {': '}
     </>
   )
 }
@@ -232,19 +269,6 @@ function Letter({ pdf, report, placement, onPlacement, words }: DetailProps['let
           </label>
         ))}
       </fieldset>
-    </div>
-  )
-}
-
-/** What a person takes along: the bytes shown, as a file or on the clipboard, and how many of its lines the last change brought. */
-function Take({ file, fresh, json, words }: DetailProps & { readonly json: string }) {
-  return (
-    <div className="take">
-      {fresh.size === 0 ? null : <p className="brought">{words.results.fresh(fresh.size)}</p>}
-      <Download file={file} bytes={json} type="application/fhir+json">
-        {words.resources.download(file)}
-      </Download>
-      <Copy text={json} label={words.results.copy} words={words.results} />
     </div>
   )
 }

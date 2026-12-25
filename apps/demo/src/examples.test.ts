@@ -1,15 +1,15 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest'
 import { lettersOf, sampleOf } from './build/plugin.js'
-import { EXAMPLES, open, type ExampleId } from './examples.js'
-import { answeredOf, letterOf, questionnaireOf, type Outcome } from './exports.js'
-import { fileOf, MAKERS, RESULTS, verdictOf, type Results } from './results.js'
+import { EXAMPLES, isOnPurpose, open, type ExampleId } from './examples.js'
+import { answeredOf, answeredVitalsOf, letterOf, questionnaireOf, type Outcome } from './exports.js'
+import { fileOf, MAKERS, OF_REFERRAL, verdictOf, type Results } from './results.js'
 import { placeOf } from './rows.js'
 
 /**
  * What the page can open, each run through the packages as built, as the
- * page runs it: the corpus's referral, which is made whole, and the five
- * broken on purpose, each held to exactly the refusal the page says it
+ * page runs it: the corpus's referral and its measurements, which are made
+ * whole, and the five referrals broken on purpose, each held to exactly the refusal the page says it
  * shows -- its rule, at its path, and nothing else.
  */
 const sample = sampleOf()
@@ -18,8 +18,9 @@ const { PDF: plain, 'PDF/A-2b': pdf } = await lettersOf()
 function resultsOf(id: ExampleId): Results {
   const opened = open(id, sample, { pdf, plain })
   const questionnaire = questionnaireOf(opened.sample)
+  if (id === 'vitals') return { questionnaire, ...answeredVitalsOf(opened.sample, opened.sample.answers), document: undefined, letter: undefined }
   const answered = questionnaire.kind === 'made' ? answeredOf(opened.sample, opened.sample.answers) : undefined
-  return { questionnaire, response: answered?.response, document: answered?.document, letter: letterOf(opened.letter, 'data') }
+  return { questionnaire, response: answered?.response, observations: undefined, document: answered?.document, letter: letterOf(opened.letter, 'data') }
 }
 
 /** What each example's verdict is, as `result: rule at path`. */
@@ -29,12 +30,19 @@ const said = (id: ExampleId): string | string[] => {
 }
 
 describe('what the page can open', () => {
+  // The page says what is wrong beside one broken on purpose, and beside no other.
+  test('is told apart by whether it is broken on purpose', () => {
+    expect(EXAMPLES.filter((id) => !isOnPurpose(id))).toEqual(['sample', 'vitals'])
+    expect(isOnPurpose('own')).toBe(false)
+  })
+
   // A name that promises one refusal over a package's other one -- or over
   // a resource the package made after all, a GLN's check digit put right --
   // would show a visitor a refusal that is not the one described.
-  test('is the referral, made whole, and five broken on purpose, each refused for exactly its one rule, at its path', () => {
+  test('is the referral and the measurements, made whole, and five broken on purpose, each refused for exactly its one rule, at its path', () => {
     expect(Object.fromEntries(EXAMPLES.map((id) => [id, said(id)]))).toEqual({
       sample: 'made',
+      vitals: 'made',
       version: ['questionnaire: version at form.specVersion'],
       unmapped: ['questionnaire: unmapped at form.logic.rules[0].cel'],
       ahv: ['document: check-digit at context.patient.ahvn13'],
@@ -87,7 +95,7 @@ describe('what the page can open', () => {
 describe('the verdict', () => {
   const made: Outcome = { kind: 'made', json: '{}' }
   const refused = (path: string): Outcome => ({ kind: 'refused', refusals: [{ rule: 'required', path, message: path }] as never })
-  const all: Results = { questionnaire: made, response: made, document: made, letter: made }
+  const all: Results = { questionnaire: made, response: made, observations: undefined, document: made, letter: made }
 
   // A document not made since its answers were refused is no second thing
   // wrong, and the letter, which no answer touches, is not what to mend first.
@@ -97,7 +105,10 @@ describe('the verdict', () => {
       kind: 'refused',
       result: 'response',
     })
-    expect(verdictOf({ questionnaire: refused('form'), response: undefined, document: undefined, letter: made })).toMatchObject({ result: 'questionnaire' })
+    expect(verdictOf({ questionnaire: refused('form'), response: undefined, observations: undefined, document: undefined, letter: made })).toMatchObject({
+      result: 'questionnaire',
+    })
+    expect(verdictOf({ ...all, observations: refused('answers.a') as Exclude<Outcome, { kind: 'made' }> })).toMatchObject({ result: 'observations' })
   })
 
   // A package that threw refused nothing, and saying it did would name a rule nobody stated.
@@ -112,10 +123,11 @@ describe('the verdict', () => {
     expect(MAKERS).toEqual({
       questionnaire: '@formancy/health-questionnaire',
       response: '@formancy/health-questionnaire',
+      observations: '@formancy/health-questionnaire',
       document: '@formancy/health-ch',
       letter: '@formancy/health-document',
     })
-    const files = [...RESULTS.map((id) => fileOf(id, 'data')), fileOf('letter', 'binary')]
+    const files = [...OF_REFERRAL.map((id) => fileOf(id, 'data')), fileOf('letter', 'binary')]
     expect(new Set(files).size).toBe(5)
   })
 })

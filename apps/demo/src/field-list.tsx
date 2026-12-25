@@ -9,7 +9,7 @@ import type { Refusal } from '@formancy/health-core'
 import { foldForMatch } from '@formancy/spec'
 import { useId, useMemo } from 'react'
 import { Choice, listed, type Chooses } from './choice.js'
-import type { OpenedId } from './examples.js'
+import { isOnPurpose, type OpenedId } from './examples.js'
 import { Icon } from './icons.js'
 import { Condition, Said, Untranslated } from './item-facts.js'
 import type { ReadOut } from './read-out.js'
@@ -71,11 +71,13 @@ export function FieldList({ rows: all, read, title, refused, chosen, onChoose, o
   const order: readonly Place[] = [...above, ...rows.map(({ key }): Place => ({ kind: 'field', key }))]
   const { onKeyDown, choice } = listed(order, chosen, onChoose, onPress)
   const at = (place: Place) => placed.get(placeId(place)) ?? NONE
-  // When a field is shown is the Questionnaire's to say: of the form's own fields a column of it, empty, would say always.
-  const conditions = read?.ok === true
+  // When a field is shown and what its answer is a measurement of are the
+  // Questionnaire's to say: a column of either stands where a field has one,
+  // since an empty one of the form's own fields would say always, or none.
+  const columns = { conditions: all.some(({ item }) => (item?.conditions.length ?? 0) > 0), codes: all.some(({ item }) => (item?.codes.length ?? 0) > 0) }
   return (
     <>
-      {example === 'sample' || example === 'own' ? null : <p className="note">{words.refused.cases[example].what}</p>}
+      {isOnPurpose(example) ? <p className="note">{words.refused.cases[example].what}</p> : null}
       {read?.ok === true ? null : <p className="note">{read === undefined ? words.list.fromForm : words.readOut.unread}</p>}
       {all.length <= SEARCHED ? null : (
         <label className="find">
@@ -83,7 +85,7 @@ export function FieldList({ rows: all, read, title, refused, chosen, onChoose, o
           <input type="search" autoComplete="off" value={find} onChange={(event) => onFind(event.target.value)} />
         </label>
       )}
-      <table className={conditions ? undefined : 'own'}>
+      <table className={columns.conditions ? undefined : 'own'}>
         <caption>{read?.ok === true && read.title !== undefined ? <Title wording={read.title} words={words} /> : <strong>{title}</strong>}</caption>
         <thead>
           <tr>
@@ -95,7 +97,17 @@ export function FieldList({ rows: all, read, title, refused, chosen, onChoose, o
             <th scope="col" className="required">
               {words.readOut.required}
             </th>
-            {conditions ? (
+            {columns.codes ? (
+              <>
+                <th scope="col" className="code">
+                  {words.readOut.code}
+                </th>
+                <th scope="col" className="unit">
+                  {words.readOut.unit}
+                </th>
+              </>
+            ) : null}
+            {columns.conditions ? (
               <th scope="col" className="when">
                 {words.readOut.shownWhen}
               </th>
@@ -107,7 +119,14 @@ export function FieldList({ rows: all, read, title, refused, chosen, onChoose, o
             <PlaceRow key={place.kind} name={place.kind === 'field' ? '' : words.places[place.kind]} refused={at(place)} choice={choice(place)} words={words} />
           ))}
           {rows.map((row) => (
-            <FieldRow key={row.key} row={row} refused={at({ kind: 'field', key: row.key })} choice={choice({ kind: 'field', key: row.key })} words={words} />
+            <FieldRow
+              key={row.key}
+              row={row}
+              columns={columns}
+              refused={at({ kind: 'field', key: row.key })}
+              choice={choice({ kind: 'field', key: row.key })}
+              words={words}
+            />
           ))}
         </tbody>
       </table>
@@ -131,12 +150,12 @@ function Title({ wording, words }: { readonly wording: NonNullable<Extract<ReadO
 const classOf = (chosen: boolean, refused: boolean): string => [...(chosen ? ['chosen'] : []), ...(refused ? ['bad'] : [])].join(' ')
 
 /** The row of what no field is about: the form as a whole, the referral's details, the letter. */
-function PlaceRow({ name, refused, choice, words }: Omit<FieldRowProps, 'row'> & { readonly name: string }) {
+function PlaceRow({ name, refused, choice, words }: Omit<FieldRowProps, 'row' | 'columns'> & { readonly name: string }) {
   const why = useId()
   return (
     <>
       <tr className={classOf(choice.chosen, true)} onClick={() => choice.onPress(choice.place)}>
-        <td colSpan={5}>
+        <td colSpan={7}>
           <Choice {...choice} why={why}>
             {name}
           </Choice>
@@ -149,6 +168,8 @@ function PlaceRow({ name, refused, choice, words }: Omit<FieldRowProps, 'row'> &
 
 interface FieldRowProps {
   readonly row: Row
+  /** Which of the columns that not every form has are there. */
+  readonly columns: { readonly conditions: boolean; readonly codes: boolean }
   readonly refused: readonly Placed[]
   readonly choice: Chooses
   readonly words: Words
@@ -157,7 +178,7 @@ interface FieldRowProps {
 /** How deep a row is drawn at most: deeper ones stand at this depth, since a class says it and no style is written by a script. */
 const DEEPEST = 4
 
-function FieldRow({ row, refused, choice, words }: FieldRowProps) {
+function FieldRow({ row, columns, refused, choice, words }: FieldRowProps) {
   const { label, item } = row
   const bad = refused.length > 0
   const why = useId()
@@ -177,17 +198,27 @@ function FieldRow({ row, refused, choice, words }: FieldRowProps) {
           <code>{row.type}</code>
         </td>
         <td className="required">{row.required ? words.readOut.yes : ''}</td>
-        {item === undefined ? null : (
+        {columns.codes ? (
+          <>
+            <td className="code">
+              {item?.codes.map(({ code }) => (
+                <code key={code}>{code}</code>
+              ))}
+            </td>
+            <td className="unit">{item?.unit}</td>
+          </>
+        ) : null}
+        {columns.conditions ? (
           <td className="when">
-            {item.behaviour === undefined ? null : `${words.readOut.joined[item.behaviour]} `}
-            {item.conditions.map((condition, index) => (
+            {item?.behaviour === undefined ? null : `${words.readOut.joined[item.behaviour]} `}
+            {item?.conditions.map((condition, index) => (
               <span key={index}>
                 {index === 0 ? '' : ', '}
                 <Condition condition={condition} words={words.readOut} />
               </span>
             ))}
           </td>
-        )}
+        ) : null}
       </tr>
       <Why id={why} refused={refused} chosen={choice.chosen} words={words} />
     </>
@@ -199,7 +230,7 @@ function Why({ id, refused, chosen, words }: { readonly id: string; readonly ref
   if (refused.length === 0) return null
   return (
     <tr className={`why ${classOf(chosen, false)}`}>
-      <td colSpan={5} id={id}>
+      <td colSpan={7} id={id}>
         {[...new Set(refused.map(({ refusal }) => whyOf(refusal, words)))].map((why) => (
           <p key={why}>{why}</p>
         ))}

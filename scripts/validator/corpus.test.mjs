@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { chOrfContext, chOrfDocument } from './ch-orf.mjs'
 import { corpus, documentResponse } from './corpus.mjs'
+import { demoVitals, demoVitalsAnswers, demoVitalsContext, DEMO_VITALS_NAMES, demoVitalsResponseContext } from './demo-vitals.mjs'
 import { DEMO_NAMES, demoChOrfContext, demoReferral, demoReferralAnswers, demoReferralContext, demoResponseContext } from './demo-referral.mjs'
 import {
   intake,
@@ -531,13 +532,30 @@ describe('the corpus of the validator gate', () => {
     expect(core.writeJson(carried)).toBe(core.writeJson(resource('questionnaireresponse-demo-referral.json')))
   })
 
+  // The demo's measurements are the packages' too (0047), and an
+  // Observation is there for each field its host names, and for no other.
+  test("holds the demo's measurements as the packages made them of its form", () => {
+    const entries = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch })
+    const resource = (file) => entries.filter((entry) => entry.file === file)[0]?.resource
+    expect(resource('questionnaire-demo-vitals.json')).toEqual(exported(demoVitals, demoVitalsContext).questionnaire)
+    expect(resource('questionnaireresponse-demo-vitals.json')).toEqual(answered(demoVitals, demoVitalsAnswers, demoVitalsResponseContext))
+    const taken = questionnairePackage.toObservations(demoVitals, demoVitalsAnswers, demoVitalsResponseContext, { reference: DEMO_VITALS_NAMES.response })
+    expect(taken.observations?.map(({ linkId }) => linkId)).toEqual(Object.keys(demoVitalsContext.observations))
+    for (const { linkId, observation } of taken.observations) expect(resource(`observation-demo-${linkId}.json`), linkId).toEqual(observation)
+  })
+
   // The demo shows its form in the languages of its catalogues, and the
   // Questionnaire carries the languages its host asks for: were the two
   // to part, the page would offer a language the Questionnaire it shows
   // beside the form is not in, or leave out one it is.
-  test("holds the demo's form in exactly the languages its host publishes it in, its default first", () => {
-    expect(Object.keys(demoReferral.i18n.messages)).toEqual(demoReferralContext.languages)
-    expect(demoReferral.i18n.defaultLocale).toBe(demoReferralContext.languages[0])
+  test("holds each of the demo's forms in exactly the languages its host publishes it in, its default first", () => {
+    for (const [form, { languages }] of [
+      [demoReferral, demoReferralContext],
+      [demoVitals, demoVitalsContext],
+    ]) {
+      expect(Object.keys(form.i18n.messages), form.id).toEqual(languages)
+      expect(form.i18n.defaultLocale, form.id).toBe(languages[0])
+    }
     const written = core.writeJson(exported(demoReferral, demoReferralContext).questionnaire)
     for (const language of demoReferralContext.languages.slice(1)) expect(written).toContain(`{"url":"lang","valueCode":"${language}"}`)
   })

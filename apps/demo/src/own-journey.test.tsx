@@ -430,7 +430,8 @@ describe('what is said beside it', () => {
     await user.clear(field(en.details.languages))
     await user.type(field(en.details.languages), 'de_CH')
     await user.click(button(en.details.apply))
-    await user.click(screen.getByRole('button', { name: en.places.details }))
+    // Its row in the list, and not the way there from the refusal beside it.
+    await user.click(within(screen.getByRole('table')).getByRole('button', { name: en.places.details }))
     await user.click(within(screen.getByRole('region', { name: en.questionnaire.heading })).getByRole('button', { name: en.details.change }))
     await user.clear(field(en.details.languages))
     await user.click(button(en.details.apply))
