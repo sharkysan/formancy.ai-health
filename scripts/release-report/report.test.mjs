@@ -600,15 +600,16 @@ describe('the install gate', () => {
   // defect below stays true.
   test('fails the run when a project the plan names has no record, or one it does not name has', () => {
     const consumers = (inputs) => job(inputs, 'install').install.consumers
-    expect(withDefect((inputs) => consumers(inputs).pop())).toEqual([
+    expect(withDefect((inputs) => consumers(inputs).splice(1, 1))).toEqual([
       'the install gate has no record of its guide project, which scripts/install-hosts.mjs plans',
     ])
     expect(withDefect((inputs) => (job(inputs, 'install').install.consumers = []))).toEqual([
       'the install gate has no record of its node project, which scripts/install-hosts.mjs plans',
       'the install gate has no record of its guide project, which scripts/install-hosts.mjs plans',
+      'the install gate has no record of its browser project, which scripts/install-hosts.mjs plans',
     ])
-    expect(withDefect((inputs) => consumers(inputs).push({ ...structuredClone(consumers(inputs)[0]), project: 'browser' }))).toEqual([
-      'the install gate recorded a browser project, which scripts/install-hosts.mjs does not plan',
+    expect(withDefect((inputs) => consumers(inputs).push({ ...structuredClone(consumers(inputs)[0]), project: 'deno' }))).toEqual([
+      'the install gate recorded a deno project, which scripts/install-hosts.mjs does not plan',
     ])
     expect(withDefect((inputs) => consumers(inputs).push(structuredClone(consumers(inputs)[0])))).toEqual([
       'the install gate recorded its node project 2 times, where it runs each once',
@@ -641,6 +642,42 @@ describe('the install gate', () => {
     expect(withDefect((inputs) => (consumers(inputs)[0].guide = structuredClone(consumers(inputs)[1].guide)))).toEqual([
       'the install gate gave its node project docs/getting-started.md’s node blocks, which scripts/install-hosts.mjs plans no project but the guide’s to build',
     ])
+  })
+
+  // The gate leaves out a browser that does not run on its machine, or that
+  // FORMANCY_BROWSERS does not name, and passes: what keeps that from being
+  // a skip in CI is this, as it is for the demo's gate (0014). A machine
+  // that is not Linux runs no WebKit, and its report allows `browser`
+  // missing, in its banner; what is allowed is the browser left out, and
+  // nothing a command of the same project did not do.
+  test('fails the run when its page was not run in a browser the gates run in, unless browser is allowed missing', () => {
+    const steps = (inputs) => job(inputs, 'install').install.consumers[2].steps
+    const leftOut = (inputs) => (steps(inputs)[5] = { step: 'run in WebKit', browser: 'webkit', done: false, said: null })
+    const unrun = 'the install gate’s browser project did not finish: run in WebKit'
+    expect(withDefect(leftOut)).toEqual([unrun])
+    const allowed = (change) =>
+      withDefect((inputs) => {
+        inputs.allowMissing = ['browser']
+        change(inputs)
+      })
+    expect(allowed(leftOut)).toEqual([])
+    expect(allowed((inputs) => (steps(inputs)[2].done = false))).toEqual(['the install gate’s browser project did not finish: bundle'])
+  })
+
+  // "The same bytes in Firefox" is a claim about the build that ran. A step
+  // that launched another browser, another build than Playwright pins, or
+  // did not say what it launched, claims it of a browser nobody ran.
+  test('fails the run when its page ran in another browser than the step names, or than Playwright pins', () => {
+    const firefox = (inputs) => job(inputs, 'install').install.consumers[2].steps[4]
+    const which = 'the install gate’s browser project, "run in Firefox",'
+    expect(withDefect((inputs) => delete firefox(inputs).launched)).toEqual([`${which} says no browser was launched`])
+    expect(withDefect((inputs) => (firefox(inputs).launched = { name: 'chromium', version: '156.0.8078.4', headless: true }))).toEqual([
+      `${which} launched chromium, not Firefox`,
+    ])
+    expect(withDefect((inputs) => (firefox(inputs).launched.version = '156.0'))).toEqual([
+      `${which} launched firefox 156.0, not the firefox 157.0 Playwright 1.64.1 pins`,
+    ])
+    expect(withDefect((inputs) => (firefox(inputs).playwright = '1.63.0'))).toEqual([`${which} ran Playwright 1.63.0, where the checkout installs 1.64.1`])
   })
 
   // The plan the report holds the gate to is install-hosts.mjs's, read by

@@ -110,27 +110,41 @@ describe('the limitations a run shows', () => {
     ])
   })
 
-  // The packed packages ran under Node and nowhere else; with no install
-  // gate, nothing ran them at all. The demo's browser gate ran the packages
-  // in a browser as the workspace builds them, never the tarballs, and the
-  // sentence says which browser from what the gate recorded, or that none
-  // ran: a reader must not take the browser gate for a gate of the packages.
-  test('say the packed packages ran under Node alone, or not at all, and where the demo ran them as built', () => {
+  // Where the packed packages ran: under Node, and in each browser the
+  // install gate opened its page in, by the version the step launched; the
+  // demo's gate ran the packages as the workspace builds them, and a reader
+  // must not take it for a gate of the packages. A browser the install gate
+  // left out is not named, with none it says no gate ran them in a browser,
+  // and with no install gate nothing ran them at all.
+  test('say where the packed packages ran, or that nothing did, and where the demo ran them as built', () => {
+    const demo =
+      'the browser gate ran the demo, which bundles the packages as the workspace builds them, in Chromium 156.0.8078.4, Firefox 157.0 and WebKit 27.2 alone'
+    const none = 'no gate ran the packed packages in a browser.'
+    const leaving =
+      (...left) =>
+      (inputs) => {
+        for (const step of job(inputs, 'install').install.consumers[2].steps)
+          if (left.some((name) => step.step === `run in ${name}`)) Object.assign(step, { done: false, said: null, launched: undefined })
+      }
     expect(derivedLimitations(report())).toContain(
-      'The install gate ran the packed packages under Node v22.20.0 alone; the browser gate ran the demo, which bundles the packages as the workspace builds them, in Chromium 156.0.8078.4, Firefox 157.0 and WebKit 27.2 alone; no gate ran the packed packages in a browser.',
+      `The install gate ran the packed packages under Node v22.20.0 and, bundled by Vite 8.4.4, in Chromium 156.0.8078.4, Firefox 157.0 and WebKit 27.2, where one program made the bytes it made under Node; no gate ran them in another engine or as another bundler bundles them; ${demo}.`,
+    )
+    expect(derivedLimitations(report(leaving('WebKit')))).toContain(
+      `The install gate ran the packed packages under Node v22.20.0 and, bundled by Vite 8.4.4, in Chromium 156.0.8078.4 and Firefox 157.0, where one program made the bytes it made under Node; no gate ran them in another engine or as another bundler bundles them; ${demo}.`,
+    )
+    expect(derivedLimitations(report(leaving('Chromium', 'Firefox', 'WebKit')))).toContain(
+      `The install gate ran the packed packages under Node v22.20.0 alone; ${demo}; ${none}`,
     )
     expect(derivedLimitations(report((inputs) => (job(inputs, 'install').install = null)))).toContain(
-      'No install gate ran the packed packages in this run; the browser gate ran the demo, which bundles the packages as the workspace builds them, in Chromium 156.0.8078.4, Firefox 157.0 and WebKit 27.2 alone; no gate ran the packed packages in a browser.',
+      `No install gate ran the packed packages in this run; ${demo}; ${none}`,
     )
     expect(
       derivedLimitations(
         report((inputs) => {
           for (const leg of ['browser-chromium', 'browser-firefox', 'browser-webkit']) job(inputs, leg).browserGates = []
         }),
-      ),
-    ).toContain(
-      'The install gate ran the packed packages under Node v22.20.0 alone; no browser gate ran the demo, which bundles the packages as the workspace builds them; no gate ran the packed packages in a browser.',
-    )
+      ).find((sentence) => sentence.startsWith('The install gate ran the packed packages')),
+    ).toMatch(/; no browser gate ran the demo, which bundles the packages as the workspace builds them\.$/)
   })
 
   // A conformance claim is the validator, the registered packages and the
@@ -250,14 +264,23 @@ describe('the Markdown', () => {
 
   // The install gate ran a project per host install-hosts.mjs plans; the
   // report says which, what each installed beside the tarballs, whether it
-  // ran the guide's blocks, and what the guide's runner said when it held
-  // the program's output to the guide's -- never a count typed here.
-  test('shows each project of the install gate, and what the guide’s run said', () => {
+  // ran the guide's blocks, what the guide's runner said when it held the
+  // program's output to the guide's -- never a count typed here -- and, of
+  // the page, what each browser launched and said, or that it was not run.
+  test('shows each project of the install gate, what the guide’s run said, and the page in each browser', () => {
     const markdown = renderContent(report())
     const results = markdown.slice(markdown.indexOf('## Results'), markdown.indexOf('## Validator'))
-    expect(results).toContain('The install gate passed with npm 10.9.0 on Node v22.20.0, in the 2 plain npm projects `scripts/install-hosts.mjs` plans:')
+    expect(results).toContain('The install gate passed with npm 10.9.0 on Node v22.20.0, in the 3 plain npm projects `scripts/install-hosts.mjs` plans:')
     expect(results).toContain('| node | `consume.ts`: type-check, run | the tarballs alone | none | yes |')
     expect(results).toContain('| guide | `guide-node.ts`: type-check, guide: run | @formancy/spec 0.5.0, @formancy/report-spec 0.1.0 | node, 2 blocks | yes |')
+    expect(results).toContain(
+      '| browser | `browser/made.ts`: type-check, run, bundle, run in Chromium, run in Firefox, run in WebKit | the tarballs alone | none | yes |',
+    )
+    expect(results).toContain('| browser | Firefox | firefox 157.0, headless | 1.64.1 | ok: Firefox 157.0 made the same 58 texts, the same 629315 bytes |')
+    const left = renderContent(
+      report((inputs) => (job(inputs, 'install').install.consumers[2].steps[5] = { step: 'run in WebKit', browser: 'webkit', done: false, said: null })),
+    )
+    expect(left).toContain('| browser | WebKit | none | not recorded | not run |')
     expect(results).toContain(
       'The last step of the `guide` project, which builds the guide, said: ok: the guide’s program ran and printed the 2 lines the guide shows it printing',
     )

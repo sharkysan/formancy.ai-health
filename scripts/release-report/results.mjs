@@ -325,9 +325,11 @@ function pdfaOf(pdfa) {
 
 /**
  * One project of the install gate, from its entry in install.json: what it
- * checked, what it installed beside the tarballs, the guide's blocks it was
- * given, what it did not finish -- npm's install, or each step not done --
- * and what its last step said once every step passed.
+ * checked, what it installed beside the tarballs and what it was checked
+ * with, the guide's blocks it was given, what it did not finish -- npm's
+ * install, or each step not done -- each browser its page was to run in,
+ * with what the step launched and said (0044), and what its last step said
+ * once every step passed.
  */
 function projectOf(consumer) {
   const steps = Array.isArray(consumer.steps) ? consumer.steps : []
@@ -337,7 +339,18 @@ function projectOf(consumer) {
     project: consumer.project ?? null,
     consumer: consumer.consumer ?? null,
     installed: consumer.installed ?? {},
+    tools: consumer.tools ?? {},
     steps: steps.map((step) => String(step.step)),
+    pages: steps
+      .filter((step) => step.browser !== undefined)
+      .map((step) => ({
+        step: String(step.step),
+        browser: step.browser,
+        done: step.done === true,
+        launched: step.launched ?? null,
+        playwright: step.playwright ?? null,
+        said: step.said ?? null,
+      })),
     guide: consumer.guide == null ? null : { kind: consumer.guide.kind ?? null, blocks },
     unfinished,
     passed: unfinished.length === 0,

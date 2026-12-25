@@ -136,7 +136,9 @@ is review's. This section names the larger costs without restating them.
 - **The demo's browser gate runs Chromium, Firefox and WebKit**, WebKit as
   its Linux port, not Safari, and no screen reader; a browser added to
   [`scripts/browsers.mjs`](../../scripts/browsers.mjs) is a leg of the
-  `browser` job and one the report then expects results in. In WebKit
+  `browser` job, a download of the `install` job's, whose page runs in it
+  too ([0044](../decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md)),
+  and one the report then expects results in of both. In WebKit
   27.2 as Playwright 1.64.1 built it, the page's console logs an error for
   each select, WebKit refusing a style of its own under the page's policy,
   which is not loosened for it; as Playwright 1.66.0 builds it, which is

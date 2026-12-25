@@ -14,11 +14,11 @@ name: Gates
 # types, packaging, licences and the repository's guards (`verify`); each
 # package's suite on a runner of its own (`test`); what jsdom cannot see of
 # the demo, in Chromium, Firefox and WebKit, a leg each (`browser`, 0012,
-# 0014); the packed tarballs in a project
-# that is not this one (`install`); and the FHIR resources the packages
-# write, judged by the HL7 FHIR validator against pinned guide packages
-# (`validator`, 0005). A job added here is one the report expects results
-# from: it needs a collect step, and collect.mjs a reader for it.
+# 0014); the packed tarballs in projects that are not this one, under Node
+# and in the same three browsers (`install`, 0044); and the FHIR resources
+# the packages write, judged by the HL7 FHIR validator against pinned guide
+# packages (`validator`, 0005). A job added here is one the report expects
+# results from: it needs a collect step, and collect.mjs a reader for it.
 #
 # A release runs code from here with its own permissions, so third-party
 # actions are pinned to commit hashes, with the tag in a comment, under
@@ -375,14 +375,22 @@ jobs:
   # and a workspace sibling resolves a package through a symlink to its SOURCE
   # directory. So an exports map that is wrong for a real consumer can be right
   # for every test in the repository. This packs the tarballs, installs them
-  # into a plain npm project, type-checks it with skipLibCheck OFF and runs it
-  # under Node. Its own job so that `verify` stays the fast signal and a red
+  # into plain npm projects, type-checks each with skipLibCheck OFF and runs it
+  # under Node, and bundles one, a page's, with Vite and runs it in Chromium,
+  # Firefox and WebKit too, where it must make the bytes it made under Node
+  # (0044). Its own job so that `verify` stays the fast signal and a red
   # "install" says what is wrong. The tarballs it installed and ran are kept as
   # the run's `release-tarballs`: a release publishes exactly these, and the
   # report holds each to the dist/ every other job built.
+  #
+  # The browsers run here, not in the browser job's legs, which have them
+  # installed: the tarballs a browser runs are then the very files a release
+  # publishes, in one record, and no leg waits for this job or packs its own
+  # (0044 says what that costs). On the browser job's image, for WebKit's
+  # system libraries, and under its bound, for the same steps.
   install:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -412,11 +420,26 @@ jobs:
       # The tarballs are built output, so there is nothing to pack without this.
       - run: pnpm build
 
+      # Every browser of scripts/browsers.mjs, in the builds the workspace's
+      # Playwright pins (workflows.test.mjs holds the list to it). Never
+      # cached: the last three runs of release.yml by 24 December 2026, which
+      # restore no cache, took 13 to 21 s to download all three, a leg each,
+      # and a fourth copy, half a gigabyte, would push others out of the
+      # repository's cache, which was over GitHub's 10 GB that day.
+      - run: pnpm --filter @formancy/health-demo exec playwright install chromium firefox webkit
+        timeout-minutes: 10
+
+      # As in the browser job's WebKit leg, whose comment says why ten minutes.
+      - name: WebKit's system libraries
+        run: pnpm --filter @formancy/health-demo exec playwright install-deps webkit
+        timeout-minutes: 10
+
       - run: node scripts/install-test.mjs --keep-tarballs release-tarballs
 
       # The install gate's record, test-results/install.json, which it
       # writes however it ends: whether it passed, the Node and npm, what a
-      # clean install resolved, and each tarball's hashes.
+      # clean install resolved, each tarball's hashes, and each browser its
+      # page ran in and what that made of it.
       - name: Keep what this job found, for the report
         id: collect
         if: ${{ !cancelled() }}

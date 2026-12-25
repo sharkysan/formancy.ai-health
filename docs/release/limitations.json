@@ -347,7 +347,7 @@
       "none": "It documents the architecture and holds the documents to the repository; it costs a contributor an edit per change, and nothing a release ships costs a user, an integrator or an operator anything because of it."
     },
     "0011": {
-      "reviewed": "sha256:d09ae1125dd90c587b2978fd123db290c30afd5a44830f1e44dac8eba8b04754",
+      "reviewed": "sha256:e0c724d0e53bf277dd95c01131c85afbe5690619ae807f80571b81f318182ea6",
       "limitations": [
         {
           "area": "release",
@@ -450,7 +450,7 @@
       ]
     },
     "0014": {
-      "reviewed": "sha256:a1866433df54aad92aa6070e673b38a42d3f058e2e5555d84aed44f1f9e87a53",
+      "reviewed": "sha256:e632f04b27e26de825cc5b126b537e5271e29fe911867ee4d72631debf7550fc",
       "limitations": [
         {
           "area": "demo",
@@ -880,6 +880,21 @@
           "area": "answers",
           "says": "An Observation's time is when the response was authored, and only a completed response has any: an amended one is refused, since what was made of it before is the host's to put right.",
           "heldBy": "packages/health-questionnaire/src/extract.test.ts"
+        }
+      ]
+    },
+    "0044": {
+      "reviewed": "sha256:1eae77b606359ac6bb5076c8b5f3318a6d7348f412d23b06b782bd73d03c9e1e",
+      "limitations": [
+        {
+          "area": "release",
+          "says": "The packed packages are shown to run in a browser as one release of Vite bundles them, in Chromium, Firefox and WebKit's Linux port as Playwright builds them, headless: not in Safari, on a phone, bundled otherwise or in another engine.",
+          "heldBy": "scripts/install-browser.test.mjs"
+        },
+        {
+          "area": "release",
+          "says": "What the packed packages are shown to make in a browser, byte for byte as under Node, is the validator gate's corpus and a refusal of each package: a path these do not take ran in no browser.",
+          "heldBy": "scripts/install-browser.test.mjs"
         }
       ]
     },

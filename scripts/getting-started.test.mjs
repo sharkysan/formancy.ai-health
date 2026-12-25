@@ -183,15 +183,16 @@ describe('docs/getting-started.md', () => {
     }
   })
 
-  // The consumer's project holds the tarballs and nothing beside them, so
-  // that a package's import of what it never declared fails there; the
+  // A consumer's project, Node's or a page's (0044), holds the tarballs and
+  // nothing beside them, so that a package's import of what it never
+  // declared fails there; the
   // guide's Report packages, and what they bring, would resolve in a
   // shared project and let it pass (formancy.ai-report 0015's reason for a
   // page of its own).
-  test('leaves the consumer’s project holding the tarballs alone', () => {
+  test('leaves every project but its own holding the tarballs alone', () => {
     const consumers = Object.values(HOSTS).filter((host) => host.guide === undefined)
-    expect(consumers.map((host) => host.consumer)).toEqual(['consume.ts'])
-    expect(consumers.map((host) => host.with)).toEqual([{}])
+    expect(consumers.map((host) => host.consumer)).toEqual(['consume.ts', 'browser/made.ts'])
+    expect(consumers.map((host) => host.with)).toEqual([{}, {}])
   })
 })
 

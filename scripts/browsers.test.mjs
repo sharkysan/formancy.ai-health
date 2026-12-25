@@ -8,7 +8,7 @@ import { readWorkflow } from './workflows.mjs'
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /**
- * The browsers the demo's gate runs in, how it is told which, and the table
+ * The browsers the gates run in, how one is told which, and the table
  * of what they disagree on (0014): held to the gates workflow, which runs one
  * leg of the browser job per browser, and to FORMANCY_BROWSERS, which
  * narrows a run on a machine and never widens one past what the report can
@@ -87,6 +87,14 @@ describe('gateBrowsers', () => {
         `FORMANCY_BROWSERS names WebKit, which the gate runs on Linux only: Playwright's WebKit on ${platform} is another port than the one CI runs, and the gate holds 0014's table on Linux's. Here, FORMANCY_BROWSERS=chromium,firefox pnpm test:browser`,
       )
     }
+  })
+
+  // Two gates read the variable (0044). The install gate's refusal that
+  // named the demo's command would send a person to run the other gate.
+  test('names the command of the gate that asked', () => {
+    expect(() => gateBrowsers({ env: { FORMANCY_BROWSERS: 'webkit' }, platform: 'win32', command: 'pnpm test:e2e:install' })).toThrow(
+      /Here, FORMANCY_BROWSERS=chromium,firefox pnpm test:e2e:install$/,
+    )
   })
 
   // The first line of a run says what it measured and what it left to

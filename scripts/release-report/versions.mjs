@@ -8,24 +8,32 @@
 // resolved it; Node as every job ran it, and the install gate's npm; each
 // browser a browser gate launched, beside the build Playwright pins for
 // it, and the axe-core it put in the page, and each browser a README
-// pictures' check launched (0016); and the validator the gate pins
-// beside the one it reported, the Java it ran on and what it loaded.
+// pictures' check (0016) or the install gate's page (0044) launched; and
+// the validator the gate pins beside the one it reported, the Java it ran
+// on and what it loaded.
 //
 // A consumer's install is the install gate's projects that build no part
-// of the guide: the tarballs alone, as install-hosts.mjs plans `node`. The
-// guide's project installs Formancy Report's runtime and renderer beside
-// them, which no published package depends on, so what it resolved is never
-// shown as what a consumer's install of the tarballs brings -- the SBOM
-// leaves them out for the same reason (verify-publish.mjs).
+// of the guide: the tarballs alone, as install-hosts.mjs plans `node` and
+// `browser`. The guide's project installs Formancy Report's runtime and
+// renderer beside them, which no published package depends on, so what it
+// resolved is never shown as what a consumer's install of the tarballs
+// brings -- the SBOM leaves them out for the same reason
+// (verify-publish.mjs).
 
 import { browserGatesOf, installOf, picturesOf, validatorOf } from './results.mjs'
 
 const distinct = (values) => [...new Set(values)]
 
+/** What the install gate's projects ran their pages in: each browser a step launched (0044). */
+const pagesOf = (install) =>
+  (install?.consumers ?? []).flatMap((project) =>
+    (project.steps ?? []).map((step) => ({ launched: step.launched, by: `the install gate’s ${String(project.project)} project` })),
+  )
+
 /**
- * Every browser the run's browser gates and README pictures' checks
- * launched, by name, version and how, each with the browser version
- * Playwright pins for it (null for a browser no gate here runs, which the
+ * Every browser the run's browser gates, README pictures' checks and
+ * install gate launched, by name, version and how, each with the browser
+ * version Playwright pins for it (null for a browser no gate here runs, which the
  * report then says) and the gates and checks that launched it.
  */
 function launchedIn(results, browser) {
@@ -33,6 +41,7 @@ function launchedIn(results, browser) {
   const launches = [
     ...browserGatesOf(results).map(({ gate }) => ({ launched: gate.browser, by: `the browser gate of ${gate.gate}` })),
     ...picturesOf(results).map(({ check }) => ({ launched: check.browser, by: `the pictures’ check of ${check.app}` })),
+    ...pagesOf(installOf(results)),
   ]
   for (const { launched, by } of launches) {
     if (launched == null) continue

@@ -7,7 +7,7 @@
         { "job": "install" },
         { "file": "scripts/upstream-deps.test.mjs" }
       ],
-      "open": "Partly evidenced: the install gate installs and runs every published package's tarball in plain npm projects under Node, and upstream packages are depended on at exact versions; no gate bundles a package's tarball for a browser -- the demo's browser gate runs the packages as the workspace builds them (0012) -- and that no upstream file is copied, a stylesheet included, is held by review (0002)."
+      "open": "Partly evidenced: the install gate installs every published package's tarball in plain npm projects and runs it under Node, and, bundled by Vite, in Chromium, Firefox and WebKit, where one program makes the same bytes (0044), and upstream packages are depended on at exact versions; that no upstream file is copied, a stylesheet included, is held by review (0002)."
     },
     {
       "gate": "G2",
