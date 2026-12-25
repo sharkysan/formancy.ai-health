@@ -44,6 +44,7 @@ import { ROW_ID, type FormSchema } from '@formancy/spec'
 import { answersOf, unanswered } from './answers.js'
 import { isEnabled } from './enablement.js'
 import type { CheckedContext } from './context.js'
+import { isPlain } from './plain.js'
 import { mapForm, type Pair } from './questionnaire.js'
 import type { Questionnaire, QuestionnaireItem } from './resource.js'
 import { checkResponseContext, type ResponseContext, type ResponseElements } from './response-context.js'
@@ -63,19 +64,14 @@ export const ANSWERS = 'answers'
 /** A submission's object, as JSON holds one: plain data, not an array, not an instance of anything. */
 type Holder = Readonly<Record<string, unknown>>
 
-/** What the walk carries: the answers written so far, for the conditions after them; whether required items must be answered; the refusals. */
+/** What the walk carries: the answers written so far, for the conditions after them; the items a person was asked; whether required items must be answered; the refusals. */
 interface Walk {
   readonly written: Map<string, readonly QuestionnaireResponseAnswer[]>
+  readonly asked: Set<string>
   readonly complete: boolean
   /** The host's canonical base, under which a source's code system is named (0028). */
   readonly base: string
   readonly refusals: Refusals
-}
-
-function isHolder(value: unknown): value is Holder {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
-  const prototype: unknown = Object.getPrototypeOf(value)
-  return prototype === Object.prototype || prototype === null
 }
 
 /** The value `holder` holds under `name`, its own: an inherited `toString` is no answer. */
@@ -96,7 +92,7 @@ function checkNames(holder: Holder, pairs: readonly Pair[], path: string, refusa
 function holdsAnswer(value: unknown): boolean {
   if (unanswered(value)) return false
   if (Array.isArray(value)) return value.some(holdsAnswer)
-  if (isHolder(value)) return Object.entries(value).some(([name, inner]) => name !== ROW_ID && holdsAnswer(inner))
+  if (isPlain(value)) return Object.entries(value).some(([name, inner]) => name !== ROW_ID && holdsAnswer(inner))
   return true
 }
 
@@ -112,7 +108,7 @@ function itemsOf(pairs: readonly Pair[], holder: Holder | undefined, at: string,
 /** A group's item: its answers are an object's, or there are none. */
 function groupOf(pair: Pair, value: unknown, path: string, walk: Walk): QuestionnaireResponseItem[] {
   if (unanswered(value)) return around(pair.item, itemsOf(pair.children, undefined, path, walk))
-  if (!isHolder(value)) {
+  if (!isPlain(value)) {
     walk.refusals.add('answer-type', path)
     return []
   }
@@ -129,7 +125,7 @@ function rowsOf(pair: Pair, value: unknown, path: string, walk: Walk): Questionn
   const rows: QuestionnaireResponseItem[] = []
   for (const [index, row] of (Array.isArray(value) ? value : []).entries()) {
     const at = indexed(path, index)
-    if (!isHolder(row)) {
+    if (!isPlain(row)) {
       walk.refusals.add('answer-type', at)
       continue
     }
@@ -141,6 +137,9 @@ function rowsOf(pair: Pair, value: unknown, path: string, walk: Walk): Questionn
   if (rows.length === 0 && pair.item.required === true && walk.complete) walk.refusals.add('required', path)
   return rows
 }
+
+/** Whether a person answers `item`, where it is enabled: not what the form computes, nor what the host fills in unseen. */
+const asks = ({ field }: Pair['place'], item: QuestionnaireItem): boolean => item.readOnly !== true && field.type !== 'hidden'
 
 /** The response items of one field's pair: its own, a container's, or none. */
 function itemOf(pair: Pair, holder: Holder | undefined, at: string, walk: Walk): QuestionnaireResponseItem[] {
@@ -159,6 +158,7 @@ function itemOf(pair: Pair, holder: Holder | undefined, at: string, walk: Walk):
   }
   if (field.type === 'repeater') return rowsOf(pair, value, path, walk)
   if (field.type === 'group') return groupOf(pair, value, path, walk)
+  if (asks(pair.place, item)) walk.asked.add(item.linkId)
   const answers = answersOf(field, item, walk.base, value, path, walk.refusals)
   if (answers === undefined) return []
   if (answers.length === 0) {
@@ -204,6 +204,8 @@ function responseOf(questionnaire: Questionnaire, elements: ResponseElements, it
 export interface Answered {
   readonly response: QuestionnaireResponse | undefined
   readonly elements: ResponseElements | undefined
+  /** The linkIds of the items a person was asked: enabled, and neither computed nor hidden. */
+  readonly asked: ReadonlySet<string>
   /** The fields the host says are observations, by key, which is their item's linkId. */
   readonly observations: CheckedContext['observations'] | undefined
 }
@@ -217,12 +219,13 @@ export function answeredOf(form: FormSchema, answers: unknown, context: Response
   const before = refusals.count
   const checked = checkResponseContext(context, refusals)
   const questionnaire = checked.questionnaire
-  const said = { elements: checked.elements, observations: questionnaire?.observations }
+  const asked = new Set<string>()
+  const said = { elements: checked.elements, observations: questionnaire?.observations, asked }
   const mapped = mapForm(form, questionnaire, refusals)
   if (mapped === undefined || questionnaire === undefined) return { response: undefined, ...said }
-  const walk: Walk = { written: new Map(), complete: checked.complete, base: questionnaire.base, refusals }
+  const walk: Walk = { written: new Map(), asked, complete: checked.complete, base: questionnaire.base, refusals }
   let items: QuestionnaireResponseItem[] = []
-  if (!isHolder(answers)) refusals.add('answer-type', ANSWERS)
+  if (!isPlain(answers)) refusals.add('answer-type', ANSWERS)
   else {
     checkNames(answers, mapped.pairs, ANSWERS, refusals)
     items = itemsOf(mapped.pairs, answers, ANSWERS, walk)

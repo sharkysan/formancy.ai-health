@@ -99,6 +99,7 @@ const MMHG = { code: 'mm[Hg]', text: 'mmHg' }
 
 /**
  * A form of groups that are one observation each (0046): a blood pressure,
+ * with an observation of its own beside its two numbers,
  * held by R4's own profile for its code, and an interview, whose components
  * are of every type of answer a component has a value for here.
  */
@@ -115,6 +116,7 @@ export const panels = {
         fields: [
           { key: 'systolic', type: 'number', label: 'Oberer Wert in mmHg', min: 40, max: 300, step: 1 },
           { key: 'diastolic', type: 'number', label: 'Unterer Wert in mmHg', min: 20, max: 200, step: 1 },
+          { key: 'arm', type: 'radio', label: 'Gemessen am', options: [{ value: 'left', label: 'linken Arm' }] },
         ],
       },
       {
@@ -159,6 +161,7 @@ export const panelsContext = {
         diastolic: { ...loinc('8462-4', 'Diastolic blood pressure'), unit: MMHG },
       },
     },
+    arm: own('measured-at', { category: 'exam' }),
     interview: own('interview', {
       components: {
         sleeps: part('sleeps-through'),
@@ -174,7 +177,7 @@ export const panelsContext = {
 }
 
 export const panelsAnswers = {
-  pressure: { systolic: 128, diastolic: 82 },
+  pressure: { systolic: 128, diastolic: 82, arm: 'left' },
   interview: {
     sleeps: true,
     naps: 1,

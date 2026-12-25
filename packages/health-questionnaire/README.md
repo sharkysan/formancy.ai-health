@@ -249,7 +249,7 @@ observations out of the response the first three make, one Observation each
 | `effectiveDateTime`, `issued` | when the response was authored; `issued` only where that is a moment and not a day |
 | `value[x]` | the answer: a number a Quantity in its unit, a choice a CodeableConcept of the form's own code, a date a dateTime of that day |
 | `derivedFrom` | the response, by the name the host gives it |
-| `component` | of a group named with its components, one for each, and then no `value[x]`; one nobody answered has the `dataAbsentReason` `unknown` |
+| `component` | of a group named with its components, one for each, and then no `value[x]`; one without a value has a `dataAbsentReason`: `unknown` where nobody answered it, `not-asked` where a rule hid it or the form computed none |
 
 A definition is `{ code: [{ system, code, display? }], category?, unit?: { code, text } }`,
 the unit in UCUM, and a count's `1`. Refused, each at its place: a number
@@ -279,8 +279,12 @@ const observations = {
 } as const
 ```
 
-With none of them answered there is no Observation. A component has no category
-of its own, takes one answer, and stands inside its group and in no repeater.
+Where a person answered none of them there is no Observation, whatever the form
+computed. A component has no category of its own, takes one answer, has a code no
+other of the group has, and stands inside its group, with no other named group
+between, and in no repeater. Another field of the group may be an observation of
+its own, and needs its own category where the group has one. Definitions are
+plain data: an instance of a class is refused as `not-data`.
 
 The codes are the host's, and so is whether the question asks for what they
 say, in that unit, about now, and about the response's subject: nothing here

@@ -49,7 +49,8 @@
         "observation-remark.json",
         "observation-aids.json",
         "observation-aids-2.json",
-        "observation-interview.json"
+        "observation-interview.json",
+        "observation-arm.json"
       ],
       "reason": "'A definition for CodeSystem ... could not be found', on a code of the synthetic host's own, under a domain reserved for examples: what an Observation is of, or the option chosen for it, which only the host's code system defines (0043). On a Questionnaire and its response the same is information. Accepted in these files alone."
     },
@@ -61,7 +62,7 @@
         "observation-pressure-half.json",
         "observation-pressure-without-its-lower-number.json"
       ],
-      "reason": "UCUM's mm[Hg], the unit of a blood pressure's components, which R4's profile fixes and the validator cannot look up offline: on an Observation's own quantity it says the same under the id TERMINOLOGY_TX_WARNING, and on a component's it gives no id (measured with validator 7.0.2 on 25 December 2026, 0046). The unit is recorded in scripts/terminology.test.mjs."
+      "reason": "UCUM's mm[Hg], the unit of a blood pressure's components, which the validator cannot look up offline. It says so twice: with the id Error_validating_code_running_without_terminology_services, as of any quantity, and once more without an id where R4's blood pressure profile checks the same unit; of a component no profile holds it says it once, with the id (measured with validator 7.0.2 on 25 December 2026, 0046). The unit is recorded in scripts/terminology.test.mjs."
     }
   ]
 }

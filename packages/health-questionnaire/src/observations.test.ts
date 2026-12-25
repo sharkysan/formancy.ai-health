@@ -125,6 +125,56 @@ describe('a group the host says is one observation with components', () => {
   })
 })
 
+describe('an observation inside a group that is one', () => {
+  const extract = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract'
+  const arm: FieldDef = { key: 'arm', type: 'text', label: 'Arm' }
+  const ARM = { code: coded('arm'), category: 'exam' } as const
+
+  // SDC: where a child of an observation has true alone, "the expected
+  // relationship is undefined and behavior is up to the extracting system",
+  // so one would file the arm as a part of the pressure. `independent` is
+  // its word for the Observation toObservations makes of it.
+  test('is marked independent of it, a panel inside a panel too, and one in no other is marked true', () => {
+    const marks = (field: FieldDef, observations: Record<string, unknown>) => {
+      const found: Record<string, unknown> = {}
+      const walk = (items: readonly { linkId: string; extension?: unknown; item?: unknown }[]): void => {
+        for (const { linkId, extension, item } of items) {
+          const mark = ((extension ?? []) as { url: string }[]).find(({ url }) => url === extract)
+          if (mark !== undefined) found[linkId] = Object.fromEntries(Object.entries(mark).filter(([name]) => name !== 'url'))
+          walk((item ?? []) as never)
+        }
+      }
+      walk(json(exported(form([field]), having(observations)).item) as never)
+      return found
+    }
+    expect(marks({ ...pressure, fields: [systolic, diastolic, arm] }, { pressure: PRESSURE, arm: ARM })).toEqual({
+      pressure: { valueBoolean: true },
+      systolic: { valueCode: 'component' },
+      diastolic: { valueCode: 'component' },
+      arm: { valueCode: 'independent' },
+    })
+    const exam: FieldDef = { key: 'exam', type: 'group', label: 'Exam', fields: [weight, pressure] }
+    const EXAM = { code: coded('exam'), category: 'exam', components: { weight: { code: coded('weight'), unit: WEIGHT.unit } } }
+    expect(marks(exam, { exam: EXAM, pressure: PRESSURE })).toMatchObject({ exam: { valueBoolean: true }, pressure: { valueCode: 'independent' } })
+    // In a group that is nothing by itself there is nothing to be independent of.
+    expect(marks({ ...pressure, fields: [arm] }, { arm: ARM })).toEqual({ arm: { valueBoolean: true } })
+    // A page with components is a group like any.
+    const page: FieldDef = { ...pressure, type: 'page' }
+    expect(marks(page, { pressure: PRESSURE })).toMatchObject({ pressure: { valueBoolean: true }, systolic: { valueCode: 'component' } })
+  })
+
+  // SDC's category is "for the current item and descendant items": a field
+  // without one of its own would be a vital sign to an extractor, and have
+  // no category here.
+  test('needs its own category where the group has one, which the Questionnaire would hand down to it', () => {
+    const at = 'context.observations'
+    const fields = [{ ...pressure, fields: [systolic, diastolic, arm] }]
+    const { category: _, ...plain } = PRESSURE
+    expect(refused(form(fields), having({ pressure: PRESSURE, arm: { code: coded('arm') } }))).toEqual([`absent ${at}.arm.category`])
+    expect(exported(form(fields), having({ pressure: plain, arm: { code: coded('arm') } }))).toBeDefined()
+  })
+})
+
 describe('what cannot be an observation is refused, naming where', () => {
   const at = 'context.observations'
   const of = (field: FieldDef, definition: unknown) => refused(form([field]), having({ [field.key]: definition }))
@@ -184,12 +234,11 @@ describe('what cannot be an observation is refused, naming where', () => {
       `unmapped ${at}.weight.components`,
     ])
     expect(ofPressure([pressure], {})).toEqual([`absent ${at}.pressure.components`])
-    expect(ofPressure([pressure], new Map())).toEqual([`absent ${at}.pressure.components`])
     expect(ofPressure([pressure], { systolic: { code: coded('systolic') } })).toEqual([`absent ${at}.pressure.components.systolic.unit`])
     expect(ofPressure([pressure], { systolic: { ...one, category: 'exam' } })).toEqual([`unmapped ${at}.pressure.components.systolic`])
+    expect(ofPressure([pressure], { systolic: { ...one, components: { diastolic: one } } })).toEqual([`unmapped ${at}.pressure.components.systolic`])
     expect(ofPressure([pressure], { sistolic: one })).toEqual([`unmapped ${at}.pressure.components.sistolic`])
     expect(ofPressure([pressure, weight], { weight: one })).toEqual([`unmapped ${at}.pressure.components.weight`])
-    expect(ofPressure([pressure], both, { systolic: { code: coded('systolic'), unit: MMHG } })).toEqual([`unmapped ${at}.systolic`])
     const ticks: FieldDef = { key: 'ticks', type: 'selectboxes', label: 'Ticks', options: [{ value: 'a', label: 'A' }] }
     expect(ofPressure([{ ...pressure, fields: [systolic, ticks] }], { systolic: one, ticks: { code: coded('ticks') } })).toEqual([
       `unmapped ${at}.pressure.components.ticks`,
@@ -203,19 +252,92 @@ describe('what cannot be an observation is refused, naming where', () => {
     expect(refused(started, having({ pressure: PRESSURE }))).toEqual(['unmapped form.model.fields[0].fields[0].default'])
   })
 
+  // "Component of the parent observation", SDC says: of the nearest group that
+  // is one. The upper number named by the outer group and the lower by the
+  // inner would be a pressure of one number here and of two to an extractor.
+  test('a component with another named group between it and the group that names it', () => {
+    const exam: FieldDef = { key: 'exam', type: 'group', label: 'Exam', fields: [weight, pressure] }
+    const { systolic: upper, diastolic: lower } = PRESSURE.components ?? {}
+    const outer = { code: coded('exam'), components: { systolic: upper } }
+    expect(refused(form([exam]), having({ exam: outer, pressure: { code: coded('pressure'), components: { diastolic: lower } } }))).toEqual([
+      `unmapped ${at}.exam.components.systolic`,
+    ])
+    // A group in between that is nothing by itself is in nobody's way.
+    expect(exported(form([exam]), having({ exam: outer }))).toBeDefined()
+  })
+
+  // Two numbers by one code are two upper numbers of a pressure: which is
+  // which, no reader could tell. A copied line, most often.
+  test('two components of one code, a field named twice in both its places, and components nobody is asked for', () => {
+    const { systolic: upper } = PRESSURE.components ?? {}
+    expect(refused(form([pressure]), having({ pressure: { ...PRESSURE, components: { systolic: upper, diastolic: upper } } }))).toEqual([
+      `unmapped ${at}.pressure.components.diastolic.code[0]`,
+    ])
+    expect(refused(form([pressure]), having({ systolic: { code: coded('x'), unit: MMHG }, pressure: PRESSURE }))).toEqual([
+      `unmapped ${at}.systolic`,
+      `unmapped ${at}.pressure.components.systolic`,
+    ])
+    // All of them computed, there would be a finding with nobody examined.
+    const high: FieldDef = { key: 'high', type: 'checkbox', label: 'High' }
+    const ruled = form([systolic, { ...pressure, fields: [high] }], {
+      logic: { rules: [{ target: 'pressure.high', kind: 'computed', cel: 'systolic > 140.0' }] },
+    })
+    const HIGH = { pressure: { code: coded('p'), components: { high: { code: coded('high') } } } }
+    expect(refused(ruled, having(HIGH))).toEqual([`unmapped ${at}.pressure.components`])
+    // Nor of what the host fills in unseen.
+    expect(refused(form([{ ...pressure, fields: [{ key: 'high', type: 'hidden' }] }]), having(HIGH))).toEqual([`unmapped ${at}.pressure.components`])
+  })
+
+  // What a class of the host's own holds by a getter is no member of the
+  // object, and would be left out without a word: a pressure with one number.
+  test('definitions that are no plain data', () => {
+    class Components {
+      readonly systolic = PRESSURE.components?.['systolic']
+      get diastolic() {
+        return PRESSURE.components?.['diastolic']
+      }
+    }
+    class Definition {
+      readonly code = coded('pressure')
+      readonly components = PRESSURE.components
+      get category() {
+        return 'vital-signs'
+      }
+    }
+    const hidden = Object.defineProperty({ systolic: PRESSURE.components?.['systolic'] }, 'diastolic', { value: PRESSURE.components?.['diastolic'] })
+    const within = (components: unknown) => refused(form([pressure]), having({ pressure: { ...PRESSURE, components } }))
+    expect(within(new Components())).toEqual([`not-data ${at}.pressure.components`])
+    expect(within(hidden)).toEqual([`not-data ${at}.pressure.components`])
+    expect(within(new Map())).toEqual([`not-data ${at}.pressure.components`])
+    expect(refused(form([pressure]), having({ pressure: new Definition() }))).toEqual([`not-data ${at}.pressure`])
+    expect(refused(form([weight]), { ...HOST, observations: new Map([['weight', WEIGHT]]) as never })).toEqual([`not-data ${at}`])
+  })
+
+  // A host that is told of one mistake each time corrects four times.
+  test('a group’s mistakes and its components’, all at once', () => {
+    const wrong = { ...PRESSURE, unit: MMHG, components: { systolic: { code: coded('systolic') }, diastolc: PRESSURE.components?.['diastolic'] } }
+    expect(refused(form([pressure]), having({ pressure: wrong }))).toEqual([
+      `unmapped ${at}.pressure.unit`,
+      `absent ${at}.pressure.components.systolic.unit`,
+      `unmapped ${at}.pressure.components.diastolc`,
+    ])
+    expect(refused(form([weight]), having({ weight: { code: coded('w'), components: { systolic: PRESSURE.components?.['systolic'] } } }))).toEqual([
+      `unmapped ${at}.weight.components`,
+      `absent ${at}.weight.unit`,
+    ])
+  })
+
   // A definition of a field the form does not have extracts nothing, and
   // nobody would hear of it: a renamed key, most often.
   test('a field the form does not have', () => {
     expect(refused(form([weight]), having({ wieght: WEIGHT }))).toEqual([`unmapped ${at}.wieght`])
   })
 
-  // Definitions that name no field: an empty record, or a Map, whose entries
-  // are no members. Read as none, the Questionnaire would go out without a
+  // Definitions that name no field. Read as none, the Questionnaire would go out without a
   // code, and the host would think it had them. One a context of the host's
   // own class gives by a getter is read, as its base and its status are.
   test('definitions that name no field, and none that a class of the host’s own gives', () => {
     expect(refused(form([weight]), having({}))).toEqual([`absent ${at}`])
-    expect(refused(form([weight]), { ...HOST, observations: new Map([['weight', WEIGHT]]) as never })).toEqual([`absent ${at}`])
     class Context {
       readonly base = HOST.base
       readonly status = HOST.status

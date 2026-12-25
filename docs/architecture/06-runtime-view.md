@@ -94,7 +94,7 @@ host ── toObservations(form, answers, the same context, { reference: the res
    ├─ not completed, or authored on no day ──▶ `unmapped`; no subject ──▶ `absent`; written by a device ──▶ `reference`
    ▼
 { ok: true, observations }: one for each answer of a named field, and one for a named
-group with an answered component, in the response's order, with its linkId; the subject, the author and the time the response's
+group of which a person answered a component, in the response's order, with its linkId; the subject, the author and the time the response's
 ```
 
 The Questionnaire says the same of each item, so a receiver can do it too

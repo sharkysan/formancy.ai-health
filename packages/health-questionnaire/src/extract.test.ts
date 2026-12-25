@@ -225,11 +225,77 @@ describe('answers that are components of one observation', () => {
     expect(taken(form([pressure]), { pressure: { arm: 'left' } }, given)).toEqual([])
   })
 
+  // Not asked is another thing than not answered: a rule hid the question,
+  // and R4's word for that is that "the workflow didn't lead to this value".
+  test('say of one a rule hid that it was not asked, and of a computed one nothing by itself', () => {
+    const fields: FieldDef[] = [
+      { key: 'lying', type: 'checkbox', label: 'Lying' },
+      { ...pressure, fields: [...(pressure.fields ?? []), { key: 'high', type: 'checkbox', label: 'High' }] },
+    ]
+    const high = { ...PRESSURE.components, high: { code: [{ system: SYSTEM, code: 'high' }] } }
+    const given = context({ pressure: { ...PRESSURE, components: high } })
+    const hidden = form(fields, { logic: { rules: [{ target: 'pressure.diastolic', kind: 'visible', cel: 'lying == true' }] } })
+    const reasons = (observation?: Record<string, unknown>) =>
+      (observation?.['component'] as { dataAbsentReason?: { coding: { code: string }[] } }[]).map((each) => each.dataAbsentReason?.coding[0]?.code)
+    expect(reasons(taken(hidden, { lying: false, pressure: { systolic: 120 } }, given)[0]?.observation)).toEqual([undefined, 'not-asked', 'unknown'])
+    // The engine computes false of an untouched form: "not high", of a person nobody measured.
+    const computed = form(fields, {
+      logic: { rules: [{ target: 'pressure.high', kind: 'computed', cel: 'has(pressure.systolic) && pressure.systolic > 140' }] },
+    })
+    expect(taken(computed, { pressure: { high: false } }, given)).toEqual([])
+    // Nor does what the host fills in unseen, the cuff it measures with, say that anybody was measured.
+    const unseen = form([{ ...pressure, fields: [...(pressure.fields ?? []), { key: 'high', type: 'hidden' }] }])
+    expect(taken(unseen, { pressure: { high: 'cuff-1' } }, given)).toEqual([])
+    const [measured120] = taken(computed, { pressure: { systolic: 120, high: false } }, given)
+    expect(measured120?.observation['component']).toMatchObject([
+      measured(120),
+      { dataAbsentReason: { coding: [{ code: 'unknown' }] } },
+      { valueBoolean: false },
+    ])
+  })
+
+  // An answer of 0 or of no is one; each component has its own unit and each
+  // of its codings; and one in a group inside, or on a page, is found.
+  test('keep an answer of 0 and of no, their own units, every coding, and are found wherever they stand in the group', () => {
+    const codes = [
+      { system: SYSTEM, code: 'pain' },
+      { system: 'https://other.synthetic.invalid', code: 'p-1' },
+    ]
+    const fields: FieldDef[] = [
+      { key: 'pain', type: 'number', label: 'Pain', step: 1 },
+      { key: 'inner', type: 'group', label: 'Inner', fields: [{ key: 'fever', type: 'checkbox', label: 'Fever' }] },
+      { key: 'warmth', type: 'number', label: 'Warmth' },
+    ]
+    const state = coded('state', {
+      components: {
+        pain: { code: codes, unit: { code: '1', text: 'of ten' } },
+        fever: { code: [{ system: SYSTEM, code: 'fever' }] },
+        warmth: { code: [{ system: SYSTEM, code: 'warmth' }], unit: { code: 'Cel', text: '°C' } },
+      },
+    })
+    const component = [
+      { code: { coding: codes }, valueQuantity: { value: 0, unit: 'of ten', system: 'http://unitsofmeasure.org', code: '1' } },
+      { code: concept('fever'), valueBoolean: false },
+      { code: concept('warmth'), valueQuantity: { value: 36.5, unit: '°C', system: 'http://unitsofmeasure.org', code: 'Cel' } },
+    ]
+    const answers = { pain: 0, inner: { fever: false }, warmth: 36.5 }
+    const [grouped] = taken(form([{ key: 'state', type: 'group', label: 'State', fields }]), { state: answers }, context({ state }))
+    expect(grouped?.observation['component']).toEqual(component)
+    const [paged] = taken(form([{ key: 'state', type: 'page', label: 'State', fields }]), answers, context({ state }))
+    expect(paged?.observation['component']).toEqual(component)
+    // One of them alone is an answer too: nothing but 0, nothing but no.
+    for (const only of [{ pain: 0 }, { inner: { fever: false } }])
+      expect(taken(form([{ key: 'state', type: 'group', label: 'State', fields }]), { state: only }, context({ state })), JSON.stringify(only)).toHaveLength(1)
+  })
+
   // A field of the group that is no component is what it is anywhere: an
   // observation of its own where the host says so, and none otherwise.
   test('leave a field beside them in the group an observation of its own', () => {
     const answers = { pressure: { diastolic: 80, systolic: 120, arm: 'left' } }
-    expect(taken(form([pressure]), answers, context({ pressure: PRESSURE, arm: coded('arm') })).map(({ linkId }) => linkId)).toEqual(['pressure', 'arm'])
+    expect(taken(form([pressure]), answers, context({ pressure: PRESSURE, arm: coded('arm', { category: 'exam' }) })).map(({ linkId }) => linkId)).toEqual([
+      'pressure',
+      'arm',
+    ])
     expect(taken(form([pressure]), answers, context({ pressure: PRESSURE })).map(({ linkId }) => linkId)).toEqual(['pressure'])
   })
 })

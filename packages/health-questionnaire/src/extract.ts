@@ -16,7 +16,9 @@
  * and a question with none has none. A group the host names with its
  * components is one Observation with a component for each (0046). What the guide asks and this does not
  * do, 0043 names: a Bundle around them, and an answer the host filled in
- * from an Observation it had, which nothing here can tell from another.
+ * from an Observation it had, which nothing here can tell from another; and
+ * what this says that the guide does not, why a component has no value,
+ * 0046.
  *
  * Only of a completed response. One in progress may hold half a number, and
  * an amended one may ask for an Observation made before to be put right,
@@ -83,25 +85,26 @@ function holdToObserved({ status, authored, subject, author }: ResponseElements,
   heldTo(author, PERFORMERS, 'author', refusals)
 }
 
-/** Why a component has no value: nobody answered it, and more than that a submission does not say. */
-const UNKNOWN: Concept = {
-  coding: [
-    { system: uri('http://terminology.hl7.org/CodeSystem/data-absent-reason', 'Observation.component'), code: code('unknown', 'Observation.component') },
-  ],
-}
+/** Why a component has no value, by HL7's code for it. */
+const absent = (reason: 'unknown' | 'not-asked'): Concept => ({
+  coding: [{ system: uri('http://terminology.hl7.org/CodeSystem/data-absent-reason', 'Observation.component'), code: code(reason, 'Observation.component') }],
+})
 
 /**
  * The components of the observation `item`, a group's, is, in the order the
- * host names them, or none where nobody answered any of them. One nobody
- * answered says that its value is missing: R4's profiles ask for each of a
- * panel's, and one left out would read as one that was never asked.
+ * host names them; or none where a person answered none of them, whatever
+ * the form computes of that: `false` of an untouched form is no finding. One
+ * without a value says so: R4's profiles ask for each of a panel's, and one
+ * left out would read as one the form does not have. It was not answered,
+ * `unknown`, or not asked, which a rule or the form itself decided.
  */
-function componentsOf(item: QuestionnaireResponseItem, { components }: CheckedObservation): ObservationComponent[] {
+function componentsOf(item: QuestionnaireResponseItem, { components }: CheckedObservation, asked: ReadonlySet<string>): ObservationComponent[] {
   const answers = new Map(answeredItems(item.item).map(({ linkId, answer }) => [linkId, answer?.[0]]))
-  if (![...components.keys()].some((key) => answers.has(key))) return []
+  if (![...components.keys()].some((key) => asked.has(key) && answers.has(key))) return []
   return [...components].map(([key, component]) => {
     const answer = answers.get(key)
-    return { code: { coding: component.code }, ...(answer === undefined ? { dataAbsentReason: UNKNOWN } : valueOf(answer, component.unit)) }
+    const said = answer === undefined ? { dataAbsentReason: absent(asked.has(key) ? 'unknown' : 'not-asked') } : valueOf(answer, component.unit)
+    return { code: { coding: component.code }, ...said }
   })
 }
 
@@ -109,9 +112,9 @@ function componentsOf(item: QuestionnaireResponseItem, { components }: CheckedOb
 type Said = { readonly value?: ObservationValue; readonly component?: readonly ObservationComponent[] }
 
 /** What each Observation of an item says: one for each answer it has, or one of all its components. */
-function saidBy(item: QuestionnaireResponseItem, definition: CheckedObservation): Said[] {
+function saidBy(item: QuestionnaireResponseItem, definition: CheckedObservation, asked: ReadonlySet<string>): Said[] {
   if (definition.components.size === 0) return (item.answer ?? []).map((each) => ({ value: valueOf(each, definition.unit) }))
-  const component = componentsOf(item, definition)
+  const component = componentsOf(item, definition, asked)
   return component.length === 0 ? [] : [{ component }]
 }
 
@@ -120,6 +123,7 @@ function observationsOf(
   response: QuestionnaireResponse,
   subject: Reference,
   definitions: ReadonlyMap<string, CheckedObservation>,
+  asked: ReadonlySet<string>,
   derivedFrom: Reference,
 ): ExtractedObservation[] {
   const { authored, author } = response
@@ -143,7 +147,7 @@ function observationsOf(
       const { linkId } = item
       const definition = definitions.get(linkId)
       const own =
-        definition === undefined || definition.component ? [] : saidBy(item, definition).map((said) => ({ linkId, observation: made(definition, said) }))
+        definition === undefined || definition.component ? [] : saidBy(item, definition, asked).map((said) => ({ linkId, observation: made(definition, said) }))
       return [...own, ...observedIn(item.item)]
     })
   return observedIn(response.item)
@@ -173,9 +177,9 @@ function heldTo(named: Reference | undefined, types: readonly string[], name: st
 export function toObservations(form: FormSchema, answers: unknown, context: ResponseContext, derivedFrom: { readonly reference: string }): ObservationsExport {
   const refusals = new Refusals()
   const from = derivedFromOf(derivedFrom, refusals)
-  const { response, elements, observations } = answeredOf(form, answers, context, refusals)
+  const { response, elements, observations, asked } = answeredOf(form, answers, context, refusals)
   if (observations?.size === 0) refusals.add('absent', member(member(CONTEXT, 'questionnaire'), 'observations'))
   if (elements !== undefined) holdToObserved(elements, refusals)
   if (refusals.count > 0 || response?.subject === undefined || observations === undefined || from === undefined) return { ok: false, refusals: refusals.list }
-  return { ok: true, observations: observationsOf(response, response.subject, observations, from) }
+  return { ok: true, observations: observationsOf(response, response.subject, observations, asked, from) }
 }

@@ -6,8 +6,9 @@
 - **Verified by:**
   - **`observations.test.ts`** and **`extract.test.ts`** in
     health-questionnaire -- what a group and its fields say in the
-    Questionnaire, the one Observation made of them, one left unanswered, a
-    field beside them that is none of them, and every definition refused.
+    Questionnaire, the one Observation made of them, one left unanswered or
+    not asked, a computed one beside none answered, a field beside them that
+    is none of them, and every definition refused.
   - **The validator gate**, on a synthetic form of two groups
     (`panels` in `scripts/validator/observations.mjs`): a blood pressure, held
     to R4's own profile for its code, whole and with its lower number
@@ -20,8 +21,12 @@
     recorded.
 
   Watched failing on 25 December 2026: the package's cases and the register's
-  before the code was there, and 14 faults planted one at a time in the
-  package, each caught by one of its two suites.
+  before the code was there, and 33 faults planted one at a time in the
+  package, each caught by one of its two suites, three once their cases were
+  added. A fresh review found the first version wrong where it now has a case:
+  a component another group's to an extractor, a category handed down, an
+  Observation of an untouched form, and one component lost with a class's
+  getter.
 
   **Not mechanically enforced:** that the components a host names are those its
   code has.
@@ -49,22 +54,39 @@ using the code value found in the observationExtract extension"
   Observation's.
 - **The Questionnaire says it as SDC reads it:** the group has its code, its
   category and `observationExtract` true; each component its code, its unit
-  and `observationExtract` with the code `component`.
+  and `observationExtract` with the code `component`. What else is an
+  observation inside such a group is marked `independent`: of true alone, the
+  guide says there, "the expected relationship is undefined".
 - **`toObservations` makes one Observation of the group,** without a value,
   its components in the order the host names them, and the group's key as its
   linkId.
-- **A component nobody answered says so:** `dataAbsentReason` `unknown`. Why
-  it was not answered, a submission does not say. With none answered there is
-  no Observation.
-- **Refused, at the definition:** components of what is no group or page; a
-  component outside its group, in a repeater inside it, or of several answers,
-  where R4's component has one value; a field named twice; and what 0043
-  refuses of any definition.
+- **A component without a value says so,** in its `dataAbsentReason`: `unknown`
+  where a person was asked and did not answer, `not-asked` where a rule hid the
+  question or the form computes the answer and had none.
+- **Only what a person answers makes an Observation.** Where no component that
+  a person was asked has an answer there is none, whatever a rule computed or
+  the host filled in unseen: an untouched form computes "not high", of a
+  person nobody measured.
+- **Refused, at the definition:**
+  - components of what is no group or page;
+  - a component outside its group, or with another named group between them,
+    whose component it is to SDC;
+  - one in a repeater inside the group, or of several answers, where R4's
+    component has one value;
+  - two components of one code, which nobody could tell apart;
+  - components a person answers none of;
+  - a field named twice, in both its places;
+  - an observation without a category in a group that has one, since SDC's
+    category is "for the current item and descendant items";
+  - definitions that are no plain data. A getter of a host's class is no member
+    of the object, and its component would be left out without a word;
+  - and what 0043 refuses of any definition.
 - **A field of the group that is no component** is what it is anywhere: an
   Observation of its own where the host names it so, and none otherwise.
 
-**A warning without a message id may be registered.** Of a unit in a component
-the validator gives the warning it gives anywhere offline, and no id.
+**A warning without a message id may be registered.** Of a component's unit the
+validator gives the warning it gives of any offline, with an id, and R4's blood
+pressure profile, checking the same unit, a second one without.
 [0005](0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md)
 let no such warning be registered. An entry of `warnings.json` may now hold its
 issue type and its very words instead, and has to name its files.
@@ -79,8 +101,13 @@ R4's profile for it. And any group of answers that is one finding.
 - **Whether the components are the right ones is the host's.** R4's profile
   for blood pressure asks for both numbers by their codes; at run time nothing
   here does.
-- **`unknown` is said of a question a rule hid, too.** The submission leaves
-  out both alike.
+- **An extractor by the guide says less than this does.** The guide's approach
+  "does not allow for" a `dataAbsentReason`, so one would leave the missing
+  number out, which R4's blood pressure profile refuses.
+- **A computed answer alone still makes an Observation of its own** where the
+  host names it by itself (0043). Only as a component does it need another.
+- **What the host filled in unseen is lost with the rest** where a person
+  answered nothing of the group.
 - **One level.** An Observation whose members are Observations of their own,
   SDC's `member`, is not written, nor a component's own parts.
 - **A new validator release may word its warning otherwise,** and the gate

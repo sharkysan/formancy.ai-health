@@ -854,7 +854,7 @@
       ]
     },
     "0043": {
-      "reviewed": "sha256:613c7682550c2a57caa56457ffc51f93dc2a2370ea7fd181dd7b569cd9833285",
+      "reviewed": "sha256:78e3920bb71a2818d531a9e60fe125e82c9e6d7042cee4a61d7680823bb3c51e",
       "limitations": [
         {
           "area": "answers",
@@ -868,7 +868,7 @@
         },
         {
           "area": "answers",
-          "says": "A field with a default cannot be an observation, since a submission does not say whether anybody answered it; a computed value can, and nothing in its Observation says it was computed.",
+          "says": "A field with a default cannot be an observation, since a submission does not say whether anybody answered it; a computed value can, one of an untouched form too, and nothing in its Observation says it was computed.",
           "heldBy": "packages/health-questionnaire/src/observations.test.ts"
         },
         {
@@ -894,7 +894,7 @@
       ]
     },
     "0046": {
-      "reviewed": "sha256:deff4e33742317f0a9c0c1370aac002d0564e734025802e89003780b06fef261",
+      "reviewed": "sha256:d2106cb46b03803058cc5317966b7ab7ed8e260e0ccf75ffab655e735c475391",
       "limitations": [
         {
           "area": "answers",
@@ -903,7 +903,7 @@
         },
         {
           "area": "answers",
-          "says": "A component nobody answered has the reason `unknown`, one a rule hid among them: a submission leaves out both alike.",
+          "says": "An Observation of a group is made only where a person answered one of its components: what the form computed or the host filled in unseen is left out with the rest. SDC's own extraction says of no component why it has no value.",
           "heldBy": "packages/health-questionnaire/src/extract.test.ts"
         }
       ]
