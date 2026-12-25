@@ -35,8 +35,10 @@ import {
 import {
   SDC_QUESTIONNAIRE,
   SDC_QUESTIONNAIRE_RESPONSE,
+  toObservations,
   toQuestionnaire,
   toQuestionnaireResponse,
+  type ExtractedObservation,
   type Questionnaire,
   type QuestionnaireContext,
   type QuestionnaireResponse,
@@ -160,6 +162,28 @@ for (const part of [
 ]) {
   if (!written_response.includes(part)) throw new Error(`the QuestionnaireResponse lacks ${part}: ${written_response}`)
 }
+
+// An answer the host says is an observation comes out as one, in its unit and
+// with its digits, through the published entry and its types.
+const weighed = toObservations(
+  form,
+  { weight: 70.5 },
+  {
+    ...answering,
+    questionnaire: {
+      ...answering.questionnaire,
+      observations: { weight: { code: [{ system: 'https://codes.synthetic.invalid', code: 'weight' }], unit: { code: 'kg', text: 'kg' } } },
+    },
+  },
+  { reference: 'QuestionnaireResponse/synthetic-1' },
+)
+if (!weighed.ok) throw new Error(`toObservations refused an answer it takes out: ${weighed.refusals.map((refusal) => refusal.message).join('; ')}`)
+const [observed]: readonly ExtractedObservation[] = weighed.observations
+if (
+  observed?.linkId !== 'weight' ||
+  !writeJson(observed.observation).includes('"valueQuantity":{"value":70.5,"unit":"kg","system":"http://unitsofmeasure.org","code":"kg"}')
+)
+  throw new Error('the weight did not come out as an Observation in kilograms')
 
 // An answer formancy's step admits and R4's integer does not is refused,
 // by health-core's Refusal, naming where and never the value.

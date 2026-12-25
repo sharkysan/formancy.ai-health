@@ -66,6 +66,7 @@ import type { FieldDef } from '@formancy/spec'
 import { answersOf } from './answers.js'
 import { code, member, uri, type FhirInteger, type FhirUri, type Refusals } from '@formancy/health-core'
 import { itemTypeOf, repeats, type ItemType } from './item-types.js'
+import { observedExtensions, type CheckedObservation } from './observations.js'
 import { answerOptionsOf, sourceValueSet } from './options.js'
 import type { Place, Places } from './places.js'
 import { REFUSED_FIELD_PROPERTIES } from './properties.js'
@@ -113,6 +114,8 @@ export interface ItemScope {
   /** The host's canonical base, under which a source's value set is named (0028). */
   readonly base: string
   readonly url: string
+  /** The fields the host says are observations, by key (0043). */
+  readonly observations: ReadonlyMap<string, CheckedObservation>
   readonly refusals: Refusals
 }
 
@@ -236,9 +239,20 @@ function itemOf(place: Place, scope: ItemScope): QuestionnaireItem | undefined {
   if (refusals.count > before) return undefined
   const answerOption = start.answerOption ?? constraints.answerOption
   const enabling = effects.enabling.get(field)
+  const observed = scope.observations.get(field.key)
+  const extension = [
+    ...constraints.extension,
+    ...(observed === undefined
+      ? []
+      : observedExtensions(
+          observed,
+          place.within.some((outer) => scope.observations.has(outer.field.key)),
+        )),
+  ]
   return {
-    ...(constraints.extension.length === 0 ? {} : { extension: constraints.extension }),
+    ...(extension.length === 0 ? {} : { extension }),
     linkId: field.key,
+    ...(observed === undefined ? {} : { code: observed.code }),
     ...(text === undefined ? {} : { text: text.text }),
     ...(text?.translations === undefined ? {} : { _text: text.translations }),
     type: code(type, member(path, 'type')),

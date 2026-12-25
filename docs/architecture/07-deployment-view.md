@@ -51,15 +51,17 @@ What a host needs:
 
 - **ESM.** There is no CommonJS build; `check:pkg` holds each package's
   exports with `attw`'s `esm-only` profile.
-- **Node, as the gates run it.** The packages compile against the
-  ECMAScript library alone and name no Node and no DOM API
-  ([§2](02-constraints.md#technical-constraints)), but the install gate
-  runs them under Node alone, the Node the README's
-  [table](../../README.md#what-it-is-built-and-judged-against) names; no
-  gate runs the packed packages in a browser or another engine, so that is
-  not claimed. The demo's browser gate runs them in Chromium, Firefox and
-  WebKit as its page bundles them from the workspace ([below](#the-demo)),
-  which shows a browser can run them and is not a host's install.
+- **Node or a page, as the gates run them.** The packages compile against
+  the ECMAScript library alone and name no Node and no DOM API
+  ([§2](02-constraints.md#technical-constraints)). The install gate runs
+  them, as packed, under the Node the README's
+  [table](../../README.md#what-it-is-built-and-judged-against) names; and,
+  bundled by the Vite the demo is built with, in Chromium, Firefox and
+  WebKit, in the builds Playwright pins, where one program makes the
+  validator gate's corpus byte for byte as under Node ([0044](../decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md)).
+  No other bundler and no other engine is claimed: WebKit there is its
+  Linux port, not Safari. A page that bundles them carries formancy's
+  `@formancy/spec`, and what it brings, with them.
 - **What it supplies**: a form, as `@formancy/spec` reads it, which comes
   with health-questionnaire at the exact version it depends on, 0.6.0 in
   0.1.0, 0.15.0 in 0.2.0 and 0.17.0 on `main`; the mapping reads spec versions 1 to 4 in
@@ -162,8 +164,9 @@ engine indexes the page
 
 | Gate | Where | What it needs |
 |---|---|---|
-| `verify`, `test`, `install` | GitHub's `ubuntu-latest`, the Node the README's [table](../../README.md#what-it-is-built-and-judged-against) names -- the install gate its lowest, the others Node 26 ([0031](../decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md)) --, pnpm from npm | The lockfile; the `test` job's matrix names every package with a suite, which [`scripts/ci-test-jobs.test.mjs`](../../scripts/ci-test-jobs.test.mjs) holds. The install gate reaches the registry, unlocked, for its projects' tools and for what the guide installs beside the tarballs: `@formancy/spec`, and Formancy Report's runtime and renderer with what they bring |
+| `verify`, `test` | GitHub's `ubuntu-latest`, Node 26 ([0031](../decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md)), pnpm from npm | The lockfile; the `test` job's matrix names every package with a suite, which [`scripts/ci-test-jobs.test.mjs`](../../scripts/ci-test-jobs.test.mjs) holds |
 | `validator` | The same, with Temurin, at the Java the validator's register asks for, from a `setup-java` pinned to a commit | GitHub's release asset, packages.fhir.org and Maven Central, for veraPDF's JAR, which runs on the same Java ([0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)), reached only to download what the registers pin; a download cache in CI alone, keyed on the registers and never restored by a release ([0005](../decisions/0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md)). The register holds the Swiss guides and what they declare -- `ch.fhir.ig.ch-orf`, `ch.fhir.ig.ch-core`, `ch.fhir.ig.ch-term`, the `hl7.fhir.uv.sdc` release CH ORF is built on, `ihe.formatcode.fhir`, admitted under CC-BY-4.0 for that entry alone, and the `hl7.terminology.r4` releases they name -- each at the release [`ig-packages.json`](../release/ig-packages.json) pins ([0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)) |
+| `install` | GitHub's `ubuntu-24.04`, the image of the `browser` job, for WebKit's system libraries; the lowest Node the README's [table](../../README.md#what-it-is-built-and-judged-against) names ([0031](../decisions/0031-ci-and-the-release-run-node-26-and-the-install-gate-the-lowest-major-a-host-may-run.md)), pnpm from npm | The lockfile. The registry, unlocked, for its projects' tools and for what the guide installs beside the tarballs: `@formancy/spec`, and Formancy Report's runtime and renderer with what they bring; Vite at the version the lockfile holds. The builds of Chromium, Firefox and WebKit the installed Playwright pins, downloaded on every run and never cached, and WebKit's system libraries, through apt. Nothing is reached from its page, which is answered from its build's files alone ([0044](../decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md)) |
 | `browser` | GitHub's `ubuntu-24.04`, pinned for the fonts and libraries the browsers draw with, one leg per browser of [`browsers.mjs`](../../scripts/browsers.mjs) | The lockfile; the build of the leg's browser the installed Playwright pins -- Chromium's headless shell, Firefox, WebKit -- downloaded by `playwright install <browser>` without `--with-deps`, its download cached in CI alone by the browser and the lockfile; in WebKit's leg alone, WebKit's system libraries, by `playwright install-deps webkit`, through apt; in Chromium's leg, the README's pictures and their record, which the check reads from the checkout and never writes ([0016](../decisions/0016-the-readmes-pictures-of-the-demo-are-taken-by-a-script-and-held-to-the-text-they-show.md)); nothing reached from the page, which the gate fails if it asks anything of another origin ([0012](../decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md), [0014](../decisions/0014-the-demos-browser-gate-runs-in-chromium-firefox-and-webkit-and-each-fact-the-browsers-disagree-on-is-named-and-held.md)) |
 | `report` | GitHub's `ubuntu-latest`, after every other job, unless the run was cancelled | The lockfile, installed and not built, and the whole history, for a document's last change; every other job's `release-results-<key>` artefact, each uploaded by that job's collect step however the job ended ([0011](../decisions/0011-a-release-report-is-derived-from-the-run-that-gated-it.md)) |
 | By hand | Any machine with a Java at least as new as the register asks | `pnpm build`, then `node scripts/validator.mjs --java <path>`, which downloads into the cache directory [`.gitignore`](../../.gitignore) keeps out of git; and a report of that machine's runs, as [`RELEASING.md`](../../RELEASING.md#the-release-report) says |

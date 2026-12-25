@@ -23,8 +23,9 @@
  *   an item that takes none (a display item);
  * - a primitive's rule, from health-core: `grammar` for a date, a time or
  *   a date and time not in formancy's shape and for a fraction on an
- *   integer item, `calendar` for a day the calendar lacks, `range` for a
- *   whole number past R4's 32 bits;
+ *   integer item, or for a character in a text no resource can carry
+ *   (0045), `calendar` for a day the calendar lacks, `range` for a whole
+ *   number past R4's 32 bits;
  * - `option`, a choice's value no option has, a tick given twice, or a
  *   list of ticks holding an option chosen alone beside another (0026);
  * - `bound`, past a bound the item states: `min`, `max`, `earliest`,
@@ -39,7 +40,7 @@
  * null answer and no empty list, so each is an item with no answer. A
  * checkbox left false is answered false, as it is formancy's value.
  */
-import { item as indexed, Refusal, type Refusals } from '@formancy/health-core'
+import { item as indexed, Refusal, string, type Refusals } from '@formancy/health-core'
 import type { FieldDef } from '@formancy/spec'
 import type { ItemType } from './item-types.js'
 import { chosenAlone, sourceCoding } from './options.js'
@@ -68,7 +69,7 @@ function typed<T>(value: unknown, type: 'string' | 'number' | 'boolean', path: s
 type Write = (field: FieldDef, value: unknown, path: string) => QuestionnaireResponseAnswer
 
 const text: Write = (field, value, path) => {
-  const written = typed<string>(value, 'string', path)
+  const written = string(typed<string>(value, 'string', path), path)
   within(written.length, field.minLength, field.maxLength, path)
   return { valueString: written }
 }

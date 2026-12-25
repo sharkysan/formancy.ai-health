@@ -123,6 +123,11 @@ in CH ORF's, and the answers health-questionnaire wrote, the Questionnaire by it
 canonical, assembled by health-document, and holds a GLN and an AHV
 number to their check digits, which the validator only warns of
 ([0009](docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
+`health-questionnaire` also takes the answers a host says are observations
+out of a completed response, as Observations by the host's codes and in its
+units, a number without one refused, a group named with its components as
+one ([0046](docs/decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md))
+([0043](docs/decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md)).
 That is all the product code there is. Beside them, and not product code,
 the validator gate judges what the packages write
 ([0005](docs/decisions/0005-a-fhir-resource-is-proved-by-the-hl7-validator-against-pinned-guide-packages.md)):
@@ -150,7 +155,8 @@ further only where a part has its own reason to change:
    profiles, and the refusal of a version it does not know. No framework, no
    Node, no network, no formancy or Report dependency.
 2. `health-questionnaire` -- a formancy form to an SDC Questionnaire
-   (0006), and answers to a QuestionnaireResponse (0007); extraction later. It
+   (0006), answers to a QuestionnaireResponse (0007), and the answers a host
+   says are observations to Observations (0043). It
    reads forms through `@formancy/spec` at an exact version, and depends on
    nothing else but health-core.
 3. `health-document` -- the document Bundle and its Composition, and a
@@ -344,8 +350,9 @@ is the tool for it.
   language tag -- is said where a conformance claim is made, as 0005
   measured it.
 - Nothing silent. An error fails the gate; a warning is registered by its
-  message id in `scripts/validator/warnings.json`, with the reason it is
-  accepted, or fixed. A resource broken on purpose is refused for exactly
+  message id in `scripts/validator/warnings.json`, or, where the validator
+  gives none, by its very words in the files it names (0046), with the
+  reason it is accepted, or fixed. A resource broken on purpose is refused for exactly
   what it breaks, or the gate fails: that is how a check is watched
   failing here.
 - A conformance claim names the guide and its version, the validator and its
@@ -559,7 +566,10 @@ exactly what CI does:
 - **`test`** runs each package's `test:coverage` in a job of its own.
   `scripts/ci-test-jobs.test.mjs` fails when that list and the workspace
   disagree.
-- **`install`** runs `pnpm test:e2e:install`.
+- **`install`** runs `pnpm test:e2e:install`, after `playwright install` of
+  every browser of `scripts/browsers.mjs` and WebKit's system libraries: the
+  packed packages run in them here, and in no leg of the `browser` job
+  ([0044](docs/decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md)).
 - **`validator`** runs `pnpm build`, then `node scripts/validator.mjs` on
   the Java 17 `actions/setup-java` installs, then
   `scripts/validator/registers.test.mjs` against what the gate downloaded
@@ -578,8 +588,9 @@ exactly what CI does:
     test, by name;
   - a test file the checkout holds did not run in its suite -- a test file
     is known by its name, not by the suite's include;
-  - the install gate failed, or packed other than one tarball per published
-    package at the version;
+  - the install gate failed, packed other than one tarball per published
+    package at the version, or did not run its page in a browser of
+    `scripts/browsers.mjs`, or ran it in another build than Playwright pins;
   - the validator gate failed, or, though it says it passed, judged nothing
     or a resource otherwise than the corpus expects, ran another validator
     or JAR or another register than `docs/release/` pins, loaded anything
@@ -641,7 +652,9 @@ and `security.yml` runs CodeQL and dependency review.
   but through the script, and uploads its results however it ends;
 - the `browser` job checks the README's pictures in Chromium's leg alone,
   after the gate and before it collects, and only checks: a retake never
-  runs in CI.
+  runs in CI;
+- the `install` job installs every browser of `scripts/browsers.mjs`, and
+  WebKit's system libraries, before the gate, and narrows none (0044).
 
 Locally, run the same commands for what you changed.
 
@@ -679,11 +692,16 @@ Locally, run the same commands for what you changed.
 - it packs them;
 - installs the tarballs into plain npm projects, each holding only what its
   host has (`scripts/install-hosts.mjs`): the consumer's, the tarballs
-  alone, and the guide's, the tarballs beside what the guide's section 1
-  installs;
+  alone, the guide's, the tarballs beside what the guide's section 1
+  installs, and a page's, the tarballs alone again and no Node type;
 - type-checks each with `skipLibCheck` **off**, strictly, against Node's
-  types;
+  types, and the page's against the DOM's;
 - runs each under Node;
+- bundles the page's with the demo's Vite, a Node built-in's import refused,
+  and runs it in every browser of `scripts/browsers.mjs` -- WebKit on Linux
+  alone, `FORMANCY_BROWSERS` narrowing a run -- where it must make, byte for
+  byte, what it made under Node: the validator gate's corpus, by its own
+  modules, and each package's refusal (0044);
 - compiles and runs `docs/getting-started.md` (0011, as
   formancy.ai-report 0015): every block of code in the guide names its host
   in its fence (`ts guide=node`), and the gate writes the blocks into the
@@ -695,11 +713,14 @@ Locally, run the same commands for what you changed.
 
 That matters because every other gate resolves a package through a symlink to
 its source, so an `exports` map that is wrong for a consumer can be right for
-the whole suite. It needs `pnpm build` first.
+the whole suite. It needs `pnpm build` first, and the browsers
+`playwright install` downloads.
 `scripts/install-fixture/consume.ts` is the consumer; a package's public entry
-points belong in it. A change to a package that the guide shows -- an
-option, a context member, a refusal's message -- changes the guide in the
-same pull request.
+points belong in it. `scripts/install-fixture/browser/made.ts` is the page's
+program, and imports every published package, which
+`scripts/install-browser.test.mjs` holds. A change to a package that the
+guide shows -- an option, a context member, a refusal's message -- changes
+the guide in the same pull request.
 
 ## Conventions that live upstream
 

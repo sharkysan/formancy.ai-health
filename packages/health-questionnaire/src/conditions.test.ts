@@ -175,6 +175,17 @@ describe('a visibility rule', () => {
     expect(refusals.filter((refusal) => refusal !== 'unmapped form.model.fields[12].type')).toEqual(['unmapped form.logic.rules[0].cel'])
   })
 
+  // A text a rule compares with is written as an enableWhen's answer, a
+  // string of the resource as any label is: one with a vertical tab in it
+  // would be the character the labels are refused for, in another place.
+  test('refuses a text to compare with that holds a character a resource cannot carry, as its grammar', () => {
+    const shown: FieldDef = { key: 'more', type: 'text', label: 'More' }
+    for (const type of ['text', 'textarea'] as const)
+      expect(refused(ruled([{ key: 'why', type, label: 'Why' }, shown], [{ target: 'more', kind: 'visible', cel: "why == 'a\u000bb'" }])), type).toEqual([
+        'grammar form.logic.rules[0].cel',
+      ])
+  })
+
   // A literal is checked as its question's type, as a bound is: an
   // integer question compares with a whole number within 32 bits, and a
   // time with formancy's `HH:MM`, the only shape in which comparing text

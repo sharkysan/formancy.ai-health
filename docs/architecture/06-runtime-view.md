@@ -79,6 +79,28 @@ Missing, null and suppressed stay distinct: absent and null are no answer;
 a skipped page's value is left out; a hidden item's value is refused
 ([0007](../decisions/0007-a-formancy-submission-is-a-questionnaireresponse-of-the-same-mapping-refused-whole-where-an-answer-cannot-be-one.md)).
 
+### The answers that are observations
+
+```
+host ── toObservations(form, answers, the same context, { reference: the response's name })
+   │      context.questionnaire.observations: a field's key ─▶ its code, category, unit;
+   │      a group's ─▶ its code, category and components, fields inside it by key
+   │
+   ├─ the definitions: a coding or more, R4's category, UCUM's unit    each wrong ──▶ refused, at its path
+   ├─ held to the form: no such field, a group without components, a component
+   │                    outside its group, a repeater's field ──▶ `unmapped`
+   │                    a number without its unit ──▶ `absent`; a default ──▶ `unmapped`, at the default
+   ├─ the response, read as above                 refused ──▶ refused, for the same reasons
+   ├─ not completed, or authored on no day ──▶ `unmapped`; no subject ──▶ `absent`; written by a device ──▶ `reference`
+   ▼
+{ ok: true, observations }: one for each answer of a named field, and one for a named
+group of which a person answered a component, in the response's order, with its linkId; the subject, the author and the time the response's
+```
+
+The Questionnaire says the same of each item, so a receiver can do it too
+([0043](../decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md),
+[0046](../decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md)).
+
 ## 6.3 A PDF becomes a document
 
 ```
@@ -190,7 +212,7 @@ node scripts/validator.mjs --java <java>
    │     and each written by writeJson                               is not run
    ├─ 5. the validator run once, offline: -tx n/a -txCache n/a -no-http-access,
    │     -locale en-US -jurisdiction uv
-   ├─ 6. judged: an error, or a warning warnings.json does not name, fails;
+   ├─ 6. judged: an error, or a warning warnings.json does not name for it, fails;
    │     a broken resource accepted, or refused for something else, fails;
    │     a package loaded and not registered, or registered and not loaded, fails
    ├─ 7. veraPDF run once, its HTTP and HTTPS proxies a dead port,

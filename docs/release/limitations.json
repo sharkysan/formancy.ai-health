@@ -97,7 +97,7 @@
       ]
     },
     "0005": {
-      "reviewed": "sha256:df54c750a5a332890b1535352e332eaf2c4d545ed382ed32272892609429c457",
+      "reviewed": "sha256:718b1db769c7d3d4a1743e0958c10d6515e6755f2773f2c4bc076bd96bd31f2b",
       "limitations": [
         {
           "area": "conformance",
@@ -133,7 +133,7 @@
       ]
     },
     "0006": {
-      "reviewed": "sha256:fb104d735c52bb7151e0a86ea0bdb6bb98b75dc4831221d6fc23ca102780e973",
+      "reviewed": "sha256:0313831c1b360cf4ba39c6503cf75da108c01b2b9361de1ca863a130b6e27424",
       "limitations": [
         {
           "area": "forms",
@@ -347,7 +347,7 @@
       "none": "It documents the architecture and holds the documents to the repository; it costs a contributor an edit per change, and nothing a release ships costs a user, an integrator or an operator anything because of it."
     },
     "0011": {
-      "reviewed": "sha256:d09ae1125dd90c587b2978fd123db290c30afd5a44830f1e44dac8eba8b04754",
+      "reviewed": "sha256:e0c724d0e53bf277dd95c01131c85afbe5690619ae807f80571b81f318182ea6",
       "limitations": [
         {
           "area": "release",
@@ -450,7 +450,7 @@
       ]
     },
     "0014": {
-      "reviewed": "sha256:a1866433df54aad92aa6070e673b38a42d3f058e2e5555d84aed44f1f9e87a53",
+      "reviewed": "sha256:e632f04b27e26de825cc5b126b537e5271e29fe911867ee4d72631debf7550fc",
       "limitations": [
         {
           "area": "demo",
@@ -865,6 +865,76 @@
           "area": "demo",
           "says": "The demo has one colour scheme, formancy.ai's light room, whatever scheme a visitor's system asks for.",
           "heldBy": "apps/demo/scripts/gate-page.test.mjs"
+        }
+      ]
+    },
+    "0043": {
+      "reviewed": "sha256:78e3920bb71a2818d531a9e60fe125e82c9e6d7042cee4a61d7680823bb3c51e",
+      "limitations": [
+        {
+          "area": "answers",
+          "says": "Whether LOINC, UCUM or a host's code system has a code an observation is given, and whether the question asks for what the code says, about the response's subject, is checked by nothing here: the codes are the host's.",
+          "heldBy": "scripts/terminology.test.mjs"
+        },
+        {
+          "area": "answers",
+          "says": "A group is an observation only with its components named, and a field in a repeater is none: its Observations would not say which row they are of.",
+          "heldBy": "packages/health-questionnaire/src/observations.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "A field with a default cannot be an observation, since a submission does not say whether anybody answered it; a computed value can, one of an untouched form too, and nothing in its Observation says it was computed.",
+          "heldBy": "packages/health-questionnaire/src/observations.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "An answer the host filled in from an Observation it had comes out as a new Observation, and an encounter, an order or a procedure is on none: SDC's extraction asks otherwise of both.",
+          "heldBy": "packages/health-questionnaire/src/extract.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "An Observation's time is when the response was authored, and only a completed response has any: an amended one is refused, since what was made of it before is the host's to put right.",
+          "heldBy": "packages/health-questionnaire/src/extract.test.ts"
+        }
+      ]
+    },
+    "0044": {
+      "reviewed": "sha256:1eae77b606359ac6bb5076c8b5f3318a6d7348f412d23b06b782bd73d03c9e1e",
+      "limitations": [
+        {
+          "area": "release",
+          "says": "The packed packages are shown to run in a browser as one release of Vite bundles them, in Chromium, Firefox and WebKit's Linux port as Playwright builds them, headless: not in Safari, on a phone, bundled otherwise or in another engine.",
+          "heldBy": "scripts/install-browser.test.mjs"
+        },
+        {
+          "area": "release",
+          "says": "What the packed packages are shown to make in a browser, byte for byte as under Node, is the validator gate's corpus and a refusal of each package: a path these do not take ran in no browser.",
+          "heldBy": "scripts/install-browser.test.mjs"
+        }
+      ]
+    },
+    "0045": {
+      "reviewed": "sha256:c07fed371c17cdd247babf9dcf7b1057d8a982bfe87e6353dbfe709c7af30353",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A form's text or an answer that holds a control character but the tab and the line breaks, a surrogate alone, U+FFFE or U+FFFF refuses the whole export, at its field: nothing here takes the character out.",
+          "heldBy": "packages/health-questionnaire/src/answers.test.ts"
+        }
+      ]
+    },
+    "0046": {
+      "reviewed": "sha256:d2106cb46b03803058cc5317966b7ab7ed8e260e0ccf75ffab655e735c475391",
+      "limitations": [
+        {
+          "area": "answers",
+          "says": "Whether the components a host names are those its code has is checked by nothing here, and an Observation whose members are Observations of their own is not written.",
+          "heldBy": "packages/health-questionnaire/src/observations.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "An Observation of a group is made only where a person answered one of its components: what the form computed or the host filled in unseen is left out with the rest. SDC's own extraction says of no component why it has no value.",
+          "heldBy": "packages/health-questionnaire/src/extract.test.ts"
         }
       ]
     }

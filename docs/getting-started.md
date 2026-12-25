@@ -248,6 +248,33 @@ authored time is your application's clock, never read here. Every refusal
 names where in the answers, and never the answer
 ([the answers](../packages/health-questionnaire/README.md#the-answers)).
 
+The weight is a measurement, and a clinical system files it as an
+Observation. Your application says so, with a code -- LOINC's, here -- and the
+unit the question asks for: formancy's form holds neither, and nothing here
+guesses one from a label. Still in `referral.ts`:
+
+```ts guide=node
+import { toObservations } from '@formancy/health-questionnaire'
+
+const weight = { code: [{ system: 'http://loinc.org', code: '29463-7', display: 'Body weight' }], category: 'vital-signs', unit: { code: 'kg', text: 'kg' } } as const
+const observing: ResponseContext = { ...answering, questionnaire: { ...published, observations: { weight } } }
+
+const taken = toObservations(form, submission, observing, { reference: names.response })
+if (!taken.ok) throw new Error(taken.refusals.map((refusal) => `${refusal.rule} at ${refusal.path}`).join('; '))
+for (const { linkId, observation } of taken.observations) console.log(`Observation of ${linkId}: ${writeJson(observation.valueQuantity ?? null)}`)
+```
+
+This prints:
+
+```text guide=node
+Observation of weight: {"value":70.5,"unit":"kg","system":"http://unitsofmeasure.org","code":"kg"}
+```
+
+Hand the same `observations` to `toQuestionnaire`, and the Questionnaire says
+so too, for a receiver that takes them out itself. Do it before that version is
+published, or with the next: the codes are in the Questionnaire
+([the observations](../packages/health-questionnaire/README.md#the-observations)).
+
 ## 4. A document Bundle with a Report PDF attached
 
 A PDF travels as its own bytes. Here Formancy Report renders the referral

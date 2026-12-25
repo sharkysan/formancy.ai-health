@@ -44,7 +44,7 @@
  * rules have no order, so such a rule is refused, and the form's author
  * moves the field.
  */
-import { code, integer, type FhirCode, type Refusals } from '@formancy/health-core'
+import { code, integer, string, type FhirCode, type Refusals } from '@formancy/health-core'
 import { unanswered } from './answers.js'
 import type { Comparison, Condition, Literal, Operator } from './cel.js'
 import { itemTypeOf, repeats, type ItemType } from './item-types.js'
@@ -123,8 +123,8 @@ const NUMBER_ANSWERS: Partial<Record<ItemType, Answer>> = {
 
 /** A text literal's answer, for the questions that take one; a choice's is its option's coding. */
 const TEXT_ANSWERS: Partial<Record<ItemType, Answer>> = {
-  string: (text) => ({ answerString: text }),
-  text: (text) => ({ answerString: text }),
+  string: (text, path) => ({ answerString: string(text, path) }),
+  text: (text, path) => ({ answerString: string(text, path) }),
   date: (text, path) => ({ answerDate: dateOf(text, path) }),
   time: (text, path, precision) => ({ answerTime: timeOf(text, path, precision) }),
   dateTime: (text, path, precision) => ({ answerDateTime: dateTimeOf(text, path, precision) }),

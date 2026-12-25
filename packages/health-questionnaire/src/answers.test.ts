@@ -222,6 +222,21 @@ describe('an answer the Questionnaire could not hold', () => {
     expect(refusedAs(field, value)).toEqual([`${rule} answers.${field.key}`])
   })
 
+  // A vertical tab comes out of a word processor, a NUL out of a broken
+  // import, and half an emoji out of a text cut at a length: the validator
+  // warns of the first two (measured with 7.0.2 on 25 December 2026) and
+  // says nothing of the third, which UTF-8 cannot encode, so that a file of
+  // the response would hold U+FFFD where the person's character was.
+  // Refused before the bound, and in the message no character of it. What
+  // a person does type -- a tab, a line break, a whole emoji -- is kept.
+  test('refuses a text holding a character a resource cannot carry, and keeps every one it can', () => {
+    for (const type of ['text', 'textarea', 'hidden'] as const)
+      for (const character of ['\u000b', '\u0000', '\ud83d', '\ufffe'])
+        expect(refusedAs({ key: 'reason', type }, `a${character}b`), type).toEqual(['grammar answers.reason'])
+    expect(refusedAs({ key: 'reason', type: 'text', maxLength: 1 }, 'a\u000bb')).toEqual(['grammar answers.reason'])
+    expect(written({ key: 'reason', type: 'text' }, 'a\tb\r\nc\u{1f600}')).toBe('{"answer":[{"valueString":"a\\tb\\r\\nc\u{1f600}"}]}')
+  })
+
   // A bound the Questionnaire states is checked by the validator against
   // the answer (QUESTIONNAIRE_QR_ITEM_DECIMAL_MIN and its kin, measured);
   // an answer past one would be refused there, so it is refused here, as

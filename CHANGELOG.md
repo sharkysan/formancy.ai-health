@@ -22,6 +22,40 @@ later.
   on a tinted ground. A field you choose and its lines in the JSON have one
   colour, on both sides of the page.
   ([0042](docs/decisions/0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md))
+- **A blood pressure comes out as one Observation.** Name a group with its
+  `components` -- each a field inside it, with its code and its unit -- and
+  `toObservations` makes one Observation of them, as R4's profile wants it. A
+  number nobody typed says that its value is missing, one a rule hid that it
+  was not asked. The Questionnaire marks the fields as components, as SDC
+  reads them.
+  ([0046](docs/decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md))
+- **A character no resource can carry is refused, in a form's texts and in an
+  answer.** A NUL, a vertical tab or half an emoji went into the
+  Questionnaire and the response, where the validator warns of the first two
+  and a file silently changes the third. The export is refused now, as
+  `grammar` at the field, and a translation's in its language; a host takes
+  them out where the person sees it. health-core exports the rule as `string`.
+  ([0045](docs/decisions/0045-a-forms-texts-and-a-persons-answers-hold-only-characters-a-resource-can-carry.md))
+- **Answers that are measurements come out as Observations.** Say which fields
+  are observations -- a code, and for a number its unit -- in the context you
+  export the form with, `observations`, and the new `toObservations` hands back
+  an Observation for each answer, of the response's patient, author and time.
+  The Questionnaire carries the codes and units too, as SDC's
+  observation-based extraction reads them. A number without a unit is
+  refused, a count's being `1`, as are a field with a default, which nobody may
+  have answered, an unfinished response and one of nobody. A context without
+  `observations` gives the Questionnaire it gave before.
+  ([0043](docs/decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md))
+- **The packages, as packed, run in browsers, and a gate shows it.** Until
+  now every gate that ran the tarballs ran them under Node. The install gate
+  has a third project, a page's: the tarballs with no Node type beside them,
+  type-checked against the DOM's, bundled by Vite, and run in Chromium,
+  Firefox and WebKit, where one program makes the validator gate's corpus
+  byte for byte as it does under Node. A package that imports a module of
+  Node's fails it, where Vite alone would put an empty one in its place and
+  build. No package's code changed. A contributor's `pnpm test:e2e:install`
+  needs Playwright's browsers downloaded.
+  ([0044](docs/decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md))
 - **CI and the release run Node 26, and what a host needs stays Node 22.13.**
   The install gate, which packs, installs and runs the packages as a host
   does, runs Node 22, so that floor is still tested. A clone installs pnpm

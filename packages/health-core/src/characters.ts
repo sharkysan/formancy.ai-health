@@ -11,9 +11,9 @@
  * a surrogate alone is no character at all, which UTF-8 -- R4's XML and
  * its JSON are "exchanged using UTF-8 encoding", "always UTF-8" (xml.html
  * and json.html, read the same day) -- cannot encode. So a narrative's
- * text (xhtml.ts) and a host's text (host.ts) are held to the one rule
- * here, and refused, never cleaned, where it fails: the two cannot give
- * two answers to what a resource may say.
+ * text (xhtml.ts), a host's text, and a form's and an answer's (host.ts)
+ * are held to the one rule here, and refused, never cleaned, where it
+ * fails: no two of them can give two answers to what a resource may say.
  */
 
 /** Whether XML 1.0's `Char` production admits the code point `point`. */

@@ -67,6 +67,7 @@ import {
   minimalContext,
   minimalResponseContext,
 } from './forms.mjs'
+import { observationOutput } from './observations.mjs'
 
 /** The canonical base of the hand-built corpus: IANA's example domain, never fetched. */
 const BASE = 'http://example.org'
@@ -204,6 +205,20 @@ function responseOutput(core, { toQuestionnaireResponse }) {
       ],
       resource: broken(urgent, (resource) => {
         about(resource)[familyName].answer = [{ valueInteger: integer('7', 'corpus') }]
+      }),
+    },
+    {
+      file: 'questionnaireresponse-control-character.json',
+      why: 'an answer holding a vertical tab, as a text pasted out of a word processor may, which no XML form of the resource can carry, and which the package refuses naming the field (0045); of half a surrogate pair, which it refuses too, the validator says nothing (measured)',
+      expect: [
+        {
+          severity: 'warning',
+          id: 'UNICODE_XML_BAD_CHARS',
+          expression: `QuestionnaireResponse.item[0].item[${String(familyName)}].answer[0].value.ofType(string)`,
+        },
+      ],
+      resource: broken(urgent, (resource) => {
+        about(resource)[familyName].answer = [{ valueString: 'Synthetisch\u000bgetrennt' }]
       }),
     },
     {
@@ -511,6 +526,7 @@ export function corpus({ core, questionnaire: questionnairePackage, documents, l
     ...documentOutput(core, questionnairePackage, documents, letters),
     ...chOrfOutput(core, questionnairePackage, ch, copy),
     ...demoOutput(questionnairePackage, ch),
+    ...observationOutput(core, questionnairePackage, copy),
     { file: 'questionnaire.json', expect: 'accepted', definition: true, resource: questionnaire() },
     { file: 'questionnaireresponse.json', expect: 'accepted', resource: questionnaireResponse() },
     { file: 'bundle.json', expect: 'accepted', resource: bundle() },

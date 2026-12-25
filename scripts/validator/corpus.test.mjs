@@ -587,6 +587,48 @@ describe('the corpus of the validator gate', () => {
   })
 })
 
+describe('the observations the validator gate judges', () => {
+  // An Observation's value is judged as what it holds. Derived from the
+  // package, never listed: every field type it maps is said to be an
+  // observation, with a unit and without, and offered a pool of answers, and
+  // whatever value it writes, an Observation the gate accepts must hold.
+  test('hold every type of value the package gives one', () => {
+    const pool = ['a', 1, 2.5, true, '2000-01-01', '09:30', '2026-01-01T00:00:00Z', ['a']]
+    const code = [{ system: 'https://codes.synthetic.invalid', code: 'only' }]
+    const units = [{ code }, { code, unit: { code: 'kg', text: 'kg' } }]
+    const valued = (observation) => Object.keys(observation).filter((name) => name.startsWith('value'))
+    const derived = new Set(
+      [...new Set(mappedFieldTypes)]
+        .flatMap((type) => [oneField(type), oneField(type, { step: 1 })])
+        .flatMap((form) =>
+          units.flatMap((only) =>
+            pool.flatMap((value) => {
+              const context = {
+                questionnaire: { ...HOST, observations: { only } },
+                status: 'completed',
+                authored: '2026-10-17',
+                subject: { reference: 'Patient/synthetic-1' },
+              }
+              const result = questionnairePackage.toObservations(form, { only: value }, context, { reference: 'QuestionnaireResponse/synthetic-1' })
+              return result.ok ? result.observations.flatMap(({ observation }) => valued(observation)) : []
+            }),
+          ),
+        ),
+    )
+    // A guard on the guard: a derivation that wrote nothing would be held by any corpus.
+    expect([...derived].sort()).toEqual(['valueBoolean', 'valueCodeableConcept', 'valueDateTime', 'valueQuantity', 'valueString', 'valueTime'])
+    const accepted = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch }).filter((entry) => entry.expect === 'accepted')
+    const held = new Set(accepted.filter(({ resource }) => resource.resourceType === 'Observation').flatMap(({ resource }) => valued(resource)))
+    expect([...derived].filter((name) => !held.has(name))).toEqual([])
+    // A component has a value of each of those types too, or says that it is
+    // missing (0046): each is a component of an Observation the gate accepts.
+    const parts = new Set(
+      accepted.flatMap(({ resource }) => (resource.resourceType === 'Observation' ? (resource.component ?? []) : [])).flatMap((part) => Object.keys(part)),
+    )
+    expect([...parts].sort()).toEqual(['code', 'dataAbsentReason', ...derived].sort())
+  })
+})
+
 /** Every resource type `value` holds, a Bundle's entries' included. */
 function resourceTypes(value, into = new Set()) {
   if (Array.isArray(value)) for (const each of value) resourceTypes(each, into)
@@ -621,6 +663,12 @@ const PROBES = {
   toQuestionnaireResponse: () => [
     toQuestionnaireResponse(oneField('text'), { only: 'a' }, { questionnaire: HOST, status: 'in-progress', authored: '2026-10-17' }).questionnaireResponse,
   ],
+  toObservations: () => {
+    const observations = { only: { code: [{ system: 'https://codes.synthetic.invalid', code: 'only' }] } }
+    const context = { questionnaire: { ...HOST, observations }, status: 'completed', authored: '2026-10-17', subject: { reference: 'Patient/synthetic-1' } }
+    const result = questionnairePackage.toObservations(oneField('text'), { only: 'a' }, context, { reference: 'QuestionnaireResponse/synthetic-1' })
+    return result.ok ? result.observations.map(({ observation }) => observation) : []
+  },
   toDocumentReference: () =>
     ['data', 'binary'].flatMap((placement) => {
       const result = documentPackage.toDocumentReference({ bytes: smallestPdf, profile: 'PDF' }, documents.referralContext(placement))
@@ -665,6 +713,7 @@ describe('the resources of the validator gate', () => {
       'Bundle',
       'Composition',
       'DocumentReference',
+      'Observation',
       'Organization',
       'Patient',
       'Practitioner',

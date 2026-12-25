@@ -6,7 +6,8 @@
 // The rules:
 //
 // - **A refusal** is an error, or a warning the warnings register does not
-//   name by its message id. A warning with no id is always a refusal.
+//   name for that file: by its message id, or, where the validator gives
+//   none, by its issue type and its very words (0046).
 //   Information is recorded and refuses nothing.
 // - **An accepted resource** has no refusal.
 // - **A broken resource** is refused for exactly what it expects, matched
@@ -17,8 +18,10 @@
 // - **Every file** of the corpus has exactly one outcome, judged by the
 //   pinned validator, and nothing else has one.
 // - **Every registered warning** was raised in the run; one that was not
-//   names nothing, and goes.
+//   names nothing, and goes. One whose entry names files is accepted in
+//   those alone, and each of them raised it (0043).
 // - **The packages the validator loaded** are exactly the register's.
+import { warningName } from './registers.mjs'
 
 /**
  * What is wrong with the corpus itself, before anything runs: a file named
@@ -55,9 +58,9 @@ const nameOf = (issue) => (issue.id === undefined ? `code:${String(issue.code)}`
 /** One line for an issue, expectation or found, as both are compared: `error Validation_VAL_Profile_Minimum at Questionnaire`. */
 export const issueKey = (issue) => `${issue.severity} ${issue.id ?? `code:${String(issue.code)}`} at ${issue.expression}`
 
-/** The issues of `issues` that refuse a resource, under `registered`, a set of warning ids. */
+/** The issues of `issues` that refuse a resource, under `registered`, a set of the warnings' names. */
 export function refusals(issues, registered) {
-  return issues.filter((issue) => issue.severity === 'error' || (issue.severity === 'warning' && (issue.id === undefined || !registered.has(issue.id))))
+  return issues.filter((issue) => issue.severity === 'error' || (issue.severity === 'warning' && !registered.has(warningName(issue))))
 }
 
 /** What is wrong with one corpus entry's outcome, as sentences naming the file. */
@@ -83,13 +86,13 @@ const declared = (entry) => (entry.declares === undefined ? {} : { declares: ent
  *
  * - `corpus`: `{ file, expect, why?, declares? }` per entry (scripts/validator/corpus.mjs);
  * - `outcomes`: readOutcomes' result;
- * - `warnings`: the register's entries, `{ id, reason }`;
+ * - `warnings`: the register's entries, `{ id, reason, files? }`, or `{ code, text, reason, files }` for one without an id;
  * - `pinned`: the validator version docs/release/validator.json pins;
  * - `registered`: `id#version` of every package docs/release/ig-packages.json names;
  * - `loaded`: readConsole's `packages`, or undefined when the console named none.
  */
 export function judge({ corpus, outcomes, warnings, pinned, registered, loaded }) {
-  const accepted = new Set(warnings.map((warning) => warning.id))
+  const acceptedIn = (file) => new Set(warnings.filter(({ files }) => files === undefined || files.includes(file)).map(warningName))
   const problems = []
   const byFile = new Map()
   for (const outcome of outcomes) {
@@ -100,14 +103,18 @@ export function judge({ corpus, outcomes, warnings, pinned, registered, loaded }
   }
   const files = new Set(corpus.map((entry) => entry.file))
   for (const file of byFile.keys()) if (!files.has(file)) problems.push(`${file} has an outcome but is no file of the corpus`)
-  const raised = new Set()
+  const raised = new Map()
   const resources = corpus.map((entry) => {
     const outcome = byFile.get(entry.file)
     if (outcome === undefined) {
       problems.push(`${entry.file} has no outcome: the validator did not judge it`)
       return { file: entry.file, expect: entry.expect, ...declared(entry), verdict: 'not judged' }
     }
-    for (const issue of outcome.issues) if (issue.severity === 'warning' && issue.id !== undefined) raised.add(issue.id)
+    const accepted = acceptedIn(entry.file)
+    for (const issue of outcome.issues.filter(({ severity }) => severity === 'warning')) {
+      const name = warningName(issue)
+      raised.set(name, (raised.get(name) ?? new Set()).add(entry.file))
+    }
     const wrong = judgeOne(entry, outcome, accepted)
     problems.push(...wrong)
     const count = (severity) => outcome.issues.filter((issue) => issue.severity === severity).length
@@ -117,15 +124,21 @@ export function judge({ corpus, outcomes, warnings, pinned, registered, loaded }
       ...declared(entry),
       verdict: wrong.length === 0 ? 'as expected' : 'not as expected',
       refusals: refusals(outcome.issues, accepted).map(issueKey),
-      registeredWarnings: outcome.issues.filter((issue) => issue.severity === 'warning' && accepted.has(issue.id)).map(nameOf),
+      registeredWarnings: outcome.issues.filter((issue) => issue.severity === 'warning' && accepted.has(warningName(issue))).map(nameOf),
       errors: count('error'),
       warnings: count('warning'),
       information: count('information'),
     }
   })
-  for (const warning of warnings)
-    if (!raised.has(warning.id))
-      problems.push(`the registered warning ${warning.id} was raised by no resource of the corpus: remove it from scripts/validator/warnings.json`)
+  for (const warning of warnings) {
+    const { files = [] } = warning
+    const name = warningName(warning)
+    if (!raised.has(name))
+      problems.push(`the registered warning ${name} was raised by no resource of the corpus: remove it from scripts/validator/warnings.json`)
+    else
+      for (const file of files.filter((each) => !raised.get(name).has(each)))
+        problems.push(`the registered warning ${name} names ${file}, which did not raise it: take the name out of scripts/validator/warnings.json`)
+  }
   if (loaded === undefined) problems.push('the validator’s console has no Package Summary line, so what it loaded cannot be told')
   else {
     const want = new Set(registered)

@@ -8,9 +8,9 @@
 // Pure over a built report. `allowMissing` names what a local, partial
 // report may lack (verify, browser, install, validator), each a reader of
 // collect.mjs: a file that reader did not find, what rests on its job and,
-// for browser, a gate or a pictures' check that left nothing are not
-// problems. A file it found
-// and refused still is. CI allows none.
+// for browser, a gate or a pictures' check that left nothing, or a browser
+// the install gate's page was not run in (0044), are not problems. A file it
+// found and refused still is. CI allows none.
 
 import { browserName, FACTS, PICTURES_BROWSER } from '../browsers.mjs'
 import { CONTROL, FLAVOURS, JVM_OPTIONS, PROFILE_NAMES } from '../validator/pdfa.mjs'
@@ -52,15 +52,34 @@ function suiteProblems(row, name = row.package ?? 'the repository guards') {
 }
 
 /**
+ * What an install gate's `project` ran its page in, against the browsers
+ * its plan (`meant`) names (0044): each step done launched the browser it
+ * is named for, in the build Playwright pins. A step not done is
+ * projectProblems' to say.
+ */
+function pageProblems(project, meant, { testedOn, browsers }) {
+  return meant.pages.flatMap(({ step, browser }) => {
+    const page = project.pages.find((entry) => entry.step === step)
+    const which = `the install gate’s ${project.project} project, "${step}",`
+    if (page?.done !== true) return []
+    if (page.launched === null) return [`${which} says no browser was launched`]
+    if (page.launched.name !== browser) return [`${which} launched ${String(page.launched.name)}, not ${browserName(browser)}`]
+    return launchProblems(which, page.launched, page.playwright, testedOn.browser, browsers)
+  })
+}
+
+/**
  * Every project scripts/install-hosts.mjs plans (`plan`, report.mjs's
  * installPlanOf) has one record and no other project has any; each
  * installed and ran exactly the steps the plan names, every one of them to
- * the end; and the guide's blocks went to the project the plan gives them
- * to, and to no other. The gate's own `passed` is one flag its writer
- * sets, and this does not rest on it -- formancy.ai-report 0014 holds its
- * install hosts the same way.
+ * the end; the guide's blocks went to the project the plan gives them
+ * to, and to no other; and a page ran in the browsers the plan names. The
+ * gate's own `passed` is one flag its writer sets, and this does not rest
+ * on it -- formancy.ai-report 0014 holds its install hosts the same way.
+ * On a machine that allows `browser` missing, a browser the gate left out
+ * is no problem, as the demo's gate leaves one out (0014).
  */
-function projectProblems(projects, plan) {
+function projectProblems(projects, plan, { testedOn, browsers, allowMissing }) {
   const recorded = projects.map((project) => project.project)
   const problems = plan
     .filter((meant) => !recorded.includes(meant.project))
@@ -83,7 +102,12 @@ function projectProblems(projects, plan) {
       problems.push(
         `the install gate’s ${project.project} project ran ${project.steps.join(', ') || 'no step'}, where scripts/install-hosts.mjs plans ${meant.steps.join(', ')}`,
       )
-    else if (project.unfinished.length > 0) problems.push(`the install gate’s ${project.project} project did not finish: ${project.unfinished.join(', ')}`)
+    else {
+      const allowed = allowMissing.includes('browser') ? meant.pages.map((page) => page.step) : []
+      const unfinished = project.unfinished.filter((step) => !allowed.includes(step))
+      if (unfinished.length > 0) problems.push(`the install gate’s ${project.project} project did not finish: ${unfinished.join(', ')}`)
+      problems.push(...pageProblems(project, meant, { testedOn, browsers }))
+    }
     if (meant.guide !== null && (project.guide?.kind !== meant.guide || project.guide.blocks === 0)) {
       problems.push(
         `the install gate gave its ${project.project} project none of docs/getting-started.md’s ${meant.guide} blocks, which scripts/install-hosts.mjs plans it to build`,
@@ -103,12 +127,12 @@ function projectProblems(projects, plan) {
  * packed one tarball per published package, each at the version every
  * package is at.
  */
-function installProblems(report, published, allowMissing, plan) {
+function installProblems(report, published, allowMissing, plan, browsers) {
   const { install } = report.results
   if (install === null) return allowMissing.includes('install') ? [] : ['the install gate left no results']
   const problems = []
   if (!install.passed) problems.push(`the install gate did not pass: ${install.error ?? 'no error was recorded'}`)
-  problems.push(...projectProblems(install.projects, plan))
+  problems.push(...projectProblems(install.projects, plan, { testedOn: report.testedOn, browsers, allowMissing }))
   const packed = install.tarballs.map((tarball) => tarball.name).sort()
   if (packed.join() !== [...published].sort().join())
     problems.push(
@@ -530,7 +554,7 @@ export function contentProblems(
     ...(report.results.repository.present || !allowMissing.includes('verify') ? suiteProblems(report.results.repository) : []),
     ...gateProblems(report, { browserApps, browsers, allowMissing }),
     ...picturesProblems(report, { pictureApps, browsers, allowMissing }),
-    ...installProblems(report, published, allowMissing, installPlan),
+    ...installProblems(report, published, allowMissing, installPlan, browsers),
     ...validatorProblems(report, { pin, registered, verapdf, allowMissing }),
     ...identityProblems(report),
     ...limitationProblems(report),

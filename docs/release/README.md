@@ -121,7 +121,8 @@ last job, `report`, builds the report from all of them
    Node as each job ran it and the install gate's npm; pnpm and the tools;
    Playwright and the build it pins for each browser
    [`scripts/browsers.mjs`](../../scripts/browsers.mjs) names, beside the
-   browsers the demo's gate launched and the axe-core it put in the page;
+   browsers the demo's gate and the install gate launched and the axe-core
+   the demo's put in the page;
    and the tuple the README's compatibility table states -- the FHIR
    version, the validator the gate pins and the packages it loads -- beside
    the validator the gate ran and the Java it ran on.
@@ -129,7 +130,9 @@ last job, `report`, builds the report from all of them
    pass, the task's wall time from turbo, vitest's span, and coverage,
    reported and never gated -- then the repository's guards, and the install
    gate with each project it ran, what that project installed beside the
-   tarballs, the guide's blocks it built, and what the guide's run said.
+   tarballs, the guide's blocks it built, what the guide's run said, and, of
+   the page, each browser it was to run in, what was launched and what it
+   said of the bytes made there ([0044](../decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md)).
    Each suite is held to every test file the checkout holds for it,
    known by its name as vitest's default include knows one and not by the
    suite's own include, which is what is on trial.
@@ -147,7 +150,8 @@ last job, `report`, builds the report from all of them
    browser's answer and the checks that hold it
    ([0014](../decisions/0014-the-demos-browser-gate-runs-in-chromium-firefox-and-webkit-and-each-fact-the-browsers-disagree-on-is-named-and-held.md)). It runs the packages as the workspace
    builds them, bundled into the demo's page, and never the tarballs,
-   which a derived limitation says. Then the README pictures' check, from
+   which the install gate runs: a derived limitation says which ran where.
+   Then the README pictures' check, from
    the file it writes however it ends in the Chromium leg: what it
    launched, the scenes it walked of those
    [`scenes.json`](../../scripts/pictures/scenes.json) gives the demo,
@@ -183,7 +187,10 @@ tarball per published package, or packing one at another version than the
 root manifest's, or, though it says it passed, missing a project
 `scripts/install-hosts.mjs` plans, recording one it does not, a project
 that did not finish npm's install or a step, ran other steps than its plan,
-or was given the guide's blocks where the plan gives them to another; the
+or was given the guide's blocks where the plan gives them to another; its
+page not run in a browser `scripts/browsers.mjs` names, in another than the
+step is named for, in another build than the installed Playwright pins,
+otherwise than headless, or by another Playwright; the
 validator gate missing, failed, or, though it says it passed, recording a
 problem, judging nothing, judging a resource otherwise than the corpus
 expects -- by its verdict or by the row's own counts -- reporting another

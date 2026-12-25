@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { BROWSERS, installCommand, VARIABLE } from './browsers.mjs'
 import { fences } from './markdown.mjs'
 import { namedPackages } from './release-report/collect.mjs'
 import { collectStep, expectedKeys, gateJobs, readWorkflow, validatorTestFiles } from './workflows.mjs'
@@ -840,6 +841,31 @@ describe('gates.yml', () => {
       'if-no-files-found': 'error',
       overwrite: true,
     })
+  })
+})
+
+describe('the install job', () => {
+  const job = gates.jobs.install
+  const at = (command) => job.steps.findIndex((step) => step.run === command)
+
+  // The gate opens the packed packages' page in every browser of BROWSERS
+  // (0044), in this job, so each is downloaded before it, by the Playwright
+  // the workspace installed, with WebKit's system libraries. A browser added
+  // to BROWSERS and not here is a launch that fails; the image is named, as
+  // the browser job's is, because those libraries are an image's. Nothing
+  // narrows the gate's browsers: a FORMANCY_BROWSERS here would leave a
+  // browser out, which the report would then say.
+  test('installs every browser the gates run in, and WebKit’s libraries, before the gate, and narrows none', () => {
+    const install = at(installCommand(BROWSERS.join(' ')))
+    const deps = at('pnpm --filter @formancy/health-demo exec playwright install-deps webkit')
+    const gate = at('node scripts/install-test.mjs --keep-tarballs release-tarballs')
+    expect(install).toBeGreaterThan(at('pnpm install --frozen-lockfile'))
+    expect(deps).toBeGreaterThan(install)
+    expect(gate).toBeGreaterThan(deps)
+    expect(gate).toBeGreaterThan(at('pnpm build'))
+    expect([job.steps[install], job.steps[deps]].map((step) => typeof step['timeout-minutes'])).toEqual(['number', 'number'])
+    expect(job['runs-on']).toBe(gates.jobs.browser['runs-on'])
+    expect(JSON.stringify([gates.env, job.env, job.steps.map((step) => step.env)])).not.toContain(VARIABLE)
   })
 })
 

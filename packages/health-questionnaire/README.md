@@ -46,6 +46,7 @@ of a value. Every refusal is returned at once.
 | `version` | `Questionnaire.version`, with the version algorithm `integer`, which SDC's sdc-2 asks for beside a version: the number formancy's server published this version as, as text or a bigint. Absent, there is neither |
 | `status` | `Questionnaire.status`: `draft`, `active`, `retired` or `unknown` |
 | `languages` | a translation of every text into each, beside the form's default language; each a BCP 47 tag in its canonical case, `de-CH` and never `de-ch` or `de_CH`, as health-core's `language()` holds it, and so must the form's default locale be, which becomes `Questionnaire.language` |
+| `observations` | the fields whose answers are observations, by key: `item.code`, SDC's `observationExtract` and category, R4's `questionnaire-unit`, and the claim to SDC's profile of that extraction ([The observations](#the-observations)) |
 
 Nothing is made here: no id, no date, no publisher. The same form and
 context give the same resource, and `writeJson` the same bytes. A member
@@ -228,7 +229,68 @@ answer, refused at the object that holds it and never repeated;
 `disabled`; `required`; `reference`; and a primitive's `grammar`,
 `calendar` or `range` -- a fraction on an integer item, which formancy's
 step admits within its tolerance, a date the calendar lacks, a whole
-number past 32 bits.
+number past 32 bits. A text holding a character no resource can carry -- a
+control character but the tab and the line breaks, half a surrogate pair --
+is `grammar` too, in an answer and in the form's own texts, and never
+cleaned: take it out where the person sees it
+([0045](../../docs/decisions/0045-a-forms-texts-and-a-persons-answers-hold-only-characters-a-resource-can-carry.md)).
+
+## The observations
+
+`toObservations(form, answers, context, response)` takes the answers that are
+observations out of the response the first three make, one Observation each
+([0043](../../docs/decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md)).
+
+| An Observation's | Is |
+| --- | --- |
+| `status` | `final`: only a `completed` response has any |
+| `category`, `code` | the definition's |
+| `subject`, `performer` | the response's subject, which it needs, and its author, where it has one |
+| `effectiveDateTime`, `issued` | when the response was authored; `issued` only where that is a moment and not a day |
+| `value[x]` | the answer: a number a Quantity in its unit, a choice a CodeableConcept of the form's own code, a date a dateTime of that day |
+| `derivedFrom` | the response, by the name the host gives it |
+| `component` | of a group named with its components, one for each, and then no `value[x]`; one without a value has a `dataAbsentReason`: `unknown` where nobody answered it, `not-asked` where a rule hid it or the form computed none |
+
+A definition is `{ code: [{ system, code, display? }], category?, unit?: { code, text } }`,
+the unit in UCUM, and a count's `1`. Refused, each at its place: a number
+without a unit, whole or not (`absent`); a unit on what is no number; a field
+with a default, at the default, since a submission does not say whether anybody
+answered it; and a group or a page without components, a static text, a field
+in a repeater and one the form does not have, all `unmapped` at the
+definition. Definitions that name no field are refused as `absent`, and so is
+a context without any, by `toObservations` alone: ask it only of a form that
+has observations. The response has to be completed, of a subject, and authored
+on a day.
+
+A blood pressure is one Observation of two numbers, and so is any group that is
+one finding. Name the group, and in `components` the fields inside it
+([0046](../../docs/decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md)):
+
+```ts
+const observations = {
+  pressure: {
+    code: [{ system: 'http://loinc.org', code: '85354-9', display: 'Blood pressure panel with all children optional' }],
+    category: 'vital-signs',
+    components: {
+      systolic: { code: [{ system: 'http://loinc.org', code: '8480-6', display: 'Systolic blood pressure' }], unit: { code: 'mm[Hg]', text: 'mmHg' } },
+      diastolic: { code: [{ system: 'http://loinc.org', code: '8462-4', display: 'Diastolic blood pressure' }], unit: { code: 'mm[Hg]', text: 'mmHg' } },
+    },
+  },
+} as const
+```
+
+Where a person answered none of them there is no Observation, whatever the form
+computed. A component has no category of its own, takes one answer, has a code no
+other of the group has, and stands inside its group, with no other named group
+between, and in no repeater. Another field of the group may be an observation of
+its own, and needs its own category where the group has one. Definitions are
+plain data: an instance of a class is refused as `not-data`.
+
+The codes are the host's, and so is whether the question asks for what they
+say, in that unit, about now, and about the response's subject: nothing here
+looks one up. Do not name a field your application fills in from an Observation
+it has, which would come out as a new one. The codes are in the Questionnaire,
+so name the fields before a version is published, or with the next.
 
 ## What it does not prove
 
