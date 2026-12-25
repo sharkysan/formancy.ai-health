@@ -944,7 +944,7 @@
       "none": "Its one cost to a visitor, that a form of their own had no Observations, was taken away by 0048, whose entry says what is left."
     },
     "0048": {
-      "reviewed": "sha256:72f6cd6e9e9b738f9491e291383afad7fe22c93ee32f525f1dd0103d79a5298d",
+      "reviewed": "sha256:630b8e7a840311f32c623ca55c9a3ec899ddf969a393bc6ce715537b7435103c",
       "limitations": [
         {
           "area": "demo",

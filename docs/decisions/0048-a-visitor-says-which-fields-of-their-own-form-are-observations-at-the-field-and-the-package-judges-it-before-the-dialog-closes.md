@@ -21,7 +21,9 @@
   - **`apps/demo/scripts/gate-own.mjs`**, in every pass -- the same in a
     browser, with a unit forgotten on the way.
 
-  Watched failing: @@FAULTS@@
+  Watched failing on 25 and 26 December 2026: 49 faults planted one at a time in
+  the page, four caught only once their cases were added, then 40, those four
+  again among them, three caught only once theirs were.
 
   **Not mechanically enforced:** that a developer finds the way there, and
   that the codes they give fit their questions.

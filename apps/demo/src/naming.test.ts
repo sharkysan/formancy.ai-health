@@ -188,6 +188,8 @@ describe('what was typed of a field', () => {
     expect(askedAt(form, 'systolic', { pressure: pressure! })).toBe('pressure')
     expect(askedAt(form, 'systolic', { pressure: { ...pressure!, components: {} } })).toBe('pressure')
     expect(askedAt(form, 'remark', { pressure: pressure! })).toBe('remark')
+    // Said by itself before the group was, it is changed where it was said: the group's dialog would show it empty.
+    expect(askedAt(form, 'systolic', { pressure: { ...pressure!, components: {} }, systolic: weight! })).toBe('systolic')
     const page = { ...form, model: { fields: [{ key: 'page', type: 'page', label: 'P', fields: form.model.fields }] } } as unknown as FormSchema
     const said = { page: { code: weight!.code, components: {} }, pressure: { ...pressure!, components: {} } }
     expect(askedAt(page, 'systolic', said)).toBe('pressure')

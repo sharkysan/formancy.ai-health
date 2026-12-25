@@ -428,6 +428,17 @@ describe('a group, and what is in it', () => {
     ])
   })
 
+  // Called a value, the one component would read as the group's own.
+  test('says the one component it has by its name too', async () => {
+    const user = userEvent.setup()
+    await open(user, grouped)
+    await nameHome(user, 'Children')
+    await user.click(button(en.observations.answer))
+    type(screen.getByLabelText('Children'), '2')
+    expect(pane().getByText('2')).toBeDefined()
+    expect(pane().getAllByRole('term').at(-1)?.textContent).toBe('children')
+  })
+
   // Forgotten, a component is given its code where the others have theirs, and
   // no second Observation of its own beside them.
   test('is asked for again from a field of it that is no component yet', async () => {
@@ -631,6 +642,22 @@ describe('what was said of a field', () => {
     await user.click(button(en.results.tabs.observations))
     await nameWeightFromHere(user)
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: label('weight') }))
+  })
+
+  // Left covered, the form would take no keyboard and show nothing: the way to the answer would end at the result.
+  test('uncovers the form on the way to its answer, where the result covers the page', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    const user = userEvent.setup()
+    render(<Demo sample={sample} pdf={pdf} plain={plain} facts={facts} language="en" />)
+    await paste(user, mine)
+    await user.click(row('weight'))
+    await user.click(button(en.results.tabs.observations))
+    await nameWeightFromHere(user)
+    expect(row('weight').closest('[inert]')).not.toBeNull()
+    await user.click(button(en.observations.toMissing))
+    const weight = screen.getByLabelText((name) => name.startsWith(label('weight')), { selector: 'input' })
+    expect(document.activeElement).toBe(weight)
+    expect(weight.closest('[inert]')).toBeNull()
   })
   async function nameWeightFromHere(user: UserEvent) {
     await user.click(button(en.naming.start))
