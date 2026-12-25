@@ -8,7 +8,69 @@ Loosely [Keep a Changelog](https://keepachangelog.com), with reasons attached â€
 a line that says only *what* changed is rarely the line you need six months
 later.
 
-## Unreleased
+## 0.3.0 â€” 2026-12-26
+
+**The third developer preview.** Like the two before, it is for a vendor to
+evaluate Formancy Health and build against it, and not yet for a production
+export of a person's record: no lawyer has read the licence, the intended
+purpose or the trademark position, and the release gates that ask for that
+reading are open ([`docs/release/gates.json`](docs/release/gates.json)).
+
+**If you run 0.2.0, move to this one.** 0.2.0 can end in a RangeError on a form
+or an answer nested deeply enough, where it should refuse it, and it takes an
+attachment that carries one PDF and names another
+([0049](docs/decisions/0049-a-form-past-a-hundred-levels-and-an-attachment-that-carries-one-pdf-and-names-another-are-refused.md)).
+What 0.3.0 refuses and 0.2.0 did not:
+- a form with a field in more than forty-eight groups, as `depth`, a rule 0.2.0
+  does not have;
+- an attachment whose `data` are not the bytes of the Binary its `url` names;
+- a reference to nothing in the document that has a `language` beside it;
+- a text or an answer that holds a character no resource can carry
+  ([0045](docs/decisions/0045-a-forms-texts-and-a-persons-answers-hold-only-characters-a-resource-can-carry.md)).
+
+What it adds to 0.2.0:
+- Measurements come out of the answers as Observations, a blood pressure as one
+  ([0043](docs/decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md),
+  [0046](docs/decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md)).
+- The packages, as packed, are run in Chromium, Firefox and WebKit by a gate
+  ([0044](docs/decisions/0044-the-packed-packages-run-in-the-browsers-and-make-there-the-bytes-they-make-under-node.md)).
+
+Published at 0.3.0: `@formancy/health-core`, `health-questionnaire`,
+`health-document` and `health-ch`. They are under the Formancy Health
+Source-Available Licence, which no lawyer has reviewed yet
+([0001](docs/decisions/0001-a-paid-module-in-its-own-repository.md)).
+Besides one another they depend on one package, at an exact version: formancy's
+`@formancy/spec`, 0.17.0 where 0.2.0 took 0.15.0. They take no peer.
+`@formancy/health-corpus`, which renders its PDFs with Formancy Report 0.3.0's
+released packages, stays private.
+
+Not in this release:
+- **The CH EPR's MHD document, and a PDF/A other than Report 0.3.0's
+  PDF/A-2b**
+  ([0019](docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
+- **Extraction** of anything but Observations.
+- **Germany, the United Kingdom, Austria and Europe.**
+- **File, signature, ranking, matrix and rich-text items**, each refused with
+  the form
+  ([0006](docs/decisions/0006-a-formancy-form-is-an-sdc-questionnaire-refused-whole-where-it-cannot-be-one.md)),
+  and **FHIRPath** anywhere.
+- **Of spec versions 5 to 7**, a time to a fraction of a second
+  ([0027](docs/decisions/0027-a-times-or-an-instants-precision-is-the-width-its-values-are-written-at-and-a-time-with-a-fraction-is-refused.md)),
+  a list from a source told other answers
+  ([0028](docs/decisions/0028-a-list-of-options-from-a-source-is-r4s-answervalueset-under-the-hosts-base-and-the-answers-a-source-is-told-are-refused.md)),
+  and the `suggest` and `offered` rules
+  ([0022](docs/decisions/0022-a-form-of-spec-version-5-to-7-is-read-refusing-by-name-what-they-add-that-a-person-reads-or-answers-and-carrying-no-presentation.md)),
+  each refused by name.
+- **Of CH ORF**, the Questionnaire inside the Bundle, a PDF, the Composition's
+  receivers and contacts, and the rest
+  [0009](docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)
+  refuses.
+- **A page, a server or any transport**, in the packages: the demo is a page
+  beside them, never published.
+
+The release report of the run that gates this release lists, under "Known
+limitations", what each decision record says a user will meet. What changed
+since 0.2.0 follows, newest first.
 
 - **An export answers for any form and any answer, however deep, and a document
   for the PDF it carries.** A form whose objects and lists stand more than a
