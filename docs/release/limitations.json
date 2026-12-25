@@ -97,7 +97,7 @@
       ]
     },
     "0005": {
-      "reviewed": "sha256:336eede15a5f3f9f8eba277adc641e7765cfaf4a2b71d93882eb826cff9d80a0",
+      "reviewed": "sha256:718b1db769c7d3d4a1743e0958c10d6515e6755f2773f2c4bc076bd96bd31f2b",
       "limitations": [
         {
           "area": "conformance",
@@ -854,7 +854,7 @@
       ]
     },
     "0043": {
-      "reviewed": "sha256:7b658570d3c4ddf685c7caf2fd320a6a8c3b044b5b57762fe2398b417bf03c39",
+      "reviewed": "sha256:613c7682550c2a57caa56457ffc51f93dc2a2370ea7fd181dd7b569cd9833285",
       "limitations": [
         {
           "area": "answers",
@@ -863,7 +863,7 @@
         },
         {
           "area": "answers",
-          "says": "An Observation has one value: a group's fields are no members or components of one, so blood pressure cannot be taken out as R4's profile wants it, and a field in a repeater is refused.",
+          "says": "A group is an observation only with its components named, and a field in a repeater is none: its Observations would not say which row they are of.",
           "heldBy": "packages/health-questionnaire/src/observations.test.ts"
         },
         {
@@ -890,6 +890,21 @@
           "area": "forms",
           "says": "A form's text or an answer that holds a control character but the tab and the line breaks, a surrogate alone, U+FFFE or U+FFFF refuses the whole export, at its field: nothing here takes the character out.",
           "heldBy": "packages/health-questionnaire/src/answers.test.ts"
+        }
+      ]
+    },
+    "0046": {
+      "reviewed": "sha256:deff4e33742317f0a9c0c1370aac002d0564e734025802e89003780b06fef261",
+      "limitations": [
+        {
+          "area": "answers",
+          "says": "Whether the components a host names are those its code has is checked by nothing here, and an Observation whose members are Observations of their own is not written.",
+          "heldBy": "packages/health-questionnaire/src/observations.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "A component nobody answered has the reason `unknown`, one a rule hid among them: a submission leaves out both alike.",
+          "heldBy": "packages/health-questionnaire/src/extract.test.ts"
         }
       ]
     }

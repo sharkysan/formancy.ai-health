@@ -191,7 +191,8 @@ a PDF/A other than Report 0.3.0's PDF/A-2b
 CH EPR, which wait for H10; of forms of spec version 5 to 7, what no
 decision maps yet;
 of extraction from a QuestionnaireResponse, all but Observations of one value
-([0043](../decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md)); Germany's, the United Kingdom's,
+([0043](../decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md))
+or of a group's components ([0046](../decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md)); Germany's, the United Kingdom's,
 Austria's and HL7 Europe's profiles; file, signature, ranking, matrix and
 rich-text items; FHIRPath; of CH ORF the Questionnaire inside the Bundle, a
 PDF and the Composition's receivers, contacts and other extensions. Each

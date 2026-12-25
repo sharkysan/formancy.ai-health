@@ -1,6 +1,6 @@
 # 0043 — Take the answers a host says are observations out of a completed response as Observations, each by its code and in its unit
 
-- **Status:** accepted
+- **Status:** accepted; a group named with its components is one Observation of them, by [0046](0046-a-group-the-host-names-with-its-components-is-one-observation.md)
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:**

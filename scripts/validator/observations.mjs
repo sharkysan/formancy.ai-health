@@ -95,6 +95,130 @@ export const vitalsResponseContext = {
 /** The response's own name, which the host gives it where it keeps it. */
 export const vitalsResponse = { reference: 'QuestionnaireResponse/synthetic-vitals' }
 
+const MMHG = { code: 'mm[Hg]', text: 'mmHg' }
+
+/**
+ * A form of groups that are one observation each (0046): a blood pressure,
+ * held by R4's own profile for its code, and an interview, whose components
+ * are of every type of answer a component has a value for here.
+ */
+export const panels = {
+  specVersion: '7',
+  id: 'panels',
+  title: 'Messwerte in Gruppen',
+  model: {
+    fields: [
+      {
+        key: 'pressure',
+        type: 'group',
+        label: 'Blutdruck',
+        fields: [
+          { key: 'systolic', type: 'number', label: 'Oberer Wert in mmHg', min: 40, max: 300, step: 1 },
+          { key: 'diastolic', type: 'number', label: 'Unterer Wert in mmHg', min: 20, max: 200, step: 1 },
+        ],
+      },
+      {
+        key: 'interview',
+        type: 'group',
+        label: 'Befragung',
+        fields: [
+          { key: 'sleeps', type: 'checkbox', label: 'Schläft durch' },
+          { key: 'naps', type: 'number', label: 'Nickerchen am Tag', step: 1 },
+          { key: 'worse_since', type: 'date', label: 'Schlechter seit' },
+          { key: 'last_nap', type: 'datetime', label: 'Letztes Nickerchen' },
+          { key: 'wakes', type: 'time', label: 'Wacht auf um' },
+          { key: 'dreams', type: 'text', label: 'Träume' },
+          {
+            key: 'rested',
+            type: 'radio',
+            label: 'Fühlt sich',
+            options: [
+              { value: 'rested', label: 'ausgeruht' },
+              { value: 'tired', label: 'müde' },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+}
+
+const part = (code, more = {}) => ({ code: [{ system: HOST, code }], ...more })
+const loinc = (code, display) => ({ code: [{ system: LOINC, code, display }] })
+
+export const panelsContext = {
+  base: 'https://forms.synthetic.invalid',
+  version: '1',
+  status: 'active',
+  observations: {
+    pressure: {
+      ...loinc('85354-9', 'Blood pressure panel with all children optional'),
+      category: 'vital-signs',
+      components: {
+        systolic: { ...loinc('8480-6', 'Systolic blood pressure'), unit: MMHG },
+        diastolic: { ...loinc('8462-4', 'Diastolic blood pressure'), unit: MMHG },
+      },
+    },
+    interview: own('interview', {
+      components: {
+        sleeps: part('sleeps-through'),
+        naps: part('naps-a-day', { unit: { code: '/d', text: 'pro Tag' } }),
+        worse_since: part('worse-since'),
+        last_nap: part('last-nap'),
+        wakes: part('wakes-at'),
+        dreams: part('dreams'),
+        rested: part('feels'),
+      },
+    }),
+  },
+}
+
+export const panelsAnswers = {
+  pressure: { systolic: 128, diastolic: 82 },
+  interview: {
+    sleeps: true,
+    naps: 1,
+    worse_since: '2026-10-01',
+    last_nap: '2026-10-16T12:30:00Z',
+    wakes: '06:15',
+    dreams: 'Synthetischer Traum',
+    rested: 'tired',
+  },
+}
+
+/** Half a blood pressure: its lower number unanswered. */
+const panelsHalfAnswers = { pressure: { systolic: 128 } }
+
+const panelsResponse = { reference: 'QuestionnaireResponse/synthetic-panels' }
+
+/** The corpus entries of the groups that are one observation (0046). */
+function panelOutput({ toObservations, toQuestionnaire, toQuestionnaireResponse }, copy) {
+  const context = { ...vitalsResponseContext, questionnaire: panelsContext }
+  const whole = made(toObservations(panels, panelsAnswers, context, panelsResponse)).observations
+  const [half] = made(toObservations(panels, panelsHalfAnswers, context, panelsResponse)).observations
+  const cut = copy(whole.find(({ linkId }) => linkId === 'pressure').observation)
+  cut.component.pop()
+  return [
+    { file: 'questionnaire-panels.json', expect: 'accepted', definition: true, resource: made(toQuestionnaire(panels, panelsContext)).questionnaire },
+    {
+      file: 'questionnaireresponse-panels.json',
+      expect: 'accepted',
+      resource: made(toQuestionnaireResponse(panels, panelsAnswers, context)).questionnaireResponse,
+    },
+    ...whole.map(({ linkId, observation }) => ({ file: `observation-${linkId}.json`, expect: 'accepted', resource: observation })),
+    { file: 'observation-pressure-half.json', expect: 'accepted', resource: half.observation },
+    {
+      file: 'observation-pressure-without-its-lower-number.json',
+      why: "a blood pressure whose lower number nobody answered, left out and not said to be missing, which the package does not write: R4's profile asks for both components",
+      expect: [
+        { severity: 'error', id: 'Validation_VAL_Profile_Minimum', expression: 'Observation' },
+        { severity: 'error', id: 'Validation_VAL_Profile_Minimum_SLICE', expression: 'Observation' },
+      ],
+      resource: cut,
+    },
+  ]
+}
+
 /** What `result` made, or a throw: the gate stops on a refusal, which is the package refusing what the corpus says it writes. */
 function made(result) {
   if (!result.ok) throw new Error(`the package refused a corpus observation: ${result.refusals.map((refusal) => refusal.message).join('; ')}`)
@@ -102,7 +226,8 @@ function made(result) {
 }
 
 /** The corpus entries of the observations, built with health-core's exports and health-questionnaire's; `copy` makes one to break. */
-export function observationOutput({ code, decimal }, { toObservations, toQuestionnaire, toQuestionnaireResponse }, copy) {
+export function observationOutput({ code, decimal }, questionnaire, copy) {
+  const { toObservations, toQuestionnaire, toQuestionnaireResponse } = questionnaire
   const { observations } = made(toObservations(vitals, vitalsAnswers, vitalsResponseContext, vitalsResponse))
   const counted = new Map()
   const weight = observations.find(({ linkId }) => linkId === 'weight').observation
@@ -163,5 +288,6 @@ export function observationOutput({ code, decimal }, { toObservations, toQuestio
         resource.performer = [{ reference: 'Device/synthetic-1', type: code('Device', 'corpus') }]
       }),
     },
+    ...panelOutput(questionnaire, copy),
   ]
 }

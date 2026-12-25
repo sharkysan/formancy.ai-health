@@ -13,7 +13,8 @@
  * subject and the performer the response's subject and author, the time it
  * was authored both when it was so and when it was issued, and the response
  * itself what it is derived from. Several answers are an Observation each,
- * and a question with none has none. What the guide asks and this does not
+ * and a question with none has none. A group the host names with its
+ * components is one Observation with a component for each (0046). What the guide asks and this does not
  * do, 0043 names: a Bundle around them, and an answer the host filled in
  * from an Observation it had, which nothing here can tell from another.
  *
@@ -25,14 +26,14 @@
 import { code, instant, known, member, reference, Refusals, uri, valueAt, type FhirInstant, type Refusal } from '@formancy/health-core'
 import type { FormSchema } from '@formancy/spec'
 import { categoryOf, type CheckedObservation } from './observations.js'
-import type { Observation, ObservationValue } from './observation-resource.js'
+import type { Concept, Observation, ObservationComponent, ObservationValue } from './observation-resource.js'
 import { CONTEXT } from './refusals.js'
 import { UCUM } from './resource.js'
 import type { ResponseContext, ResponseElements } from './response-context.js'
 import type { QuestionnaireResponse, QuestionnaireResponseAnswer, QuestionnaireResponseItem, Reference } from './response-resource.js'
 import { answeredOf } from './response.js'
 
-/** An Observation, and the linkId of the item whose answer it is: the field's key. */
+/** An Observation, and the linkId of the item whose answer it is, or whose components: the field's key. */
 export interface ExtractedObservation {
   readonly linkId: string
   readonly observation: Observation
@@ -82,6 +83,38 @@ function holdToObserved({ status, authored, subject, author }: ResponseElements,
   heldTo(author, PERFORMERS, 'author', refusals)
 }
 
+/** Why a component has no value: nobody answered it, and more than that a submission does not say. */
+const UNKNOWN: Concept = {
+  coding: [
+    { system: uri('http://terminology.hl7.org/CodeSystem/data-absent-reason', 'Observation.component'), code: code('unknown', 'Observation.component') },
+  ],
+}
+
+/**
+ * The components of the observation `item`, a group's, is, in the order the
+ * host names them, or none where nobody answered any of them. One nobody
+ * answered says that its value is missing: R4's profiles ask for each of a
+ * panel's, and one left out would read as one that was never asked.
+ */
+function componentsOf(item: QuestionnaireResponseItem, { components }: CheckedObservation): ObservationComponent[] {
+  const answers = new Map(answeredItems(item.item).map(({ linkId, answer }) => [linkId, answer?.[0]]))
+  if (![...components.keys()].some((key) => answers.has(key))) return []
+  return [...components].map(([key, component]) => {
+    const answer = answers.get(key)
+    return { code: { coding: component.code }, ...(answer === undefined ? { dataAbsentReason: UNKNOWN } : valueOf(answer, component.unit)) }
+  })
+}
+
+/** What an Observation says was observed: a value, or its components. */
+type Said = { readonly value?: ObservationValue; readonly component?: readonly ObservationComponent[] }
+
+/** What each Observation of an item says: one for each answer it has, or one of all its components. */
+function saidBy(item: QuestionnaireResponseItem, definition: CheckedObservation): Said[] {
+  if (definition.components.size === 0) return (item.answer ?? []).map((each) => ({ value: valueOf(each, definition.unit) }))
+  const component = componentsOf(item, definition)
+  return component.length === 0 ? [] : [{ component }]
+}
+
 /** The Observations of `response`'s answers to the items `definitions` names, `derivedFrom` it. */
 function observationsOf(
   response: QuestionnaireResponse,
@@ -92,25 +125,28 @@ function observationsOf(
   const { authored, author } = response
   const status = code('final', 'Observation.status')
   const issued = issuedAt(authored)
-  return answeredItems(response.item).flatMap(({ linkId, answer = [] }) => {
-    const definition = definitions.get(linkId)
-    if (definition === undefined) return []
-    return answer.map((each) => ({
-      linkId,
-      observation: {
-        resourceType: 'Observation' as const,
-        status,
-        ...(definition.category === undefined ? {} : { category: [categoryOf(definition.category)] }),
-        code: { coding: definition.code },
-        subject,
-        effectiveDateTime: authored,
-        ...(issued === undefined ? {} : { issued }),
-        ...(author === undefined ? {} : { performer: [author] }),
-        ...valueOf(each, definition.unit),
-        derivedFrom: [derivedFrom],
-      },
-    }))
+  const made = (definition: CheckedObservation, { value, component }: Said): Observation => ({
+    resourceType: 'Observation',
+    status,
+    ...(definition.category === undefined ? {} : { category: [categoryOf(definition.category)] }),
+    code: { coding: definition.code },
+    subject,
+    effectiveDateTime: authored,
+    ...(issued === undefined ? {} : { issued }),
+    ...(author === undefined ? {} : { performer: [author] }),
+    ...value,
+    derivedFrom: [derivedFrom],
+    ...(component === undefined ? {} : { component }),
   })
+  const observedIn = (items: readonly QuestionnaireResponseItem[] = []): ExtractedObservation[] =>
+    items.flatMap((item) => {
+      const { linkId } = item
+      const definition = definitions.get(linkId)
+      const own =
+        definition === undefined || definition.component ? [] : saidBy(item, definition).map((said) => ({ linkId, observation: made(definition, said) }))
+      return [...own, ...observedIn(item.item)]
+    })
+  return observedIn(response.item)
 }
 
 /** The response's name as the host gives it: `QuestionnaireResponse/<id>`, or a `urn:uuid:` in the Bundle that carries both. */

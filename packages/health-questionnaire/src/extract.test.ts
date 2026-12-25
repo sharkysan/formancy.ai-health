@@ -160,6 +160,80 @@ describe('an answer that is an observation', () => {
   })
 })
 
+/** A blood pressure: a group that is one observation, whose two numbers are its components. */
+const MMHG = { code: 'mm[Hg]', text: 'mmHg' }
+const PRESSURE = coded('pressure', {
+  category: 'vital-signs',
+  components: {
+    systolic: { code: [{ system: SYSTEM, code: 'systolic' }], unit: MMHG },
+    diastolic: { code: [{ system: SYSTEM, code: 'diastolic' }], unit: MMHG },
+  },
+})
+const pressure: FieldDef = {
+  key: 'pressure',
+  type: 'group',
+  label: 'Blood pressure',
+  fields: [
+    { key: 'diastolic', type: 'number', label: 'Diastolic', step: 1 },
+    { key: 'systolic', type: 'number', label: 'Systolic', step: 1 },
+    { key: 'arm', type: 'radio', label: 'Arm', options: [{ value: 'left', label: 'Left' }] },
+  ],
+}
+
+describe('answers that are components of one observation', () => {
+  const measured = (value: number) => ({ valueQuantity: { value, unit: 'mmHg', system: 'http://unitsofmeasure.org', code: 'mm[Hg]' } })
+  const concept = (code: string) => ({ coding: [{ system: SYSTEM, code }] })
+
+  // R4: a blood pressure is one Observation with two components and no value
+  // of its own; two Observations of half a pressure each would say nothing
+  // of belonging together. In the order the host names them.
+  test('come out as one Observation, with no value and a component for each', () => {
+    const [only, ...others] = taken(form([pressure]), { pressure: { diastolic: 80, systolic: 120 } }, context({ pressure: PRESSURE }))
+    expect(others).toEqual([])
+    expect(only?.linkId).toBe('pressure')
+    expect(only?.observation).toEqual({
+      resourceType: 'Observation',
+      status: 'final',
+      category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: 'vital-signs' }] }],
+      code: concept('pressure'),
+      subject: { reference: 'Patient/synthetic-1' },
+      effectiveDateTime: '2026-10-17T10:00:00+02:00',
+      issued: '2026-10-17T10:00:00+02:00',
+      derivedFrom: [FROM],
+      component: [
+        { code: concept('systolic'), ...measured(120) },
+        { code: concept('diastolic'), ...measured(80) },
+      ],
+    })
+  })
+
+  // Half a blood pressure is no whole one, and R4's profile asks for both:
+  // the missing one is said to be, and why is not known here. Left out, a
+  // reader would take the panel for one that never had it.
+  test('say of one nobody answered that its value is missing, and of none answered nothing', () => {
+    const given = context({ pressure: PRESSURE })
+    const [half] = taken(form([pressure]), { pressure: { systolic: 120 } }, given)
+    expect(half?.observation['component']).toEqual([
+      { code: concept('systolic'), ...measured(120) },
+      {
+        code: concept('diastolic'),
+        dataAbsentReason: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/data-absent-reason', code: 'unknown' }] },
+      },
+    ])
+    expect(taken(form([pressure]), {}, given)).toEqual([])
+    // The group is in the response for another of its fields, and nothing of the pressure was measured.
+    expect(taken(form([pressure]), { pressure: { arm: 'left' } }, given)).toEqual([])
+  })
+
+  // A field of the group that is no component is what it is anywhere: an
+  // observation of its own where the host says so, and none otherwise.
+  test('leave a field beside them in the group an observation of its own', () => {
+    const answers = { pressure: { diastolic: 80, systolic: 120, arm: 'left' } }
+    expect(taken(form([pressure]), answers, context({ pressure: PRESSURE, arm: coded('arm') })).map(({ linkId }) => linkId)).toEqual(['pressure', 'arm'])
+    expect(taken(form([pressure]), answers, context({ pressure: PRESSURE })).map(({ linkId }) => linkId)).toEqual(['pressure'])
+  })
+})
+
 describe('what is taken out of no response', () => {
   const given = context({ weight: KG })
   const answers = { weight: 72 }
