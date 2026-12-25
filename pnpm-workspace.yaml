@@ -41,6 +41,7 @@ catalog:
 # pnpm installs nothing released less than a day ago. A release taken
 # sooner is named under minimumReleaseAgeExclude, so a later one waits its day
 # as any other does; none is named today. Formancy Report 0.3.0, released on
-# 23 November 2026, waited, and so did formancy 0.15.0, released on
-# 18 December 2026, which the packages, the demo and the root's lint and
-# format rules read.
+# 23 November 2026, waited, and so did formancy 0.17.0, released on
+# 24 December 2026, which the packages, the demo and the root's lint and
+# format rules read. pnpm writes that list by itself when it is asked for a
+# release too young: what it wrote is taken out (0042).

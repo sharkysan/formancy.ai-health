@@ -103,7 +103,7 @@ const tokens = (value) =>
  * Whether the page, as built and served, is in formancy.ai's room: every
  * custom property room.css sets holds its value on :root -- the
  * workbench's --wb-* among them, which a workbench loaded after the room
- * would turn light again, as room.css's header warns -- :root is drawn in
+ * would turn back to its own, as room.css's header warns -- :root is drawn in
  * its colour scheme, and what is behind the page is its --ground. jsdom
  * applies no stylesheet and computes no custom property, so this is the
  * browser's to say. Null when it holds; otherwise every property that is

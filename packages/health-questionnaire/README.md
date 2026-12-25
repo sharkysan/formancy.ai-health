@@ -28,7 +28,7 @@ if (result.ok) send(writeJson(result.questionnaire))
 else for (const refusal of result.refusals) log(refusal.rule, refusal.path, refusal.language)
 ```
 
-The form is read through `@formancy/spec` 0.15.0, as formancy defines it:
+The form is read through `@formancy/spec` 0.17.0, as formancy defines it:
 a spec version this package does not map (it maps the 1 to 7 that
 release reads, and formancy's admin writes 7 into every form it makes)
 is refused first and alone; so is one whose objects and lists stand more than a
@@ -149,7 +149,7 @@ option's picture; and from version 5 on, an `autocomplete` purpose, a
 `shuffle` and an option's `keepPlace`, a number's `grouping` and
 `decimals`. Nor `renamedFrom`. A translation is R4's `translation`
 extension on the text's element; a text missing in a language asked for is
-refused. The form's title is a plain string in `@formancy/spec` 0.15.0 and
+refused. The form's title is a plain string in `@formancy/spec` 0.17.0 and
 is written untranslated.
 
 ## The answers

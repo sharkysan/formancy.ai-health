@@ -2,7 +2,7 @@
  * A formancy form as an SDC Questionnaire for FHIR R4, or refused whole
  * (0006).
  *
- * The form is read through `@formancy/spec` 0.15.0, as formancy defines it:
+ * The form is read through `@formancy/spec` 0.17.0, as formancy defines it:
  * a version this package does not read is refused before anything else,
  * since nothing is known about what it means, and a form formancy's own
  * validator refuses is refused with each of its errors' paths. Then every
@@ -41,7 +41,7 @@ import { Texts } from './texts.js'
 
 /**
  * The form spec versions this package maps: the seven `@formancy/spec`
- * 0.15.0 reads (its `SPEC_VERSIONS`), each a superset of the one before.
+ * 0.17.0 reads (its `SPEC_VERSIONS`), each a superset of the one before.
  * 5 to 7 add no field type and change nothing an earlier version says:
  * what they add to a field or an option is mapped, refused by name or not
  * carried (properties.ts), and their rule kinds and calls are refused as
@@ -60,11 +60,11 @@ const MAPPED: ReadonlySet<unknown> = new Set(SPEC_VERSIONS_MAPPED)
  * How deep a form's objects and lists may stand in one another: a field in
  * forty-eight groups, each in the one before. formancy's validator walks a
  * form on the call stack, and so does the mapping here: measured on 25
- * December 2026 with @formancy/spec 0.15.0 on Node 26.15.1, each depth in a
- * process of its own, a field in 150 groups is mapped and one in 200 throws
- * a RangeError; with half of Node's stack, one in 50 is mapped and one in 98
- * throws. A host calls from a stack partly used, and a browser's is its own,
- * so the bound stands at what half a stack reads.
+ * December 2026 on Node 26.15.1, with @formancy/spec 0.15.0 and 0.17.0 alike,
+ * each depth in a process of its own, a field in 150 groups is mapped and one
+ * in 200 throws a RangeError; with half of Node's stack, one in 50 is mapped
+ * and one in 98 throws. A host calls from a stack partly used, and a
+ * browser's is its own, so the bound stands at what half a stack reads.
  */
 const DEEPEST = 100
 

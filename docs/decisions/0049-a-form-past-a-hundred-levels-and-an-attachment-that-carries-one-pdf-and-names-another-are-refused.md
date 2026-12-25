@@ -31,10 +31,11 @@ input gets by unread, or ends a call with something else than a refusal. It
 found these:
 
 - **A form.** formancy's validator walks one on the call stack, and so does the
-  mapping. Measured that day with `@formancy/spec` 0.15.0 on Node 26.15.1, each
-  depth in a process of its own: a field in 150 groups is exported, one in 200
-  ends in a RangeError; with half of Node's stack, one in 50 is exported and
-  one in 98 is not. The demo bounds what it opens; the packages did not.
+  mapping. Measured that day on Node 26.15.1, with `@formancy/spec` 0.15.0 and
+  0.17.0 alike, each depth in a process of its own: a field in 150 groups is
+  exported, one in 200 ends in a RangeError; with half of Node's stack, one in
+  50 is exported and one in 98 is not. The demo bounds what it opens; the
+  packages did not.
 - **An answer.** Whether a row or a disabled item holds an answer is asked
   before the answer's type is, and that walk was on the call stack too.
 - **An attachment.** R4 says of its url: "If both data and url are provided,

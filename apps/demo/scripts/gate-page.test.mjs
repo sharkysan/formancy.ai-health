@@ -51,10 +51,10 @@ describe("the browser gate's plan", () => {
   // whose release had moved a colour. A guard on the guard: the room sets
   // every colour of the workbench's, as @formancy/themes' README says, and
   // a release whose workbench gained one the room does not set would leave
-  // that colour light in the dark room, which no other check names.
+  // that colour dark in the light room, which no other check names.
   test('reads the room from the installed room.css, every colour of the workbench’s set to one of its own', () => {
     const room = roomOf()
-    expect(room.scheme).toBe('dark')
+    expect(room.scheme).toBe('light')
     expect(room.variables['--wb-signal']).toBe(room.variables['--client'])
     expect(room.variables['--wb-signal']).toMatch(/^#[\da-f]{6}$/i)
     const workbench = readFileSync(createRequire(join(app, 'package.json')).resolve('@formancy/themes/workbench.css'), 'utf8').replaceAll(
@@ -71,7 +71,7 @@ describe("the browser gate's plan", () => {
   // however a minifier writes a colour -- Vite builds an rgb() with a
   // percentage alpha as eight hex digits, as it built room.css's --glass --
   // but a colour another by a byte of its alpha does not; the workbench
-  // after the room -- its light bench on :root -- a light colour scheme, or
+  // after the room -- its own bench on :root -- another colour scheme, or
   // another ground behind the page each fails, naming it. The colours of
   // the made-up room are none of formancy's, so that nothing here copies
   // its palette.
@@ -79,19 +79,19 @@ describe("the browser gate's plan", () => {
     const room = roomOf()
     const [r = '', g = '', b = ''] = /^#(..)(..)(..)$/.exec(room.variables['--ground'] ?? '')?.slice(1) ?? []
     const computed = `rgb(${[r, g, b].map((pair) => String(Number.parseInt(pair, 16))).join(', ')})`
-    const page = (values, scheme = 'dark', ground = computed) => ({ evaluate: () => Promise.resolve({ values, scheme, ground }) })
+    const page = (values, scheme = 'light', ground = computed) => ({ evaluate: () => Promise.resolve({ values, scheme, ground }) })
     const exact = { ...room.variables }
     expect(await roomProblem(page(exact), room)).toBeNull()
     expect(await roomProblem(page({ ...exact, '--display': ` ${room.variables['--display'].replaceAll("'", '"').replaceAll(', ', ',')}` }), room)).toBeNull()
-    const glass = { variables: { '--ground': '#010203', '--glass': 'rgb(4 5 6 / 74%)', '--edge': 'rgb(7, 8, 9, 0.09)', '--text': '#ffffff' }, scheme: 'dark' }
+    const glass = { variables: { '--ground': '#010203', '--glass': 'rgb(4 5 6 / 74%)', '--edge': 'rgb(7, 8, 9, 0.09)', '--text': '#ffffff' }, scheme: 'light' }
     const built = { '--ground': '#010203', '--glass': '#040506bd', '--edge': '#07080917', '--text': '#fff' }
-    expect(await roomProblem(page(built, 'dark', 'rgb(1, 2, 3)'), glass)).toBeNull()
-    expect(await roomProblem(page({ ...built, '--glass': '#040506be' }, 'dark', 'rgb(1, 2, 3)'), glass)).toMatch(/--glass is "#040506be"/)
+    expect(await roomProblem(page(built, 'light', 'rgb(1, 2, 3)'), glass)).toBeNull()
+    expect(await roomProblem(page({ ...built, '--glass': '#040506be' }, 'light', 'rgb(1, 2, 3)'), glass)).toMatch(/--glass is "#040506be"/)
     expect(await roomProblem(page({ ...exact, '--wb-bench': '#fefdfc' }), room)).toMatch(/--wb-bench is "#fefdfc"/)
     expect(await roomProblem(page(exact, 'normal'), room)).toMatch(/:root is drawn "normal"/)
-    expect(await roomProblem(page(exact, 'dark', 'rgb(254, 253, 252)'), room)).toMatch(/the page's ground is rgb\(254, 253, 252\)/)
+    expect(await roomProblem(page(exact, 'light', 'rgb(254, 253, 252)'), room)).toMatch(/the page's ground is rgb\(254, 253, 252\)/)
     expect(await roomProblem(page(exact), { variables: {}, scheme: null })).toMatch(/nothing to hold the page to/)
-    expect(await roomProblem(page(exact), { variables: { '--ground': 'black' }, scheme: 'dark' })).toMatch(/not a colour the gate compares/)
+    expect(await roomProblem(page(exact), { variables: { '--ground': 'black' }, scheme: 'light' })).toMatch(/not a colour the gate compares/)
   })
 
   // A colour a minifier rewrote is the same colour: each way CSS writes

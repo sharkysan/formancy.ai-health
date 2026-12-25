@@ -362,9 +362,10 @@ renderer's ([0006](../decisions/0006-a-formancy-form-is-an-sdc-questionnaire-ref
 
 The demo is a page, beside the packages and never published, and
 formancy.ai's concept applied as a formancy release ships it: the room,
-`@formancy/themes/room.css`, imported after its workbench, a dark
-ground and glass panels, violet for what a person acts on and teal for
-what the system did, Archivo for the headings, and the form in Blueprint
+`@formancy/themes/room.css`, imported after its workbench, light since
+formancy 0.17.0 ([0042](../decisions/0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md)):
+white sheets on a tinted ground, violet for what a person acts on, one
+tint under what is chosen and teal for what the system did, Archivo for the headings, and the form in Blueprint
 on Blueprint's own paper, as formancy.ai's admin previews one
 ([0012](../decisions/0012-a-demo-at-formancy-ai-health-fills-a-synthetic-referral-in-the-browser-served-by-a-worker-of-its-own.md), [0015](../decisions/0015-the-demo-wears-formancy-ais-room-imported-from-formancy-0-6-0-and-the-packages-read-forms-through-the-same-release.md)).
 Its own stylesheet states no colour: every one is a variable a theme it
