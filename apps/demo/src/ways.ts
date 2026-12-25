@@ -13,6 +13,7 @@ import { placeOfRow } from './compare-list.js'
 import type { Comparing } from './comparing.js'
 import { targetOf, type FieldTarget } from './engine.js'
 import type { Opened, OpenedId } from './examples.js'
+import { controlFor } from './fill.js'
 import { firstPlace, type Made } from './made.js'
 import { observedIn } from './observed.js'
 import type { ResultId, Shown } from './results.js'
@@ -65,6 +66,8 @@ interface Ways extends Showing {
   readonly toNextPlace: () => void
   readonly toField: () => void
   readonly toResult: () => void
+  /** To the form, at the first of `keys` it draws a control for, or at the form (0048): not every field has a control of the id its engine gives it, which `toField` goes by. */
+  readonly toAnswer: (keys: readonly string[]) => void
   /** To the answers, from an Observation there is not. */
   readonly toAnswers: () => void
   /** To what a refusal is about, from where it stands. */
@@ -172,6 +175,16 @@ export function useWays({ work, made, placement, comparing, compareWith, narrow,
       after(() => toControl(target.id))
     },
     toResult,
+    toAnswer: (keys) => {
+      show({ view: 'fill' })
+      onCovered(false)
+      after(() => {
+        const control =
+          keys.map(controlFor).find((each) => each !== undefined) ?? document.querySelector<HTMLElement>('.paper input, .paper select, .paper textarea')
+        control?.scrollIntoView({ block: 'center' })
+        control?.focus({ preventScroll: true })
+      })
+    },
     toAnswers: () => {
       show({ result: 'response' })
       toHeading()

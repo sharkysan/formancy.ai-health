@@ -39,6 +39,7 @@ const pane = ({ observations, ...results }: Partial<DetailProps['results']>, res
     row={undefined}
     target={undefined}
     onField={() => undefined}
+    onAnswer={() => undefined}
     onAnswers={() => undefined}
     nameOf={() => 'elsewhere'}
     onPlace={() => undefined}
@@ -183,6 +184,7 @@ describe('a failure the page did not expect', () => {
         onPress={() => undefined}
         find=""
         onFind={() => undefined}
+        gone={[]}
         example="sample"
         words={en}
       />,

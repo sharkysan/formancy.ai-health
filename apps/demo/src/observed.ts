@@ -29,12 +29,16 @@ export interface Measured {
   readonly code: ReadCode
   /** A number, its digits as written, in its unit; a choice by its option's text; a yes or no; any other as written. Undefined where the resource says that there is none. */
   readonly value: string | boolean | undefined
+  /** Whether, of one there is none of, nobody was asked for it: a rule hid the question, or the form works it out. */
+  readonly unasked: boolean
 }
 
 /** An Observation read: what it is of, and its value, or the value of each of its components. */
 export interface Reading {
   readonly code: ReadCode
   readonly measured: readonly Measured[]
+  /** Whether what was observed are its components, each by a code of its own. */
+  readonly parted: boolean
   /** The path of the lines that say it: the value's member, or the components'. */
   readonly at: string
 }
@@ -58,14 +62,20 @@ function valueOf(value: FhirJson | undefined): Measured['value'] {
   if (typeof value === 'string' || typeof value === 'boolean') return value
   const held = objectOf(value)
   const number = held?.['value']
-  if (isFhirNumber(number)) return `${number.text} ${textOf(held?.['unit']) ?? ''}`.trimEnd()
+  if (isFhirNumber(number)) {
+    const unit = textOf(held?.['unit']) ?? ''
+    // UCUM's 1 is a count's: three children, and not "3 1".
+    return unit === '1' ? number.text : `${number.text} ${unit}`.trimEnd()
+  }
   const coding = objectOf(listOf(held?.['coding'])[0])
   return textOf(coding?.['display']) ?? textOf(coding?.['code'])
 }
 
 function measuredOf(holder: FhirJsonObject | undefined): Measured | undefined {
   const code = codeOf(holder)
-  return code === undefined ? undefined : { code, value: valueOf(holder?.[valueIn(holder) ?? '']) }
+  if (code === undefined) return undefined
+  const [absent] = listOf(objectOf(holder?.['dataAbsentReason'])?.['coding'])
+  return { code, value: valueOf(holder?.[valueIn(holder) ?? '']), unasked: objectOf(absent)?.['code'] === 'not-asked' }
 }
 
 /** The Observation `json` holds, read; undefined where it says what this does not read, and its JSON alone stands. */
@@ -74,7 +84,8 @@ export function readingOf(json: string): Reading | undefined {
   const whole = measuredOf(resource)
   if (whole === undefined) return undefined
   const components = listOf(resource?.['component'])
-  if (components.length === 0) return whole.value === undefined ? undefined : { code: whole.code, measured: [whole], at: valueIn(resource) ?? '' }
+  if (components.length === 0)
+    return whole.value === undefined ? undefined : { code: whole.code, measured: [whole], parted: false, at: valueIn(resource) ?? '' }
   const measured = components.map((each) => measuredOf(objectOf(each)))
-  return measured.includes(undefined) ? undefined : { code: whole.code, measured: measured as Measured[], at: 'component' }
+  return measured.includes(undefined) ? undefined : { code: whole.code, measured: measured as Measured[], parted: true, at: 'component' }
 }

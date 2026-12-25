@@ -13,6 +13,7 @@ import type { Placed } from './field-list.js'
 import { useFresh } from './fresh.js'
 import { readOut, type ReadOut } from './read-out.js'
 import { fileOf, OF_ONES_OWN, OF_REFERRAL, OF_VITALS, verdictOf, type ResultId, type Results, type Single, type Verdict } from './results.js'
+import { observedIn } from './observed.js'
 import { ownFile, ownObservationFile } from './own.js'
 import { placeOf, rowsOf, type Place, type Row } from './rows.js'
 import type { Work } from './work.js'
@@ -67,14 +68,19 @@ function resultsOf(opened: Opened, answers: unknown, placement: Placement): { re
   return { results: { questionnaire, response, observations, document, letter }, missing }
 }
 
-const placedOf = (verdict: Verdict, form: Sample['form']): readonly Placed[] =>
-  verdict.kind === 'refused' ? verdict.refusals.map((refusal) => ({ refusal, place: placeOf(refusal.path, form, verdict.result) })) : []
+function placedOf(verdict: Verdict, { form, questionnaireContext: { observations } }: Pick<Sample, 'form' | 'questionnaireContext'>): readonly Placed[] {
+  if (verdict.kind !== 'refused') return []
+  return verdict.refusals.map((refusal) => {
+    const place = placeOf(refusal.path, form, verdict.result)
+    return { refusal, place, named: place.kind === 'field' && observedIn(place.key, observations) !== undefined }
+  })
+}
 
 /** Where the page goes when `opened` is chosen: the result that is refused, at the first place it is, or the Questionnaire at the first field. */
 export function firstPlace(opened: Opened, placement: Placement): { readonly result: ResultId; readonly place: Place } {
   const verdict = verdictOf(resultsOf(opened, opened.sample.answers, placement).results)
   const { form } = opened.sample
-  const [first] = placedOf(verdict, form)
+  const [first] = placedOf(verdict, opened.sample)
   return {
     result: verdict.kind === 'made' ? 'questionnaire' : verdict.result,
     place: first?.place ?? { kind: 'field', key: rowsOf(undefined, form, '')[0]?.key ?? '' },
@@ -132,7 +138,7 @@ export function useMade(
   const texts = useMemo(() => textsOf(results), [results])
   const freshOf = useFresh(texts, generation)
   const verdict = useMemo(() => verdictOf(results), [results])
-  const refused = useMemo(() => placedOf(verdict, form), [verdict, form])
+  const refused = useMemo(() => placedOf(verdict, opened.sample), [verdict, opened])
   const { id } = opened
   const isOwn = id === 'own'
   return {

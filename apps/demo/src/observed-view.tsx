@@ -37,6 +37,8 @@ export interface ObservedViewProps {
   readonly chosen: Place
   /** The row chosen, whose item says what an Observation of its answer would be of. */
   readonly row: Row | undefined
+  /** To the form, where the field chosen, or the first of a group's, is answered. */
+  readonly onAnswer: () => void
   /** To the answers, where the one of a field that is no observation is. */
   readonly onAnswers: () => void
   /** The lines the last change of an answer brought, of an Observation by its name. */
@@ -48,18 +50,19 @@ export interface ObservedViewProps {
   readonly words: Words
 }
 
-export function ObservedView({ observed, missing, naming, definitions, chosen, row, onAnswers, observationFile, ...shown }: ObservedViewProps) {
+export function ObservedView({ observed, missing, naming, definitions, chosen, row, onAnswer, onAnswers, observationFile, ...shown }: ObservedViewProps) {
   const { words } = shown
   const named = chosen.kind === 'field' ? observedIn(chosen.key, definitions) : undefined
   if (named === undefined) return <Unnamed naming={naming} onAnswers={onAnswers} words={words} />
-  if (observed === undefined) return <None why={words.observations.unfinished(missing)} item={row?.item} words={words} />
+  if (observed === undefined) return <None why={words.observations.unfinished(missing)} item={row?.item} onAnswer={onAnswer} words={words} />
   const texts = observed.of.get(named.linkId) ?? []
-  if (texts.length === 0) return <None why={words.observations.unanswered} item={row?.item} words={words} />
+  if (texts.length === 0) return <None why={words.observations.unanswered} item={row?.item} onAnswer={onAnswer} words={words} />
   return texts.map((json, index) => {
     const name = observationName(named.linkId, index)
     return (
       <One
-        key={name}
+        // Of several, each has the room of one less: drawn anew, its own lines are gone to again.
+        key={`${name} ${String(texts.length)}`}
         name={name}
         json={json}
         file={observationFile(named.linkId, index, texts.length)}
@@ -73,11 +76,21 @@ export function ObservedView({ observed, missing, naming, definitions, chosen, r
   })
 }
 
-/** Of a field that is one and has none yet: why, and what it would be of, read from its item. */
-function None({ why, item, words }: { readonly why: string; readonly item: ReadItem | undefined; readonly words: Words }) {
+interface NoneProps extends Pick<ObservedViewProps, 'onAnswer' | 'words'> {
+  readonly why: string
+  readonly item: ReadItem | undefined
+}
+
+/** Of a field that is one and has none yet: why, the way to where it is answered, and what it would be of, read from its item. */
+function None({ why, item, onAnswer, words }: NoneProps) {
   return (
     <>
-      <p className="made">{why}</p>
+      <div className="with">
+        <p>{why}</p>
+        <button type="button" className="quiet" onClick={onAnswer}>
+          {words.observations.answer}
+        </button>
+      </div>
       <dl className="facts">
         <dt>{words.readOut.code}</dt>
         {item?.codes.map((code) => (
@@ -118,7 +131,7 @@ function Unnamed({ naming, onAnswers, words }: Pick<ObservedViewProps, 'naming' 
   )
 }
 
-interface OneProps extends Omit<ObservedViewProps, 'observed' | 'missing' | 'naming' | 'definitions' | 'row' | 'onAnswers' | 'observationFile'> {
+interface OneProps extends Omit<ObservedViewProps, 'observed' | 'missing' | 'naming' | 'definitions' | 'row' | 'onAnswer' | 'onAnswers' | 'observationFile'> {
   readonly json: string
   readonly name: string
   readonly file: string
@@ -155,7 +168,7 @@ function One({ json, name, file, which, component, chosen, yours, freshOf, isCor
   )
 }
 
-function Facts({ reading: { code, measured }, words }: { readonly reading: Reading; readonly words: Words }) {
+function Facts({ reading: { code, measured, parted }, words }: { readonly reading: Reading; readonly words: Words }) {
   return (
     <dl className="facts">
       <dt>{words.readOut.code}</dt>
@@ -163,20 +176,20 @@ function Facts({ reading: { code, measured }, words }: { readonly reading: Readi
         <Code of={code} />
       </dd>
       {measured.map((each) => (
-        <Value key={each.code.code} name={measured.length === 1 ? undefined : each.code} value={each.value} words={words} />
+        <Value key={each.code.code} name={parted ? each.code : undefined} of={each} words={words} />
       ))}
     </dl>
   )
 }
 
 /** A value under its name: the one there is, or each of a panel's, by the word its code system has for it. */
-function Value({ name, value, words }: { readonly name: ReadCode | undefined; readonly value: Measured['value']; readonly words: Words }) {
+function Value({ name, of: { value, unasked }, words }: { readonly name: ReadCode | undefined; readonly of: Measured; readonly words: Words }) {
   const { observations, readOut } = words
   return (
     <>
       {name === undefined ? <dt>{observations.value}</dt> : <dt lang="en">{name.display ?? name.code}</dt>}
       <dd>
-        {typeof value === 'boolean' ? (value ? readOut.yes : readOut.no) : (value ?? observations.missing)}
+        {typeof value === 'boolean' ? (value ? readOut.yes : readOut.no) : (value ?? observations[unasked ? 'unasked' : 'missing'])}
         {name === undefined ? null : (
           <>
             {' '}

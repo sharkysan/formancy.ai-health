@@ -8,12 +8,12 @@
 import type { Refusal } from '@formancy/health-core'
 import { CATEGORIES, type QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AskedField } from './asked-field.js'
 import { Dialog } from './dialog.js'
-import type { Outcome } from './exports.js'
 import { whyOf } from './field-list.js'
 import { BLANK, definitionOf, inputOf, judged, namedWith, typedOf, type InputName, type Nameable, type Typed } from './naming.js'
+import { useNarrow } from './narrow.js'
 import { MAKERS } from './results.js'
 import { placeOf } from './rows.js'
 import type { Words } from './words/index.js'
@@ -21,8 +21,6 @@ import type { Words } from './words/index.js'
 interface NamingFormProps {
   readonly form: FormSchema
   readonly context: QuestionnaireContext
-  /** What is made of the form with `context`, to tell what naming this field brings about from what was wrong before. */
-  readonly questionnaire: Outcome
   readonly field: Nameable
   /** A field's name, by its key. */
   readonly labelOf: (key: string) => ReactNode
@@ -31,23 +29,30 @@ interface NamingFormProps {
   readonly words: Words
 }
 
-/** Why `refusal` is one, of what is said here: a field's default is refused here for one reason alone. */
-const whyHere = (refusal: Refusal, words: Words): string => (refusal.path.endsWith('.default') ? words.observations.cannot.default : whyOf(refusal, words))
-
-export function NamingForm({ form, context, questionnaire, field, labelOf, onContext, onClose, words }: NamingFormProps) {
+export function NamingForm({ form, context, field, labelOf, onContext, onClose, words }: NamingFormProps) {
   const { naming, details, results } = words
   const [typed, setTyped] = useState(() => typedOf(context.observations, field.key, field))
   const [refused, setRefused] = useState<readonly Refusal[]>([])
   const asked = useRef<HTMLFormElement>(null)
+  // On what is typed first, and not on what closes the dialog; but on a phone the keyboard that came up with it would cover what is asked for.
+  const narrow = useNarrow()
+  const [onFirst] = useState(!narrow)
   useEffect(() => {
-    if (refused.length > 0) asked.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
+    if (onFirst) asked.current?.querySelector('input')?.focus()
+  }, [onFirst])
+  useEffect(() => {
+    if (refused.length === 0) return
+    const wrong = asked.current?.querySelector<HTMLElement>('[aria-invalid]')
+    // The part of a group it is of comes into view with it, or on a phone nothing would say whose unit is missing.
+    wrong?.closest('fieldset')?.scrollIntoView({ block: 'start' })
+    wrong?.focus()
   }, [refused])
-  const wrongAt = (name: InputName) => [...new Set(refused.filter(({ path }) => inputOf(path) === name).map((refusal) => whyHere(refusal, words)))]
+  const wrongAt = (name: InputName) => [...new Set(refused.filter(({ path }) => inputOf(path, field) === name).map((refusal) => whyOf(refusal, true, words)))]
   return (
     <Dialog
       heading={
         <>
-          {naming.heading}: {labelOf(field.key)}
+          {naming.heading} {labelOf(field.key)}
         </>
       }
       close={results.close}
@@ -59,7 +64,7 @@ export function NamingForm({ form, context, questionnaire, field, labelOf, onCon
         onSubmit={(event) => {
           event.preventDefault()
           const next = namedWith(context, field.key, definitionOf(typed, field))
-          const refusals = judged(form, next, field.key, questionnaire)
+          const refusals = judged(form, next.observations, field.key, context.observations)
           if (refusals.length === 0) onContext(next)
           else setRefused(refusals)
         }}
@@ -67,7 +72,15 @@ export function NamingForm({ form, context, questionnaire, field, labelOf, onCon
         <p className="aside">
           {field.parts === undefined ? naming.intro : naming.group} {naming.unchecked}
         </p>
-        <Observed part="" number={field.number} typed={typed.own} onTyped={(own) => setTyped({ ...typed, own })} wrongAt={wrongAt} hinted words={words} />
+        <Observed
+          part=""
+          number={field.number}
+          typed={typed.own}
+          onTyped={(own) => setTyped({ ...typed, own })}
+          wrongAt={wrongAt}
+          hint={field.parts === undefined ? naming.codeIs : naming.groupCodeIs}
+          words={words}
+        />
         {field.parts?.map(({ key, number }) => (
           <fieldset key={key} className="part">
             <legend>
@@ -83,6 +96,17 @@ export function NamingForm({ form, context, questionnaire, field, labelOf, onCon
             />
           </fieldset>
         ))}
+        {field.left.length === 0 ? null : (
+          <p className="aside">
+            {naming.left}{' '}
+            {field.left.map((key, index) => (
+              <Fragment key={key}>
+                {index === 0 ? null : ', '}
+                {labelOf(key)}
+              </Fragment>
+            ))}
+          </p>
+        )}
         <div className="pair">
           <AskedField label={naming.category} hint={naming.categoryIs} wrong={wrongAt('/category')}>
             {(told) => (
@@ -123,22 +147,22 @@ interface ObservedProps {
   readonly typed: Typed
   readonly onTyped: (typed: Typed) => void
   readonly wrongAt: (name: InputName) => readonly string[]
-  /** Whether each input says what it is: once in the dialog, and not again for each part. */
-  readonly hinted?: boolean
+  /** What the code is like, where each input says what it is: once in the dialog, and not again for each part. */
+  readonly hint?: string
   readonly words: Words
 }
 
 /** What one thing observed is said by: its code and the code's name, and of a number its unit. */
-function Observed({ part, number, typed, onTyped, wrongAt, hinted = false, words: { naming } }: ObservedProps) {
-  const ask = (name: keyof Typed, hint: string) => (
-    <AskedField label={naming[name]} hint={hinted ? hint : undefined} wrong={wrongAt(`${part}/${name}`)}>
+function Observed({ part, number, typed, onTyped, wrongAt, hint: codeIs, words: { naming } }: ObservedProps) {
+  const ask = (name: keyof Typed, hint: string | undefined) => (
+    <AskedField label={naming[name]} hint={codeIs === undefined ? undefined : hint} wrong={wrongAt(`${part}/${name}`)}>
       {(told) => <Text told={told} value={typed[name]} onValue={(value) => onTyped({ ...typed, [name]: value })} />}
     </AskedField>
   )
   return (
     <>
       <div className="pair">
-        {ask('code', naming.codeIs)}
+        {ask('code', codeIs)}
         {ask('display', naming.displayIs)}
       </div>
       {number ? (
@@ -155,7 +179,7 @@ function Text({ told, value, onValue }: { readonly told: object; readonly value:
   return <input value={value} spellCheck={false} autoComplete="off" {...told} onChange={(event) => onValue(event.target.value)} />
 }
 
-/** What the package refuses, in its own words, and in the page's too where no input here is what it is about. */
+/** What the package refuses, in its own words; and in the page's too, with whose it is, where it is about no input here. */
 function Refused({
   form,
   of,
@@ -163,7 +187,6 @@ function Refused({
   labelOf,
   words,
 }: Pick<NamingFormProps, 'form' | 'labelOf' | 'words'> & { readonly of: Nameable; readonly refused: readonly Refusal[] }) {
-  const own = new Set([of.key, ...(of.parts ?? []).map(({ key }) => key)])
   return (
     <div role="alert" className="theirs">
       <p>{words.resources.refusedBy(MAKERS.observations)}</p>
@@ -172,10 +195,10 @@ function Refused({
           const place = placeOf(refusal.path, form, 'questionnaire')
           return (
             <li key={`${refusal.rule} ${refusal.path}`}>
-              {inputOf(refusal.path) !== undefined && place.kind === 'field' && own.has(place.key) ? null : (
+              {inputOf(refusal.path, of) !== undefined ? null : (
                 <p className="wrong">
-                  {place.kind === 'field' && !own.has(place.key) ? <>{labelOf(place.key)}: </> : null}
-                  {whyHere(refusal, words)}
+                  {place.kind === 'field' && place.key !== of.key ? <>{labelOf(place.key)}: </> : null}
+                  {whyOf(refusal, true, words)}
                 </p>
               )}
               <p lang="en">

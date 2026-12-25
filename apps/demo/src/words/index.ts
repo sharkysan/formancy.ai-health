@@ -58,7 +58,6 @@ export type Reached =
   | 'range'
   | 'invalid'
   | 'missing'
-  | 'absent'
   | 'option'
   | 'answer-type'
   | 'language-tag'
@@ -289,12 +288,15 @@ export interface Words {
     readonly unnamed: string
     readonly unfinished: Counted
     readonly madeOfYours: (maker: string) => string
+    /** The way to where it is answered. */
+    readonly answer: string
     /** Why none can be made of a field. */
     readonly cannot: Readonly<Record<Unfit, string>>
     readonly unanswered: string
     readonly value: string
-    /** Of a panel's number nobody typed. */
+    /** Of a panel's number nobody typed, and of one nobody was asked for. */
     readonly missing: string
+    readonly unasked: string
   }
   /** What a visitor says of a field of their own form that is an observation (0048). */
   readonly naming: {
@@ -310,6 +312,7 @@ export interface Words {
     readonly unchecked: string
     readonly code: string
     readonly codeIs: string
+    readonly groupCodeIs: string
     readonly display: string
     readonly displayIs: string
     readonly unit: string
@@ -322,6 +325,12 @@ export interface Words {
     readonly none: string
     readonly system: string
     readonly systemIs: string
+    /** Before the names of the group's fields that can be no component. */
+    readonly left: string
+    /** Of the fields, by key, that something was said of and this version of the form has not. */
+    readonly gone: (keys: string) => string
+    /** What is missing, and what to do: at the input it is typed in. */
+    readonly needs: { readonly [Needed in 'code' | 'unit' | 'category' | 'system' | 'components']: string }
     /** Why it is refused, where the package's rule alone does not say it. */
     readonly twice: string
     readonly unfit: string

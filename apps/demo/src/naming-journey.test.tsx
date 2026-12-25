@@ -1,4 +1,4 @@
-import { fromBase64Binary, writeJson, type FhirJson } from '@formancy/health-core'
+import { fromBase64Binary, writeJson } from '@formancy/health-core'
 import { toObservations, type QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -94,7 +94,7 @@ function inNode(observations: NonNullable<QuestionnaireContext['observations']>,
     { reference: sample.names.response },
   )
   if (!made.ok) throw new Error(made.refusals.map(({ message }) => message).join('; '))
-  return made.observations.map(({ observation }) => writeJson(observation as FhirJson))
+  return made.observations.map(({ observation }) => writeJson(observation))
 }
 
 describe('a field of one’s own form', () => {
@@ -106,8 +106,10 @@ describe('a field of one’s own form', () => {
     expect(pane().getByText((text) => text.startsWith(en.observations.unnamed))).toBeDefined()
     expect(screen.queryByRole('columnheader', { name: en.readOut.code })).toBeNull()
     await user.click(button(en.naming.start))
-    expect(screen.getByRole('dialog', { name: `${en.naming.heading}: ${label('weight')}` })).toBeDefined()
+    expect(screen.getByRole('dialog', { name: `${en.naming.heading} ${label('weight')}` })).toBeDefined()
     expect(box(en.naming.system).value).toBe('http://loinc.org')
+    // On what is typed first, and not on what closes the dialog.
+    expect(document.activeElement).toBe(box(en.naming.code))
     await user.keyboard('{Escape}')
     await nameWeight(user)
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -145,6 +147,54 @@ describe('a field of one’s own form', () => {
     await user.click(button(words.naming.start))
     expect(dialog().getAllByRole('textbox', { name: words.naming.code })).toHaveLength(3)
     expect([...(await violations()), ...unnamed()]).toEqual([])
+  })
+
+  // Before anything is answered, and before anything is said, nothing is wrong
+  // and nothing is counted; a response that is refused is no reason either to
+  // say of a field why it is no observation.
+  test('is counted among what is made once there is one, and is not refused before it is said to be one', async () => {
+    const user = userEvent.setup()
+    const fields = [
+      { key: 'a', type: 'number', label: 'A', max: 5 },
+      { key: 'b', type: 'text', label: 'B' },
+    ]
+    await open(user, { specVersion: '7', id: 'free', title: 'Free', model: { fields } })
+    await user.click(button(en.views.fill))
+    await user.click(button(en.results.tabs.observations))
+    type(screen.getByLabelText('A'), '9')
+    await user.click(screen.getByLabelText('B'))
+    expect(verdict()).toEqual([en.verdict.refused.response(1)])
+    expect(pane().getByText((text) => text.startsWith(en.observations.unnamed))).toBeDefined()
+    await user.click(button(en.form.reset))
+    await user.click(button(en.naming.start))
+    type(box(en.naming.code), 'b')
+    await user.click(button(en.details.apply))
+    expect(verdict()).toEqual([en.verdict.own.made])
+    type(screen.getByLabelText('B'), 'x')
+    expect(verdict()).toEqual([en.verdict.observed(1)])
+  })
+
+  // Changed from kilograms to grams, the number is in grams everywhere.
+  test('has the unit it was changed to, to read as well as by its code', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await nameWeight(user)
+    await user.click(button(en.naming.change))
+    expect(box(en.naming.unitText).value).toBe('')
+    type(box(en.naming.unit), 'g')
+    await user.click(button(en.details.apply))
+    await answer(user, 'weight', '300')
+    expect(pane().getByText('300 g')).toBeDefined()
+    expect(shown()).not.toContain('kg')
+  })
+
+  // The keyboard a phone brings up with an input would cover the dialog.
+  test('is asked for on a phone without the keyboard in the way', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(button(en.naming.start))
+    expect(document.activeElement).not.toBe(box(en.naming.code))
   })
 
   // An answer nobody can be shown an Observation of has a reason, and a
@@ -249,7 +299,7 @@ describe('a group of one’s own form', () => {
     expect(shown()).toBe(inNode({ pressure: theirs['pressure']! }, { weight: 80, pressure: { systolic: 141 } })[0])
     // From a number of it, the way leads to the group's dialog, which holds what was said.
     await user.click(button(en.naming.change))
-    expect(screen.getByRole('dialog', { name: `${en.naming.heading}: ${label('pressure')}` })).toBeDefined()
+    expect(screen.getByRole('dialog', { name: `${en.naming.heading} ${label('pressure')}` })).toBeDefined()
     expect(part('systolic').getByRole<HTMLInputElement>('textbox', { name: en.naming.unitText }).value).toBe('mmHg')
     for (const name of [en.naming.code, en.naming.display, en.naming.unit, en.naming.unitText]) type(part('diastolic').getByRole('textbox', { name }), '')
     await user.click(button(en.details.apply))
@@ -257,6 +307,85 @@ describe('a group of one’s own form', () => {
     expect(document.activeElement).toBe(button(en.naming.change))
     const { diastolic: _, ...components } = theirs['pressure']?.components ?? {}
     expect(shown()).toBe(inNode({ pressure: { ...theirs['pressure']!, components } }, { weight: 80, pressure: { systolic: 141 } })[0])
+  })
+})
+
+describe('a group, and what is in it', () => {
+  /** A page of three, as a group is one: a count, one a rule hides, and one that starts with an answer. */
+  const grouped = {
+    specVersion: '7',
+    id: 'grouped',
+    title: 'Grouped',
+    model: {
+      fields: [
+        {
+          key: 'home',
+          type: 'page',
+          label: 'Home',
+          fields: [
+            { key: 'children', type: 'number', label: 'Children', step: 1, min: 0 },
+            { key: 'youngest', type: 'number', label: 'Youngest', step: 1, min: 0 },
+            { key: 'pets', type: 'text', label: 'Pets', default: 'none' },
+          ],
+        },
+      ],
+    },
+    logic: { rules: [{ target: 'youngest', kind: 'visible', cel: 'children > 0' }] },
+  }
+  const partOf = (name: string) => within(dialog().getByRole('group', { name: new RegExp(`^${name}`) }))
+  const inList = (name: string) => within(screen.getByRole('table')).getByRole('button', { name })
+  async function nameHome(user: UserEvent, ...parts: string[]) {
+    await user.click(inList('Home'))
+    await user.click(button(en.naming.start))
+    type(dialog().getAllByRole('textbox', { name: en.naming.code })[0]!, 'home')
+    for (const name of parts) {
+      type(partOf(name).getByRole('textbox', { name: en.naming.code }), name.toLowerCase())
+      type(partOf(name).getByRole('textbox', { name: en.naming.unit }), '1')
+    }
+    await user.click(button(en.details.apply))
+  }
+
+  // A field that is missing among them without a word would be looked for.
+  test('names the fields that can be no component', async () => {
+    const user = userEvent.setup()
+    await open(user, grouped)
+    await user.click(button(en.naming.start))
+    expect(dialog().getByText((_, element) => element?.className === 'aside' && element.textContent === `${en.naming.left} Pets`)).toBeDefined()
+    expect(dialog().queryByRole('group', { name: /^Pets/ })).toBeNull()
+  })
+
+  // One component or two, each is said by its own code, and a count is a
+  // number and no more; of one a rule hid nobody left anything out.
+  test('says each component by its name, a count as a number, and of one nobody was asked for that', async () => {
+    const user = userEvent.setup()
+    await open(user, grouped)
+    await nameHome(user, 'Children')
+    // The way to the answer, of a group whose own control there is none.
+    await user.click(button(en.observations.answer))
+    expect(document.activeElement).toBe(screen.getByLabelText('Children'))
+    type(screen.getByLabelText('Children'), '0')
+    const glance = () =>
+      pane()
+        .getAllByRole('term')
+        .map(({ textContent }, index) => [textContent, pane().getAllByRole('definition')[index]?.textContent])
+    expect(glance().at(-1)).toEqual(['children', '0 (children)'])
+    await user.click(button(en.naming.change))
+    type(partOf('Youngest').getByRole('textbox', { name: en.naming.code }), 'youngest')
+    type(partOf('Youngest').getByRole('textbox', { name: en.naming.unit }), 'a')
+    await user.click(button(en.details.apply))
+    expect(glance().at(-1)).toEqual(['youngest', `${en.observations.unasked} (youngest)`])
+  })
+
+  // Forgotten, a component is given its code where the others have theirs, and
+  // no second Observation of its own beside them.
+  test('is asked for again from a field of it that is no component yet', async () => {
+    const user = userEvent.setup()
+    await open(user, grouped)
+    await nameHome(user, 'Children')
+    await user.click(inList('Youngest'))
+    await user.click(button(en.naming.start))
+    expect(screen.getByRole('dialog', { name: `${en.naming.heading} Home` })).toBeDefined()
+    expect(partOf('Children').getByRole<HTMLInputElement>('textbox', { name: en.naming.code }).value).toBe('children')
   })
 })
 
@@ -273,7 +402,7 @@ describe('what the package refuses of it', () => {
     const unit = box(en.naming.unit)
     expect(unit.getAttribute('aria-invalid')).toBe('true')
     expect(document.activeElement).toBe(unit)
-    expect(dialog().getByRole('textbox', { name: en.naming.unit, description: new RegExp(`^${en.why.absent}`) })).toBe(unit)
+    expect(dialog().getByRole('textbox', { name: en.naming.unit, description: new RegExp(`^${en.naming.needs.unit}`) })).toBe(unit)
     expect(box(en.naming.code).getAttribute('aria-invalid')).toBeNull()
     // In the package's own words too, once, which name where and nothing typed.
     expect(dialog().getByRole('alert').textContent).toContain('context.observations.weight.unit')
@@ -297,8 +426,9 @@ describe('what the package refuses of it', () => {
     await user.click(button(en.naming.start))
     type(dialog().getAllByRole('textbox', { name: en.naming.code })[0]!, 'p')
     await user.click(button(en.details.apply))
-    // Of no input, it is said in the page's words where the package's stand.
-    expect(dialog().getByRole('alert').textContent).toContain(en.why.absent)
+    // At the first field that could be one, with what to do.
+    expect(document.activeElement).toBe(part('systolic').getByRole('textbox', { name: en.naming.code }))
+    expect(part('systolic').getByText(en.naming.needs.components)).toBeDefined()
     for (const key of ['systolic', 'diastolic']) {
       type(part(key).getByRole('textbox', { name: en.naming.code }), 'same')
       type(part(key).getByRole('textbox', { name: en.naming.unit }), '1')
@@ -360,6 +490,59 @@ describe('what was said of a field', () => {
     expect(verdict()).toEqual([en.verdict.own.missing(1)])
     await user.click(button(en.program.tab))
     expect(screen.getByRole('region', { name: en.program.code }).textContent).not.toContain('kg')
+  })
+
+  // Renamed, a field is another one to the page: said with a word, half a blood
+  // pressure is no surprise, and unsaid it would go out under a green line.
+  test('is said to be gone with a field the next version does not have, by its key', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await nameWeight(user)
+    const [weight, ...rest] = mine.model.fields
+    await paste(user, { ...mine, model: { fields: [{ ...weight, key: 'body_weight' }, ...rest] } })
+    expect(screen.getByText(en.naming.gone('weight'))).toBeDefined()
+    // The examples have nothing to do with it; back at the form, it still stands.
+    const choice = screen.getByRole('combobox', { name: en.example.label })
+    await user.selectOptions(choice, 'sample')
+    expect(screen.queryByText(en.naming.gone('weight'))).toBeNull()
+    await user.selectOptions(choice, 'own')
+    expect(screen.getByText(en.naming.gone('weight'))).toBeDefined()
+    await paste(user, mine)
+    expect(screen.queryByText(en.naming.gone('weight'))).toBeNull()
+  })
+
+  // An answer the field starts with now is in the way, and the page says that,
+  // in the list and in the dialog, which does not close on it.
+  test('is refused for an answer the field starts with in the next version, in so many words', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await nameWeight(user)
+    const [weight, ...rest] = mine.model.fields
+    await paste(user, { ...mine, specVersion: '7', model: { fields: [{ ...weight, default: 70 }, ...rest] } })
+    expect(screen.getByRole('button', { name: label('weight'), description: en.observations.cannot.default })).toBeDefined()
+    await user.click(button(en.naming.change))
+    await user.click(button(en.details.apply))
+    expect(dialog().getByText(en.observations.cannot.default)).toBeDefined()
+    await user.click(button(en.naming.remove))
+    expect(verdict()).toEqual([en.verdict.own.made])
+  })
+
+  // An earlier version may have had another kind of question there: what is
+  // said now does not keep the two from being compared.
+  test('does not keep an earlier version from being compared', async () => {
+    const user = userEvent.setup()
+    await open(user)
+    await nameWeight(user)
+    const [weight, ...rest] = mine.model.fields
+    const { min: _min, max: _max, ...typeless } = weight as unknown as Record<string, unknown>
+    await user.click(button(en.views.compare))
+    await user.click(button(en.compare.openBefore))
+    fireEvent.change(screen.getByRole('textbox', { name: en.open.paste }), {
+      target: { value: JSON.stringify({ ...mine, model: { fields: [{ ...typeless, type: 'text' }, ...rest] } }) },
+    })
+    await user.click(button(en.open.go))
+    expect(screen.queryByText(en.compare.unmade.before)).toBeNull()
+    expect(within(screen.getByRole('table')).getByRole('button', { name: label('weight') })).toBeDefined()
   })
 
   // The program goes on to what the page shows, once there is something to

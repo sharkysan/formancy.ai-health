@@ -40,6 +40,8 @@ export interface DetailProps extends PaneProps, Pick<ObservedViewProps, 'missing
   /** The field the form drew for the row, where there is one to lead to. */
   readonly target: FieldTarget | undefined
   readonly onField: () => void
+  /** To the form, where what is chosen is answered. */
+  readonly onAnswer: () => void
   /** To the answers, where the Observation of what is chosen would be. */
   readonly onAnswers: () => void
   /** What a refusal is about, by its name, and the way there. */
@@ -202,8 +204,12 @@ function Made({
 const LISTED = 50
 
 /** The refusals, those at the place chosen first; and, of the form, the place of the first of them. */
-function Refused({ result, refusals, chosen, form, nameOf, onPlace, covering, words }: ResultProps & { readonly refusals: readonly Refusal[] }) {
+function Refused({ result, refusals, chosen, form, context, nameOf, onPlace, covering, words }: ResultProps & { readonly refusals: readonly Refusal[] }) {
   const isHere = ({ path }: Refusal) => samePlace(placeOf(path, form, result), chosen)
+  const isNamed = ({ path }: Refusal) => {
+    const place = placeOf(path, form, result)
+    return place.kind === 'field' && observedIn(place.key, context.observations) !== undefined
+  }
   const ordered = [...refusals.filter(isHere), ...refusals.filter((each) => !isHere(each))]
   const listed = ordered.slice(0, LISTED)
   const path = listed[0]?.path ?? ''
@@ -221,7 +227,7 @@ function Refused({ result, refusals, chosen, form, nameOf, onPlace, covering, wo
               <span>
                 {/* Under the name of the field chosen, one of another field would be read as this one's. */}
                 {isHere(refusal) ? null : <Elsewhere place={placeOf(refusal.path, form, result)} nameOf={nameOf} onPlace={onPlace} />}
-                <strong>{whyOf(refusal, words)}</strong>
+                <strong>{whyOf(refusal, isNamed(refusal), words)}</strong>
               </span>
             </p>
             {/* The package's own words, unchanged: in English, its rule and its message, which names a path and never a value (health-core's `Refusal`). */}

@@ -34,6 +34,7 @@ const rows = rowsOf(questionnaire, form, 'en')
 const refusal = (rule: string, path: string): Placed => ({
   refusal: { rule, path, message: `${path}: ${rule}` } as Placed['refusal'],
   place: placeOf(path, form, 'questionnaire'),
+  named: false,
 })
 
 const pressed: Place[] = []
@@ -57,6 +58,7 @@ function List({ refused = [], made = true }: { readonly refused?: readonly Place
       find={find}
       onFind={setFind}
       example="sample"
+      gone={[]}
       words={en}
     />
   )

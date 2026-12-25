@@ -5,7 +5,7 @@ import { describe, expect, test } from 'vitest'
 import { intake, intakeContext } from '../../../scripts/validator/forms.mjs'
 import { sampleOf } from './build/plugin.js'
 import { questionnaireOf } from './exports.js'
-import { BLANK, definitionOf, inputOf, judged, keptIn, LOINC, nameableOf, namedWith, typedOf, type Nameable } from './naming.js'
+import { askedAt, BLANK, definitionOf, fittingIn, goneFrom, inputOf, judged, keptIn, LOINC, nameableOf, namedWith, typedOf, type Nameable } from './naming.js'
 import { placeOf } from './rows.js'
 
 /**
@@ -80,12 +80,16 @@ describe('a field that can be an observation', () => {
         { key: 'diastolic', number: true },
       ],
     })
-    expect(field(form, 'weight')).toEqual({ key: 'weight', number: true, parts: undefined, unfit: undefined })
+    expect(field(form, 'weight')).toEqual({ key: 'weight', number: true, parts: undefined, left: [], unfit: undefined })
     const parts = field(nested, 'about').parts?.map(({ key }) => key)
     expect(parts).toContain('history')
     // One in a group inside it is its part too; a list of ticks, a row's, a text and one that starts with an answer are none.
     expect(parts).toContain('city')
     for (const none of ['topics', 'contact_name', 'notice', 'weight', 'address', 'contacts']) expect(parts, none).not.toContain(none)
+    // Those a person answers all the same are named, or they would be missed; a text to read is not.
+    expect(field(nested, 'about').left).toEqual(expect.arrayContaining(['topics', 'contact_name', 'weight']))
+    expect(field(nested, 'about').left).not.toContain('notice')
+    expect(field(nested, 'about').left).not.toContain('history')
   })
 
   // A broken form has fields with no key, or another's: there is no name to say anything of them by.
@@ -106,6 +110,26 @@ describe('what was typed of a field', () => {
       const named = field(form, key)
       const typed = typedOf(observations, key, named)
       expect(definitionOf(typed, named), key).toEqual(observations[key])
+    }
+  })
+
+  // A unit that reads as its code was typed once. Filled in as if it had been
+  // typed, it stayed when the code was changed: 7000 g went out as 7000 kg.
+  test('is as it was typed, where a unit was left to read as its code', () => {
+    const weight = field(form, 'weight')
+    const own = { ...BLANK, code: 'w', unit: 'kg' }
+    const { observations: said } = namedWith(context, 'weight', definitionOf({ system: LOINC, category: '', own, parts: {} }, weight))
+    expect(typedOf(said, 'weight', weight).own).toEqual(own)
+  })
+
+  // Every object has a `constructor`, and a field may be keyed so: taken for
+  // what was said of it, it stopped the page.
+  test('is nothing yet of a field keyed like what every object has', () => {
+    const odd = { ...form, model: { fields: ['constructor', 'toString'].map((key) => ({ key, type: 'text', label: key })) } } as FormSchema
+    for (const key of ['constructor', 'toString']) {
+      expect(typedOf({}, key, field(odd, key)).own, key).toEqual(BLANK)
+      expect(askedAt(odd, key, {}), key).toBe(key)
+      expect(judged(odd, { [key]: { code: [{ system: LOINC, code: 'x' }] } }, key, {}), key).toEqual([])
     }
   })
 
@@ -149,6 +173,26 @@ describe('what was typed of a field', () => {
     const typed = typedOf({ systolic, diastolic: other }, 'pressure', field(form, 'pressure'))
     expect(typed.parts['systolic']).toEqual({ code: '8480-6', display: 'Systolic blood pressure', unit: 'mm[Hg]', unitText: 'mmHg' })
     expect(typed.parts['diastolic']).toEqual(BLANK)
+    // Of a group that is one already, only what was said of it: another field of it stands for itself, and changing the group's name must not take it in.
+    const { diastolic: _, ...components } = observations['pressure']?.components ?? {}
+    const both = { pressure: { ...observations['pressure']!, components }, diastolic }
+    expect(typedOf(both, 'pressure', field(form, 'pressure')).parts['diastolic']).toEqual(BLANK)
+  })
+
+  // Asked of a number of a blood pressure that is one, a code of its own would
+  // make a second Observation beside it: it is asked for with the group.
+  test('is asked for where its answer would be: in the innermost group that is one, or at the field', () => {
+    const { pressure, weight } = observations
+    expect(askedAt(form, 'weight', undefined)).toBe('weight')
+    expect(askedAt(form, 'weight', { weight: weight! })).toBe('weight')
+    expect(askedAt(form, 'systolic', { pressure: pressure! })).toBe('pressure')
+    expect(askedAt(form, 'systolic', { pressure: { ...pressure!, components: {} } })).toBe('pressure')
+    expect(askedAt(form, 'remark', { pressure: pressure! })).toBe('remark')
+    const page = { ...form, model: { fields: [{ key: 'page', type: 'page', label: 'P', fields: form.model.fields }] } } as unknown as FormSchema
+    const said = { page: { code: weight!.code, components: {} }, pressure: { ...pressure!, components: {} } }
+    expect(askedAt(page, 'systolic', said)).toBe('pressure')
+    expect(askedAt(page, 'weight', said)).toBe('page')
+    expect(askedAt(page, 'systolic', { page: said.page })).toBe('page')
   })
 })
 
@@ -188,10 +232,37 @@ describe('what is said beside the form', () => {
       }) as FormSchema
     expect(Object.keys(keptIn(without('weight'), observations) ?? {})).toEqual(['height', 'pressure'])
     expect(Object.keys(keptIn(without('systolic'), observations)?.['pressure']?.components ?? {})).toEqual(['diastolic'])
-    const numberless = { ...form, model: { fields: form.model.fields.map((each) => ('fields' in each ? { ...each, fields: [] } : each)) } } as FormSchema
-    expect(Object.keys(keptIn(numberless, observations) ?? {})).toEqual(['weight', 'height'])
+    const numberless = { ...form, model: { fields: form.model.fields.map((each) => ('fields' in each ? { ...each, fields: [] } : each)) } }
+    // A group none of whose components is there any more keeps its own code: lost, it would be lost without a word.
+    expect(keptIn(numberless, observations)?.['pressure']).toEqual({ ...pressure, components: {} })
+    expect(goneFrom(form, observations)).toEqual([])
+    expect(goneFrom(without('weight'), observations)).toEqual(['weight'])
+    expect(goneFrom(numberless, observations)).toEqual(['systolic', 'diastolic'])
+    expect(goneFrom(form, undefined)).toEqual([])
     expect(keptIn({ ...form, model: { fields: [] } }, observations)).toBeUndefined()
     expect(keptIn(form, undefined)).toBeUndefined()
+  })
+})
+
+describe('what is said of an earlier version', () => {
+  // Opened to compare with, it is nobody's to put right: where the weight was
+  // still a text, a unit said of the number would leave nothing to compare.
+  test('is only what the package takes of it', () => {
+    const all = { ...context, observations }
+    expect(fittingIn(form, all)).toBe(all)
+    const texts = (...keys: string[]) =>
+      ({
+        ...form,
+        model: { fields: form.model.fields.map((each) => (keys.includes(each.key) ? { key: each.key, type: 'text', label: each.label } : each)) },
+      }) as FormSchema
+    expect(Object.keys(fittingIn(texts('weight'), all).observations ?? {})).toEqual(['height', 'pressure'])
+    expect(Object.keys(fittingIn(texts('weight', 'height'), all).observations ?? {})).toEqual(['pressure'])
+    const bare = fittingIn(texts('weight', 'height', 'pressure'), all)
+    expect(bare).toEqual(context)
+    expect(questionnaireOf({ form: texts('weight', 'height', 'pressure'), questionnaireContext: bare }).kind).toBe('made')
+    // And of one whose group has other fields now, nothing of the group.
+    const kept = { ...context, observations: { pressure: { ...observations['pressure']!, components: {} } } }
+    expect(fittingIn(form, kept)).toEqual(context)
   })
 })
 
@@ -199,7 +270,7 @@ describe('what the package refuses of it', () => {
   const named = (key: string, typed: Partial<Parameters<typeof definitionOf>[0]>) =>
     namedWith({ ...context, languages: ['fr'] }, key, definitionOf({ system: LOINC, category: '', own: BLANK, parts: {}, ...typed }, field(form, key)))
   const said = (key: string, typed: Partial<Parameters<typeof definitionOf>[0]>) =>
-    judged(form, named(key, typed), key, undefined).map(({ rule, path }) => [rule, inputOf(path)])
+    judged(form, named(key, typed).observations, key, undefined).map(({ rule, path }) => [rule, inputOf(path, field(form, key))])
 
   // The dialog stays open on what is wrong, at the input it is typed in.
   test('is said at the input it was typed in, and nothing where all of it is taken', () => {
@@ -218,7 +289,12 @@ describe('what the package refuses of it', () => {
     const part = (code: string) => ({ ...BLANK, code, unit: 'mm[Hg]' })
     expect(said('pressure', { own, parts: { systolic: part('a'), diastolic: { ...part('b'), unit: '' } } })).toEqual([['absent', 'diastolic/unit']])
     expect(said('pressure', { own, parts: { systolic: part('a'), diastolic: part('a') } })).toEqual([['unmapped', 'diastolic/code']])
-    expect(said('pressure', { own })).toEqual([['absent', undefined]])
+    // Of no component at all, at the first field that could be one: said of no input, somebody new to it would not know where.
+    expect(said('pressure', { own })).toEqual([['absent', 'systolic/code']])
+    // One that cannot be what is said of it, at its code; and what is about another field, at no input here.
+    expect(inputOf('context.observations.weight', field(form, 'weight'))).toBe('/code')
+    expect(inputOf('context.observations.height.category', field(form, 'weight'))).toBeUndefined()
+    expect(inputOf('form.model.fields[0].default', field(form, 'weight'))).toBeUndefined()
   })
 
   // What was wrong before and is about something else keeps nobody from
@@ -230,9 +306,9 @@ describe('what the package refuses of it', () => {
       'height',
       definitionOf({ system: LOINC, category: '', own: { ...BLANK, code: 'y', unit: 'cm' }, parts: {} }, field(form, 'height')),
     )
-    const before = questionnaireOf({ form, questionnaireContext: named('weight', { own: { ...BLANK, code: 'x' } }) })
-    expect(judged(form, both, 'height', before)).toEqual([])
-    expect(judged(form, both, 'weight', before).map(({ path }) => path)).toEqual(['context.observations.weight.unit'])
+    const { observations: before } = named('weight', { own: { ...BLANK, code: 'x' } })
+    expect(judged(form, both.observations, 'height', before)).toEqual([])
+    expect(judged(form, both.observations, 'weight', before).map(({ path }) => path)).toEqual(['context.observations.weight.unit'])
     // A category given to a group is handed down to an observation inside it, which then needs one of its own.
     const [systolic, part] = [
       definitionOf({ system: LOINC, category: '', own: { ...BLANK, code: 's', unit: '1' }, parts: {} }, field(form, 'systolic')),
@@ -244,17 +320,16 @@ describe('what the package refuses of it', () => {
       'pressure',
       definitionOf({ system: LOINC, category: 'exam', own: { ...BLANK, code: 'p' }, parts: { diastolic: part } }, field(form, 'pressure')),
     )
-    expect(judged(form, grouped, 'pressure', questionnaireOf({ form, questionnaireContext: alone })).map(({ path }) => path)).toEqual([
-      'context.observations.systolic.category',
-    ])
+    expect(judged(form, grouped.observations, 'pressure', alone.observations).map(({ path }) => path)).toEqual(['context.observations.systolic.category'])
   })
 
   // A path is told from a field's name: one keyed `code` or `unit` is a
   // field like any other, and a refusal of the weight's code is not about it.
   test('is about the field named, and no other whose key is in the path', () => {
     const at = (path: string) =>
-      placeOf(path, { ...form, model: { fields: [...form.model.fields, { key: 'code', type: 'text', label: 'c' }] } } as FormSchema, 'questionnaire')
+      placeOf(path, { ...form, model: { fields: [...form.model.fields, { key: 'code', type: 'text', label: 'c' }] } }, 'questionnaire')
     expect(at('context.observations.weight.code[0].code')).toEqual({ kind: 'field', key: 'weight' })
+    expect(at('context.observations.weight.unit.code')).toEqual({ kind: 'field', key: 'weight' })
     expect(at('context.observations.pressure.components.systolic.unit')).toEqual({ kind: 'field', key: 'systolic' })
     expect(at('context.observations.pressure.components')).toEqual({ kind: 'field', key: 'pressure' })
     expect(at('context.observations.code')).toEqual({ kind: 'field', key: 'code' })

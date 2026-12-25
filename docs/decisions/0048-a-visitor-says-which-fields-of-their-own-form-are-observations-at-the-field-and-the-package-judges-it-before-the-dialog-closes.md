@@ -8,8 +8,8 @@
   - **`apps/demo/src/naming.test.ts`** -- the page asks for a code at exactly
     the fields of the corpus's intake the package takes one of, every field type
     among them; the definition made of what was typed, and back; what of it
-    stands for another version of the form; and each refusal at the input it is
-    about.
+    stands for a later version of the form and for an earlier one; and each
+    refusal at the input it is about.
   - **`naming-journey.test.tsx`**, with axe -- a field said to be an
     observation, and a group with its components, each become the Observation the
     package makes of the same answers, byte for byte; what is refused, with the
@@ -47,11 +47,14 @@ can.
   unit of a number, the category, and the code system, LOINC's until another is
   typed. Beside the name of a field that is one stands the way to change it.
 - **A group is asked for whole.** Its dialog has a part for each field in it that
-  can be a component. A part left empty is none. What a field was said to be by
-  itself moves into its group, since an answer is in one Observation.
+  can be a component, and names those that cannot. A part left empty is none.
+  What a field was said to be by itself moves into its group when that is first
+  said to be one, since an answer is in one Observation; and a field of such a
+  group is asked for with the group from then on.
 - **The package judges it before the dialog closes.** Its refusal stands at the
-  input it is about, in the page's words, and once in the package's own; the
-  page behind stays as it was. The page checks nothing itself.
+  input it is about, and says in the page's words what to do; once, it stands in
+  the package's own. The page behind stays as it was. The page checks nothing
+  itself.
 - **It is not asked where it cannot be.** A text to read, a field in a repeater
   and one that starts with an answer say why no Observation can be made of them.
   That is the package's rule, said a second time by the page: a test asks the
@@ -59,8 +62,11 @@ can.
 - **What was said stands** for the next version of the form, as the rest said
   beside it does
   ([0040](0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md)),
-  for the fields that version has. A field that is another kind of question now
-  is refused at its row, as the call would be, and put right from there.
+  for the fields that version has, and the page names those it has not. A field
+  that is another kind of question now, or a group none of whose components is
+  there any more, is refused at its row, as the call would be, and put right
+  from there. Of an earlier version opened to be compared, only what the package
+  takes is said: nobody can put it right there.
 - **The patient is made up, and appears only then.** No Observation is of nobody.
   Once a field is said to be one, the response and its Observations are of the
   measurements' synthetic patient, a name that is nobody's. Until then the
@@ -68,12 +74,14 @@ can.
   [0039](0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md)
   decided.
 - **None before the answers are complete.** While a required answer is missing
-  the page says so, and shows the code and the unit it would be of.
+  the page says so, shows the code and the unit it would be of, and leads to
+  where it is answered.
 - **The program goes on to the Observations** and reads the answers from a file
   of their own, taken along beside it. The program is code somebody keeps, and
   holds nothing that was typed into the form.
 - **Any answer is read at a glance:** a choice, a yes or no, a day and a text as
-  well as a number. Several answers are an Observation each, numbered.
+  well as a number; a count without its `1`; and of a component without a value,
+  whether anybody was asked. Several answers are an Observation each, numbered.
 
 ## Consequences
 
@@ -88,8 +96,14 @@ application would have to say, and what comes of it, and takes the call along.
   (0043), so `29463-8` is taken as `29463-7` is. The dialog says so.
 - **One coding of a field, and one code system for a group and its parts.** The
   package takes several of each; a program can say them.
-- **A field renamed loses its code,** without a word but the comparison's: the
-  page cannot know that it is the same question.
+- **A field renamed loses its code,** and a group the component: the page cannot
+  know that it is the same question. It names the fields, and no more.
+- **An observation of its own inside a group that is one** cannot be said here,
+  though the package takes it.
+- **Of a form refused for something of its own,** the package does not come to
+  what is said of its fields: the dialog closes, and a unit missing there is
+  refused once the form is put right.
+- **What was typed is gone with Escape,** as in the page's other dialogs.
 - **An answers' file of one name.** A browser saves a second one under another,
   and the program would go on reading the first. The form's file says its version
   in its name; a mark made of somebody's answers would say something of them.
@@ -115,7 +129,7 @@ application would have to say, and what comes of it, and takes the call along.
 
 - [0039](0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md)
   still decides how a form is opened and that nothing of it is kept; its results
-  are three, once a field is said to be an observation.
+  are three.
 - [0041](0041-the-demo-shows-the-program-that-makes-the-questionnaire-beside-it-and-a-test-runs-it.md)
   still decides that the program is run by a test; it reads one file more.
 - [0047](0047-the-demo-has-a-second-example-measurements-and-shows-the-observation-of-the-field-chosen.md)

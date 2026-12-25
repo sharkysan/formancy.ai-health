@@ -7,7 +7,6 @@ import type { QuestionnaireContext } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { DetailsForm } from './details-form.js'
-import type { Outcome } from './exports.js'
 import { NamingForm } from './naming-form.js'
 import { nameableOf } from './naming.js'
 import { formIn, OpenForm, useLetGo, type Taken } from './open-form.js'
@@ -82,10 +81,9 @@ export function useAsking(toOwn: (form: FormSchema) => void, toBefore: (form: Fo
 
 interface AskedProps {
   readonly asking: Asking
-  /** The form that is open, what is said beside it, and what is made of both. */
+  /** The form that is open, and what is said beside it. */
   readonly form: FormSchema
   readonly context: QuestionnaireContext
-  readonly questionnaire: Outcome
   readonly labelOf: (key: string) => ReactNode
   readonly onContext: (context: QuestionnaireContext) => void
   /** The same, said of one field and at it. */
@@ -93,7 +91,7 @@ interface AskedProps {
   readonly words: Words
 }
 
-export function Asked({ asking, form, context, questionnaire, labelOf, onContext, onNamed, words }: AskedProps) {
+export function Asked({ asking, form, context, labelOf, onContext, onNamed, words }: AskedProps) {
   const field = asking.of === 'observation' ? nameableOf(form, asking.key) : undefined
   return (
     <>
@@ -125,7 +123,6 @@ export function Asked({ asking, form, context, questionnaire, labelOf, onContext
           key={asking.time}
           form={form}
           context={context}
-          questionnaire={questionnaire}
           field={field}
           labelOf={labelOf}
           onContext={(next) => {

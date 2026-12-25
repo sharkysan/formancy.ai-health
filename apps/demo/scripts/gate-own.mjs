@@ -187,7 +187,7 @@ async function named({ check }, at, measured) {
   await bring(at, 'observations')
   await measured('a field nobody says is an observation')
   await enter(at.button(w.naming.start))
-  const dialog = page.getByRole('dialog', { name: `${w.naming.heading}: ${words['pressure.label']}`, exact: true })
+  const dialog = page.getByRole('dialog', { name: `${w.naming.heading} ${words['pressure.label']}`, exact: true })
   await dialog.waitFor()
   const { pressure } = demoVitalsContext.observations
   const inputs = (name) => dialog.getByRole('textbox', { name: w.naming[name], exact: true })

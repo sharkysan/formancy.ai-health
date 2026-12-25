@@ -9,7 +9,8 @@
 import type { Refusal } from '@formancy/health-core'
 import type { ComponentDefinition, ObservationDefinition, QuestionnaireContext } from '@formancy/health-questionnaire'
 import { LIST_VALUED_FIELD_TYPES, type FormSchema } from '@formancy/spec'
-import { questionnaireOf, type Outcome } from './exports.js'
+import { questionnaireOf } from './exports.js'
+import { observedIn } from './observed.js'
 import { fieldsOf, memberOf, placeOf, steps, type Found } from './rows.js'
 
 /** LOINC's uri, the code system the dialog starts with. */
@@ -29,6 +30,8 @@ export interface Part {
 export interface Nameable extends Part {
   /** Of a group, the fields in it that can be its components, in the form's order; undefined of a field that is answered itself. */
   readonly parts: readonly Part[] | undefined
+  /** Those in it that are answered and can be none, by key: each row's, one of several answers, or one that starts with an answer. */
+  readonly left: readonly string[]
   readonly unfit: Unfit | undefined
 }
 
@@ -52,21 +55,42 @@ export function nameableOf(form: FormSchema, key: string): Nameable | undefined 
   if (found === undefined) return undefined
   const repeaters = fields.filter((each) => typeOf(each) === 'repeater')
   const repeated = (each: Found): boolean => repeaters.some((repeater) => each === repeater || inside(each, repeater))
-  const answered = (each: Found): boolean => !GROUPS.has(typeOf(each)) && typeOf(each) !== 'static' && !repeated(each)
-  const isPart = (each: Found): boolean => each.name === each.key && answered(each) && !LISTS.has(typeOf(each)) && !startsWithAnswer(each)
-  const parts = GROUPS.has(typeOf(found)) ? fields.filter((each) => inside(each, found) && isPart(each)) : undefined
-  const unfit = repeated(found)
-    ? 'repeated'
-    : parts === undefined
-      ? !answered(found)
-        ? 'answerless'
-        : startsWithAnswer(found)
-          ? 'default'
-          : undefined
-      : parts.length === 0
-        ? 'answerless'
-        : undefined
-  return { key, number: isNumber(found), parts: parts?.map((each) => ({ key: each.key, number: isNumber(each) })), unfit }
+  const asked = (each: Found): boolean => !GROUPS.has(typeOf(each)) && typeOf(each) !== 'static' && typeOf(each) !== 'repeater'
+  const answered = (each: Found): boolean => asked(each) && !repeated(each)
+  const isPart = (each: Found): boolean => answered(each) && !LISTS.has(typeOf(each)) && !startsWithAnswer(each)
+  const within = GROUPS.has(typeOf(found)) ? fields.filter((each) => inside(each, found) && each.name === each.key) : undefined
+  const parts = within?.filter(isPart)
+  const unfit = (): Unfit | undefined => {
+    if (repeated(found)) return 'repeated'
+    if (parts === undefined ? !answered(found) : parts.length === 0) return 'answerless'
+    return parts === undefined && startsWithAnswer(found) ? 'default' : undefined
+  }
+  return {
+    key,
+    number: isNumber(found),
+    parts: parts?.map((each) => ({ key: each.key, number: isNumber(each) })),
+    left: (within ?? []).filter((each) => asked(each) && !isPart(each)).map((each) => each.key),
+    unfit: unfit(),
+  }
+}
+
+/** What `observations` say of `key`: its own member, and nothing every object has, since a field may be keyed `constructor`. */
+const saidOf = (observations: Observations | undefined, key: string): ObservationDefinition | undefined =>
+  memberOf(observations, key) as ObservationDefinition | undefined
+
+/**
+ * The field the dialog is opened of, to say something of `key`: the one its
+ * answer is said to be in; or a group around it that is one and could have it
+ * as a component, the innermost, where each of them is asked for; or itself.
+ */
+export function askedAt(form: FormSchema, key: string, observations: Observations | undefined): string {
+  const named = observedIn(key, observations)?.linkId
+  if (named !== undefined) return named
+  // In the form's order a group stands before what it holds: the last of them is the innermost.
+  const around = fieldsOf(form).filter(
+    (each) => saidOf(observations, each.key) !== undefined && nameableOf(form, each.key)?.parts?.some((part) => part.key === key),
+  )
+  return around.at(-1)?.key ?? key
 }
 
 /** What is typed of one thing observed, each as it is typed, and empty where nothing is. */
@@ -90,20 +114,21 @@ export interface Naming {
 /** What was typed, its ends trimmed; undefined where nothing was, which is then missing and not of the wrong form. */
 const said = (typed: string): string | undefined => (typed.trim() === '' ? undefined : typed.trim())
 
+/** `definition` as it was typed: a unit that reads as its code was typed once, and a new code would else keep the old one's word. */
 const typedIn = ({ code: [coding], unit }: ComponentDefinition): Typed => ({
   code: coding?.code ?? '',
   display: coding?.display ?? '',
   unit: unit?.code ?? '',
-  unitText: unit?.text ?? '',
+  unitText: unit === undefined || unit.text === unit.code ? '' : unit.text,
 })
 
-/** What the dialog of the field `key`, which is `field`, starts with: what `observations` say of it, and of a group's parts what they were said to be by themselves, in the same code system. */
+/** What the dialog of the field `key`, which is `field`, starts with: what `observations` say of it, and of a group nothing is said of yet, what its parts were said to be by themselves, in the same code system. */
 export function typedOf(observations: Observations | undefined, key: string, { parts = [] }: Nameable): Naming {
-  const definition = observations?.[key]
+  const definition = saidOf(observations, key)
   const system = definition?.code[0]?.system ?? LOINC
   const parted = parts.map(({ key: part }) => {
-    const alone = observations?.[part]
-    const given = definition?.components?.[part] ?? (alone?.code[0]?.system === system ? alone : undefined)
+    const alone = saidOf(observations, part)
+    const given = definition === undefined ? (alone?.code[0]?.system === system ? alone : undefined) : saidOf(definition.components, part)
     return [part, given === undefined ? BLANK : typedIn(given)] as const
   })
   return { system, category: definition?.category ?? '', own: definition === undefined ? BLANK : typedIn(definition), parts: Object.fromEntries(parted) }
@@ -123,7 +148,9 @@ function componentOf(system: string, { code, display, unit, unitText }: Typed, n
 export function definitionOf({ system, category, own, parts }: Naming, field: Nameable): ObservationDefinition {
   const components = field.parts?.flatMap(({ key, number }) => {
     const typed = parts[key]
-    return typed === undefined || Object.values(typed).every((each) => said(each) === undefined) ? [] : [[key, componentOf(system, typed, number)] as const]
+    return typed === undefined || [typed.code, typed.display, typed.unit, typed.unitText].every((each) => said(each) === undefined)
+      ? []
+      : [[key, componentOf(system, typed, number)] as const]
   })
   return {
     ...componentOf(system, own, field.number),
@@ -142,16 +169,31 @@ export function namedWith(context: QuestionnaireContext, key: string, definition
   return named.length === 0 ? others : { ...others, observations: Object.fromEntries(named) }
 }
 
-/** What of `observations`, said of another version of `form`, is said of a field it has. */
+/** The names of the fields `form` has. */
+const namesIn = (form: FormSchema): ReadonlySet<string | undefined> => new Set(fieldsOf(form).map(({ name }) => name))
+
+/**
+ * What of `observations`, said of another version of `form`, is said of a
+ * field it has. A group whose components are all gone keeps its code, and the
+ * package asks for one of its fields: nobody else would say that it has none.
+ */
 export function keptIn(form: FormSchema, observations: Observations | undefined): Observations | undefined {
-  const names = new Set(fieldsOf(form).map(({ name }) => name))
+  const names = namesIn(form)
   const kept = Object.entries(observations ?? {}).flatMap(([key, { components, ...definition }]) => {
     if (!names.has(key)) return []
     if (components === undefined) return [[key, definition] as const]
     const parts = Object.entries(components).filter(([part]) => names.has(part))
-    return parts.length === 0 ? [] : [[key, { ...definition, components: Object.fromEntries(parts) }] as const]
+    return [[key, { ...definition, components: Object.fromEntries(parts) }] as const]
   })
   return kept.length === 0 ? undefined : Object.fromEntries(kept)
+}
+
+/** The fields `observations`, said of another version of `form`, are said of and it has not: by key, in the order they were said. */
+export function goneFrom(form: FormSchema, observations: Observations | undefined): readonly string[] {
+  const names = namesIn(form)
+  return Object.entries(observations ?? {})
+    .flatMap(([key, { components = {} }]) => [key, ...Object.keys(components)])
+    .filter((key) => !names.has(key))
 }
 
 const OBSERVED = 'context.observations'
@@ -159,41 +201,75 @@ const OBSERVED = 'context.observations'
 /** Whether a refusal at `path` is of what is said to be an observation, or of the answer such a field starts with. */
 const ofNaming = (path: string): boolean => path.startsWith(OBSERVED) || path.endsWith('.default')
 
+/** What the package refuses of `form` for what `observations` say alone: with the least said beside them, since of a version or a language that is refused it goes no further. */
+function refusedOf(form: FormSchema, observations: Observations | undefined): readonly Refusal[] {
+  const made = questionnaireOf({
+    form,
+    questionnaireContext: { base: 'https://forms.example.org/fhir', status: 'draft', ...(observations === undefined ? {} : { observations }) },
+  })
+  return made.kind === 'refused' ? made.refusals.filter(({ path }) => ofNaming(path)) : []
+}
+
 /**
- * What the package refuses of `context`, in which the field `key` was named
- * just now: what is about that field and its components, and what naming it
- * brought about elsewhere, which `before`, what was made until then, does not
- * have. What was wrong with another field before is not this one's to put right.
+ * What the package refuses of `next`, in which the field `key` was named just
+ * now: what is about that field and its components, and what naming it brought
+ * about elsewhere, which was not so `before`. What was wrong with another
+ * field before is not this one's to put right. Of a form refused for something
+ * of its own it says nothing yet: that refusal comes first, and this one after it.
  */
-export function judged(form: FormSchema, context: QuestionnaireContext, key: string, before: Outcome | undefined): readonly Refusal[] {
-  const made = questionnaireOf({ form, questionnaireContext: context })
-  if (made.kind !== 'refused') return []
-  const own = new Set([key, ...Object.keys(context.observations?.[key]?.components ?? {})])
-  const known = new Set(before?.kind === 'refused' ? before.refusals.map(({ rule, path }) => `${rule} ${path}`) : [])
-  return made.refusals.filter(({ rule, path }) => {
-    if (!ofNaming(path)) return false
+export function judged(form: FormSchema, next: Observations | undefined, key: string, before: Observations | undefined): readonly Refusal[] {
+  const own = new Set([key, ...Object.keys(saidOf(next, key)?.components ?? {})])
+  const known = new Set(refusedOf(form, before).map(({ rule, path }) => `${rule} ${path}`))
+  return refusedOf(form, next).filter(({ rule, path }) => {
     const place = placeOf(path, form, 'questionnaire')
     return (place.kind === 'field' && own.has(place.key)) || !known.has(`${rule} ${path}`)
   })
 }
 
+/**
+ * `context` without what is said of a field of `form` the package makes no
+ * observation of: an earlier version is opened to be compared, and has nowhere
+ * for anybody to put it right.
+ */
+export function fittingIn(form: FormSchema, context: QuestionnaireContext): QuestionnaireContext {
+  const { observations } = context
+  const refused = refusedOf(form, observations).flatMap(({ path }) => {
+    const place = placeOf(path, form, 'questionnaire')
+    const said = place.kind === 'field' ? observedIn(place.key, observations) : undefined
+    return said === undefined ? [] : [said.linkId]
+  })
+  return refused.length === 0
+    ? context
+    : fittingIn(
+        form,
+        refused.reduce((fitting, key) => namedWith(fitting, key, undefined), context),
+      )
+}
+
 /** The name of a dialog's input: whose it is, the part's of a group or nobody's, and what is typed in it. */
 export type InputName = `${string}/${keyof Typed}` | '/system' | '/category'
 
-/** The input what is refused at `path` was typed in; undefined where it is of none, but of the whole. */
-export function inputOf(path: string): InputName | undefined {
-  const [, , ...rest] = steps(path)
+/**
+ * The input of the dialog of `field` that what is refused at `path` was typed
+ * in: its code where the whole of what is said does not fit, and of a group
+ * without a component, the code of the first that could be one. Undefined of
+ * what is about no field here.
+ */
+export function inputOf(path: string, field: Nameable): InputName | undefined {
+  const [, key, ...rest] = steps(path)
+  if (key !== field.key) return undefined
   const parted = rest[0] === 'components' && typeof rest[1] === 'string'
-  const [part, [of, , leaf, ...none]] = parted ? [String(rest[1]), rest.slice(2)] : ['', rest]
-  if (none.length > 0) return undefined
+  const [part, [of, , leaf]] = parted ? [String(rest[1]), rest.slice(2)] : ['', rest]
   switch (of) {
     case 'category':
       return '/category'
+    case 'components': {
+      const [first] = field.parts ?? []
+      return first === undefined ? undefined : `${first.key}/code`
+    }
     case 'unit':
       return `${part}/${rest.at(-1) === 'text' ? 'unitText' : 'unit'}`
-    case 'code':
-      return leaf === 'system' ? '/system' : `${part}/${leaf === 'display' ? 'display' : 'code'}`
     default:
-      return undefined
+      return leaf === 'system' ? '/system' : `${part}/${leaf === 'display' ? 'display' : 'code'}`
   }
 }

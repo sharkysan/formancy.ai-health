@@ -20,7 +20,7 @@ import { FieldList } from './field-list.js'
 import { Fill } from './fill.js'
 import { Said } from './item-facts.js'
 import { useMade } from './made.js'
-import { nameableOf } from './naming.js'
+import { askedAt, nameableOf } from './naming.js'
 import { useNarrow } from './narrow.js'
 import { takenOf } from './program.js'
 import { samePlace, type Place } from './rows.js'
@@ -77,16 +77,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
   const pane = { onStep: ways.step, onClose: ways.close, headingRef: heading, covering: covered, stepped: ways.stepped, words }
   return (
     <>
-      <Asked
-        asking={asking}
-        form={form}
-        context={context}
-        questionnaire={opened.questionnaire}
-        labelOf={labelOf}
-        onContext={ways.toDescribed}
-        onNamed={ways.toNamed}
-        words={words}
-      />
+      <Asked asking={asking} form={form} context={context} labelOf={labelOf} onContext={ways.toDescribed} onNamed={ways.toNamed} words={words} />
       <Bar
         example={opened.id}
         own={work.own === undefined ? undefined : titleOf(work.own) || words.form.heading}
@@ -146,6 +137,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                     onChoose={(place) => show({ chosen: place })}
                     onPress={onPress}
                     example={opened.id}
+                    gone={work.gone}
                     words={words}
                   />
                   <div className="about-page">
@@ -171,6 +163,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 row={chosen.kind === 'field' ? rowOf(chosen.key) : undefined}
                 target={ways.target}
                 onField={ways.toField}
+                onAnswer={() => ways.toAnswer(nameable === undefined ? [] : [nameable.key, ...(nameable.parts ?? []).map(({ key }) => key)])}
                 onAnswers={ways.toAnswers}
                 nameOf={(place) => (place.kind === 'field' ? (rowOf(place.key)?.label?.text ?? place.key) : words.places[place.kind])}
                 onPlace={ways.toPlace}
@@ -179,7 +172,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 form={form}
                 context={context}
                 missing={made.missing}
-                naming={opened.id === 'own' ? { nameable, onName: asking.observation } : undefined}
+                naming={opened.id === 'own' ? { nameable, onName: (key) => asking.observation(askedAt(form, key, context.observations)) } : undefined}
                 observationFile={made.observationFile}
                 taken={taken}
                 typed={work.answers}
