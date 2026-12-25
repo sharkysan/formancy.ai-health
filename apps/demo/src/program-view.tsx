@@ -7,15 +7,27 @@ import type { FormSchema } from '@formancy/spec'
 import { useMemo } from 'react'
 import { Copy } from './copy.js'
 import { Download } from './download.js'
+import type { Filled } from './exports.js'
 import { formText, programFiles, programOf } from './program.js'
 import type { Words } from './words/index.js'
 
-export function ProgramView({ form, context, words }: { readonly form: FormSchema; readonly context: QuestionnaireContext; readonly words: Words }) {
-  const { program, text, files } = useMemo(() => ({ program: programOf(form, context), text: formText(form), files: programFiles(form) }), [form, context])
+interface ProgramViewProps {
+  readonly form: FormSchema
+  readonly context: QuestionnaireContext
+  /** The measurements, where they are what is open: their program goes on to their Observations. */
+  readonly measured: Filled | undefined
+  readonly words: Words
+}
+
+export function ProgramView({ form, context, measured, words }: ProgramViewProps) {
+  const { program, text, files } = useMemo(
+    () => ({ program: programOf(form, context, measured), text: formText(form), files: programFiles(form) }),
+    [form, context, measured],
+  )
   return (
     <>
       <div className="with">
-        <p>{words.program.intro}</p>
+        <p>{measured === undefined ? words.program.intro : words.program.measured}</p>
         <Download file={files.form} bytes={text} type="application/json">
           {words.resources.download(files.form)}
         </Download>

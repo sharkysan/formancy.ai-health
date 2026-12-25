@@ -55,8 +55,6 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
   }, [narrow, onCovered])
   const { view, result, chosen, show } = ways
   const { opened } = work
-  // The program is the Questionnaire's.
-  const resource = result === 'program' ? 'questionnaire' : result
   const asking = useAsking(ways.toOwn, ways.toBefore)
   const onDetails = opened.id === 'own' ? asking.details : undefined
   const onPress = (place: Place) => {
@@ -89,6 +87,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
           <VerdictLine
             verdict={made.verdict}
             answers={made.answers}
+            observed={made.observed}
             changed={made.changed}
             missing={made.missing}
             onDetails={onDetails}
@@ -135,16 +134,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                   </div>
                 </>
               ) : (
-                <Fill
-                  engine={work.engine}
-                  generation={work.generation}
-                  onField={(key) => show({ chosen: { kind: 'field', key } })}
-                  onComplete={() => {
-                    show({ result: 'response' })
-                    ways.toResult()
-                  }}
-                  words={words}
-                />
+                <Fill engine={work.engine} generation={work.generation} onField={ways.toTyped} onComplete={ways.toSubmitted} words={words} />
               )}
             </section>
             {view === 'compare' ? (
@@ -155,16 +145,22 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 results={made.results}
                 offered={made.offered}
                 result={result}
-                file={made.fileOf(resource)}
+                fileOf={made.fileOf}
                 onResult={(next) => show({ result: next })}
                 chosen={chosen}
                 row={chosen.kind === 'field' ? made.rows.find(({ key }) => key === chosen.key) : undefined}
                 target={ways.target}
                 onField={ways.toField}
+                onAnswers={ways.toAnswers}
+                nameOf={(place) =>
+                  place.kind === 'field' ? (made.rows.find(({ key }) => key === place.key)?.label?.text ?? place.key) : words.places[place.kind]
+                }
+                onPlace={ways.toPlace}
                 onDetails={onDetails}
-                fresh={made.freshOf(resource)}
+                freshOf={made.freshOf}
                 form={opened.sample.form}
                 context={opened.sample.questionnaireContext}
+                measured={opened.id === 'vitals' ? opened.sample : undefined}
                 letter={{ pdf: opened.letter, report: facts.report, placement, onPlacement: setPlacement }}
                 isCorpus={made.isCorpus}
               />

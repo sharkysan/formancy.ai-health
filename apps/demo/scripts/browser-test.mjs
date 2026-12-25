@@ -276,7 +276,7 @@ async function pass(gate, { browser, name }, { url, headers }, { label, width, h
       languages: modules.words.LANGUAGES,
       files: modules.exports.FILES,
       pdfFile: modules.exports.PDF_FILE,
-      results: modules.results.RESULTS,
+      results: modules.results.OF_REFERRAL,
       examples: modules.examples.EXAMPLES,
       narrow: modules.narrow.NARROW,
       readsClipboard,

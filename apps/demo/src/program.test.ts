@@ -8,7 +8,7 @@ import letter from 'virtual:formancy-health-demo/letter'
 import sample from 'virtual:formancy-health-demo/sample'
 import { fromBase64Binary } from '@formancy/health-core'
 import { open } from './examples.js'
-import { questionnaireOf, type Sample } from './exports.js'
+import { answeredVitalsOf, questionnaireOf, type Filled, type Sample } from './exports.js'
 import { formText, programFiles, programOf } from './program.js'
 import { LANGUAGES, WORDS } from './words/index.js'
 import manifest from '../../../package.json' with { type: 'json' }
@@ -26,15 +26,15 @@ const folder = mkdtempSync(join(results, 'program-'))
 afterAll(() => rmSync(folder, { recursive: true, force: true }))
 
 let runs = 0
-async function run({
-  form,
-  questionnaireContext,
-}: Pick<Sample, 'form' | 'questionnaireContext'>): Promise<{ readonly made: string; readonly refused: string }> {
+async function run(
+  { form, questionnaireContext }: Pick<Sample, 'form' | 'questionnaireContext'>,
+  measured?: Filled,
+): Promise<{ readonly made: string; readonly refused: string }> {
   runs += 1
   const at = join(folder, String(runs))
   mkdirSync(at)
   const files = programFiles(form)
-  writeFileSync(join(at, files.program), programOf(form, questionnaireContext))
+  writeFileSync(join(at, files.program), programOf(form, questionnaireContext, measured))
   writeFileSync(join(at, files.form), formText(form))
   // One that throws ends in an error, which is not this one's: what it said is.
   const { stdout, stderr } = await new Promise<{ readonly stdout: string; readonly stderr: string }>((said) => {
@@ -74,6 +74,23 @@ describe('the program the page shows', { timeout: 30_000 }, () => {
       },
     ] satisfies Sample['questionnaireContext'][])
       expect(await run({ ...sample, questionnaireContext })).toEqual(shown({ ...sample, questionnaireContext }))
+  })
+
+  // The page shows an Observation, and this is how a developer comes to one:
+  // which call makes it, of what, and what is theirs to say. Of the example's
+  // answers, which are nobody's, and as the page shows them, byte for byte.
+  test('makes of the measurements their Questionnaire and each Observation the page shows', async () => {
+    const { vitals } = sample
+    const { observations } = answeredVitalsOf(vitals, vitals.answers)
+    if (observations?.kind !== 'made') throw new Error('the page makes no Observations of its measurements')
+    const lines = [...observations.of.values()].flat()
+    expect(lines).toHaveLength(3)
+    expect(await run(vitals, vitals)).toEqual({ made: `${[shown({ ...sample, ...vitals }).made, ...lines].join('\n').replace('\n\n', '\n')}\n`, refused: '' })
+    const program = programOf(vitals.form, vitals.questionnaireContext, vitals)
+    expect(Math.max(...program.split('\n').map(({ length }) => length))).toBeLessThanOrEqual(120)
+    // And refuses what the package refuses of them.
+    const { weight: _, ...unweighed } = vitals.answers
+    expect((await run(vitals, { ...vitals, answers: unweighed })).refused).toMatch(/^answers\.weight: its item is required/)
   })
 
   // Refused in the page, a form is refused by the program: with every
@@ -144,6 +161,7 @@ describe('the program the page shows', { timeout: 30_000 }, () => {
   // line that has nothing wrong.
   test('is said to need the Node the packages are tested under, in each language', () => {
     const major = /(\d+)/.exec(manifest.engines.node)?.[1] ?? 'none'
-    for (const language of LANGUAGES) expect(WORDS[language].program.intro, language).toContain(`Node ${major}`)
+    for (const language of LANGUAGES)
+      for (const said of [WORDS[language].program.intro, WORDS[language].program.measured]) expect(said, language).toContain(`Node ${major}`)
   })
 })

@@ -328,15 +328,17 @@ a visitor opens formancy.ai/health/
    │     every face asked for at once; THIRD-PARTY-NOTICES.txt, if its link is followed
    ├─ 2. the build's modules: the corpus's sample, the letter's bytes, the facts
    ├─ 3. formancy's engine from the sample's answers, its capabilities constants
-   ├─ 4. made of what is open: the Questionnaire, the response, the CH ORF
-   │     document and the letter's Bundle, each by the package named beside it,
-   │     and one verdict over them                          (exports.ts, results.ts)
+   ├─ 4. made of what is open: the Questionnaire and the response; of the referral
+   │     the CH ORF document and the letter's Bundle; of the measurements an
+   │     Observation for each answered; each by the package named beside it, and
+   │     one verdict over them                              (exports.ts, results.ts)
    │     the Questionnaire read out of its own bytes, in the page's language, a
    │     row for each item                                   (read-out.ts, rows.ts)
    ├─ 5. a row chosen ─▶ the lines of its item in the result beside the list, or
-   │     over it where the window has no room beside
-   ├─ 6. an answer changed ─▶ engine.subscribe ─▶ the response and the CH ORF
-   │     document made again from engine.value(), and the lines that are new
+   │     over it where the window has no room beside; of the Observations, the one
+   │     its answer is in, or that there is none                       (observed.ts)
+   ├─ 6. an answer changed ─▶ engine.subscribe ─▶ the response, and the CH ORF
+   │     document or the Observations, made again from engine.value(), and the lines that are new
    │     marked beside the form; or refused, the verdict saying so and leading
    │     to the place
    ├─ 7. an example broken on purpose opened ─▶ the same page over it: where the
@@ -353,7 +355,8 @@ a visitor opens formancy.ai/health/
    │     nothing written in the address
    ├─ 12. the bytes shown taken along: from memory, as a Blob's object URL, or
    │     on the clipboard when a person asks; and the program that makes the
-   │     Questionnaire, with the form it reads                  (program.ts)
+   │     Questionnaire, and of the measurements the Observations of the example's
+   │     answers, with the form it reads                        (program.ts)
    ▼
 closed or reloaded: the answers and the form are gone, and neither was sent
 ```

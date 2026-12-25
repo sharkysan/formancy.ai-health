@@ -7,7 +7,8 @@
 // form, an answer changed in four scripts and what it brought marked, a
 // language switched and back, a required answer cleared and refused and the
 // way to it, the form submitted both ways, the sample back; each example
-// broken on purpose; and what a person takes along (gate-taken.mjs). In a
+// broken on purpose; the measurements (gate-observed.mjs); and what a
+// person takes along (gate-taken.mjs). In a
 // window with no room for the result beside
 // the list, the result is opened over the page and closed again, as a
 // person would, by the page's own controls.
@@ -28,6 +29,7 @@ import * as documents from '@formancy/health-corpus'
 import * as questionnaire from '@formancy/health-questionnaire'
 import { corpus } from '../../../scripts/validator/corpus.mjs'
 import { registeredLetters } from '../../../scripts/validator/letter.mjs'
+import { theMeasurements } from './gate-observed.mjs'
 import { ownForm } from './gate-own.mjs'
 import { describeFocus } from './gate-page.mjs'
 import { takenAlong } from './gate-taken.mjs'
@@ -419,7 +421,7 @@ async function onPurpose({ check }, at, measured) {
   const { page, w } = at
   const chooser = page.getByRole('combobox', { name: w.example.label, exact: true })
   const wrong = []
-  for (const id of at.examples.filter((each) => each !== 'sample')) {
+  for (const id of at.examples.filter((each) => each !== 'sample' && each !== 'vitals')) {
     const [result, rule] = REFUSED[id] ?? []
     if (result === undefined) {
       wrong.push(`${id}: no rule the gate knows`)
@@ -482,7 +484,7 @@ async function inAShortWindow({ check }, at) {
  * The journey, in the page's `language`, held to `expected` (corpusBytes()).
  * `page` has the keyboard on the first control of <main>, the list's first
  * row. `words` are the page's (src/words), `files` and `pdfFile` the names
- * src/exports.ts downloads them as, `results` and `examples` the page's own
+ * src/exports.ts downloads them as, `results` the referral's and `examples` the page's own
  * (src/results.ts, src/examples.ts), `narrow` the condition under which the
  * result covers the page (src/narrow.ts), `readsClipboard` whether the gate
  * may read what was copied, `measured` the layout and axe of a state, said
@@ -508,6 +510,7 @@ export async function journey(gate, page, { measured, ...options }) {
   await theJson(gate, at)
   await view(at, 'fields')
   await onPurpose(gate, at, measured)
+  await theMeasurements(gate, at, measured)
   await takenAlong(gate, at, measured)
   await inAShortWindow(gate, at)
   await ownForm(gate, at, measured)

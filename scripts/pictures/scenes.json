@@ -71,6 +71,22 @@
     }
   },
   {
+    "id": "demo-observation",
+    "app": "demo",
+    "placement": "inline",
+    "title": "A measurement typed over",
+    "caption": "The demo's second form, with a blood pressure's upper number typed over, and beside it the one Observation made of the pressure, at the lines of that number: “141 mmHg” by LOINC's code for it, and “One line is new from your last change.” The codes and the units are the synthetic host's to say, and nobody was measured ([0046](./docs/decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md), [0047](./docs/decisions/0047-the-demo-has-a-second-example-measurements-and-shows-the-observation-of-the-field-chosen.md)).",
+    "alt": "The demo with its measurements: on the left the form on a white card, with a weight, a height, the two numbers of a blood pressure and a remark; on the right what the Observation of the blood pressure says, its code and both values, over its JSON, the changed value in teal.",
+    "quotes": {
+      "141 mmHg": [
+        "Workbench"
+      ],
+      "One line is new from your last change.": [
+        "Workbench"
+      ]
+    }
+  },
+  {
     "id": "demo-letter",
     "app": "demo",
     "placement": "more",

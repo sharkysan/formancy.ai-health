@@ -32,6 +32,15 @@ const demo = ((): string => {
   if (made.kind !== 'made') throw new Error('the package did not make the demo’s Questionnaire')
   return made.json
 })()
+/** The demo's measurements, whose first item is a weight: its unit, and the mark that its answer is taken out as an Observation. */
+const vitals = ((): string => {
+  const made = questionnaireOf(sampleOf().vitals)
+  if (made.kind !== 'made') throw new Error('the package did not make the Questionnaire of the demo’s measurements')
+  return made.json
+})()
+const UNIT =
+  '{"url":"http://hl7.org/fhir/StructureDefinition/questionnaire-unit","valueCoding":{"system":"http://unitsofmeasure.org","code":"kg","display":"kg"}}'
+const MARK = '{"url":"http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract","valueBoolean":true}'
 const intakeJson = json(intake, intakeContext)
 const minimalJson = json(minimal, minimalContext)
 
@@ -506,6 +515,42 @@ describe('what the read-out cannot read', () => {
     ['an option with no code', demo, demo.replace('"code":"dermatology",', ''), '$.item[1].answerOption[0].valueCoding.code'],
   ])('refuses %s, where it stops', (_name, source, bytes, at) => {
     refused(source, bytes, at)
+  })
+
+  // Inside a group that is an observation the package marks another one
+  // `independent`: read as a part of the group's, it would be filed as one.
+  test('reads an observation inside a group that is one as its own', () => {
+    const inside = vitals.replace(MARK, MARK.replace('"valueBoolean":true', '"valueCode":"independent"'))
+    expect(inside).not.toBe(vitals)
+    expect(itemOf(read(inside, 'en'), 'weight')).toMatchObject({ observed: 'own', unit: 'kg' })
+    expect(itemOf(read(vitals, 'en'), 'systolic')).toMatchObject({ observed: 'component', unit: 'mmHg' })
+    expect(itemOf(read(vitals, 'en'), 'remark')).toMatchObject({ observed: undefined, unit: undefined, codes: [] })
+  })
+
+  // What an item is of, and in which unit, is what a measurement says:
+  // two units, a relation the package does not write, or a code of no
+  // system read out as if nothing were wrong would say another one (0047).
+  test.each([
+    ['two units of one number', UNIT, `${UNIT},${UNIT}`, '$.item[0].extension[3]'],
+    [
+      'a way of taking an answer out the package does not write',
+      MARK,
+      MARK.replace('"valueBoolean":true', '"valueCode":"member"'),
+      '$.item[0].extension[3].valueCode',
+    ],
+    ['one said twice over', MARK, MARK.replace('"valueBoolean":true', '"valueBoolean":true,"valueCode":"component"'), '$.item[0].extension[3]'],
+    ['one in the other’s member', MARK, MARK.replace('"valueBoolean":true', '"valueBoolean":"component"'), '$.item[0].extension[3].valueBoolean'],
+    [
+      'a unit with another’s word for it',
+      UNIT,
+      UNIT.replace('"display":"kg"', '"display":"kg","_display":{"id":"x"}'),
+      '$.item[0].extension[2].valueCoding._display',
+    ],
+    ['a unit of no system', UNIT, UNIT.replace('"system":"http://unitsofmeasure.org",', ''), '$.item[0].extension[2].valueCoding.system'],
+    ['a unit of no code', UNIT, UNIT.replace('"code":"kg",', ''), '$.item[0].extension[2].valueCoding.code'],
+    ['a code of no system', '"code":[{"system":"http://loinc.org",', '"code":[{', '$.item[0].code[0].system'],
+  ])('refuses %s, where it stops', (_name, was, is, at) => {
+    refused(vitals, vitals.replace(was, is), at)
   })
 
   // readJson reads a document nested deeper than a call stack, with a

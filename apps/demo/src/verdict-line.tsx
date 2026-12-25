@@ -15,8 +15,10 @@ export const TO_RESULT = 'to-result'
 
 interface VerdictLineProps {
   readonly verdict: Verdict
-  /** What the page says of the answers: the corpus's own, changed, of an example broken on purpose, or of a form of the visitor's own. */
-  readonly answers: 'sample' | 'changed' | 'broken' | 'own'
+  /** What the page says of the answers: the corpus's own, the referral's or the measurements' changed, of an example broken on purpose, or of a form of the visitor's own. */
+  readonly answers: 'sample' | 'changed' | 'remeasured' | 'broken' | 'own'
+  /** How many Observations are made; undefined where none are asked for. */
+  readonly observed: number | undefined
   /** Whether there are first answers to go back to. */
   readonly changed: boolean
   /** The required answers a form of the visitor's own still lacks. */
@@ -32,15 +34,30 @@ interface VerdictLineProps {
   readonly words: Words
 }
 
-export function VerdictLine({ verdict, answers, changed, missing, answersRef, onNextPlace, onReset, onShow, onDetails, covered, words }: VerdictLineProps) {
+export function VerdictLine({
+  verdict,
+  answers,
+  observed,
+  changed,
+  missing,
+  answersRef,
+  onNextPlace,
+  onReset,
+  onShow,
+  onDetails,
+  covered,
+  words,
+}: VerdictLineProps) {
   const { own } = words.verdict
   const said =
     verdict.kind === 'made'
-      ? answers !== 'own'
-        ? words.verdict.made
-        : missing === 0
+      ? answers === 'own'
+        ? missing === 0
           ? own.made
           : own.missing(missing)
+        : observed === undefined
+          ? words.verdict.made
+          : words.verdict.observed(observed)
       : verdict.kind === 'failed'
         ? words.resources.failed
         : words.verdict.refused[verdict.result](verdict.refusals.length)

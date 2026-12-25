@@ -414,7 +414,8 @@ it:
   untrusted. What it would not go through, an example does not either. Two
   versions of a form are compared as the Questionnaires made of them (0040).
   The program that makes the Questionnaire stands beside the results, and a
-  test runs it (0041).
+  test runs it (0041). Beside the referral it opens synthetic measurements,
+  and shows the Observation the chosen field's answer is in (0047).
 - **Its suite**, in the `test` job, in jsdom: the first resources the
   corpus's entries byte for byte, the Questionnaire read out from the
   bytes the page shows and never from the form (0013), but where it is
@@ -440,8 +441,8 @@ it:
   what the product is not, which the page shows as its build reads them.
 - **The README's pictures** (0016): every picture is the page's work, whole
   (0038), in a state the page reaches, taken by `node scripts/pictures.mjs` in
-  Chromium from the built page, never by hand, on the synthetic referral
-  alone, and a caption quotes only text those sections hold.
+  Chromium from the built page, never by hand, on the corpus's synthetic
+  data alone, and a caption quotes only text those sections hold.
   `scripts/pictures/readme.test.mjs` in `pnpm test:repo` holds the
   README's regions, the pictures' bytes and every caption to
   `docs/images/readme/captured.json`; `node scripts/pictures.mjs --check`,

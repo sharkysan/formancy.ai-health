@@ -22,6 +22,13 @@ later.
   on a tinted ground. A field you choose and its lines in the JSON have one
   colour, on both sides of the page.
   ([0042](docs/decisions/0042-formancy-0-17-0-throughout-and-the-demo-stands-in-the-light-room.md))
+- **The demo shows measurements.** Beside the referral it opens a second form, a
+  weight, a height and a blood pressure, and for the field you choose the
+  Observation its answer is in: the code, the value in its unit, and the JSON to
+  take along. Type another number, or leave one out, and see what changes. The
+  program beside the results makes them too. A column of the list that would
+  stand empty is left out, for every form.
+  ([0047](docs/decisions/0047-the-demo-has-a-second-example-measurements-and-shows-the-observation-of-the-field-chosen.md))
 - **A blood pressure comes out as one Observation.** Name a group with its
   `components` -- each a field inside it, with its code and its unit -- and
   `toObservations` makes one Observation of them, as R4's profile wants it. A

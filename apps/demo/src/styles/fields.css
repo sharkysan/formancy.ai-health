@@ -1,8 +1,8 @@
 /*
  * The list of fields, a row each, and the form on its paper: what stands in
  * the wider part of the bench (0038). A row's condition goes first where
- * there is less room, then whether it is required, then its linkId: each
- * stands beside the list too. Colours as demo.css says.
+ * there is less room, then whether it is required and, of a measurement, its
+ * unit, then its linkId and its code: each stands beside the list too. Colours as demo.css says.
  */
 
 .note {
@@ -149,6 +149,11 @@ tbody tr.chosen {
   background: var(--chosen);
 }
 
+/* A code is read and copied whole. */
+.code {
+  white-space: nowrap;
+}
+
 td button {
   display: inline-flex;
   gap: 0.5rem;
@@ -221,6 +226,7 @@ tr.bad td:first-child {
   }
 
   .in,
+  .unit,
   .required {
     display: none;
   }
@@ -237,6 +243,7 @@ tr.bad td:first-child {
 }
 
 @media (max-width: 40rem) {
+  .code,
   .key {
     display: none;
   }

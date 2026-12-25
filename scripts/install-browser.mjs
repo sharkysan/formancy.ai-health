@@ -36,7 +36,7 @@ const WITHIN = 30_000
  * module one of them came to import fails the project's build, which finds
  * no such file.
  */
-const CORPUS = ['corpus.mjs', 'ch-orf.mjs', 'demo-referral.mjs', 'forms.mjs', 'observations.mjs']
+const CORPUS = ['corpus.mjs', 'ch-orf.mjs', 'demo-output.mjs', 'demo-referral.mjs', 'demo-vitals.mjs', 'forms.mjs', 'observations.mjs']
 
 /** The corpus's documents, as health-corpus was built: they import the published packages alone (corpus-documents.test.mjs). */
 const DOCUMENTS = ['documents.mjs', 'documents.d.mts']

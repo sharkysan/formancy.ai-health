@@ -146,8 +146,10 @@ describe('a long form', () => {
 describe('the example', () => {
   // The page has two versions of its own to show the comparison on: one of
   // each kind of change, or it would show less than there is to see.
-  test('has a field that came, one that went and some that changed', () => {
-    const { rows, same } = compare(jsonOf(earlierOf(sample).form, earlierOf(sample).questionnaireContext), now, 'en')
+  test.each(['sample', 'vitals'] as const)('%s has a field that came, one that went and some that changed', (id) => {
+    const opened = id === 'vitals' ? sample.vitals : sample
+    const earlier = earlierOf(id, sample)
+    const { rows, same } = compare(jsonOf(earlier.form, earlier.questionnaireContext), jsonOf(opened.form, opened.questionnaireContext), 'en')
     expect([...new Set(rows.map(({ kind }) => kind))].toSorted()).toEqual(['added', 'changed', 'removed'])
     expect(rows[0]).toMatchObject({ key: undefined, members: expect.arrayContaining(['version', 'status']) as unknown })
     expect(same).toBeGreaterThan(0)

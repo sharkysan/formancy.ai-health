@@ -14,6 +14,7 @@ import { writeJson, type FhirJson, type Refusal } from '@formancy/health-core'
 import { PROFILES, toChOrfDocument, type ChOrfContext } from '@formancy/health-ch'
 import { referralDocument, referralDocumentReference, type Placement } from '@formancy/health-corpus/documents'
 import {
+  toObservations,
   toQuestionnaire,
   toQuestionnaireResponse,
   type QuestionnaireContext,
@@ -22,22 +23,27 @@ import {
 } from '@formancy/health-questionnaire'
 import type { FormSchema } from '@formancy/spec'
 
-/**
- * The demo's referral, as scripts/validator/demo-referral.mjs holds it and
- * the build hands it to the page: the form, its answers, and what the
- * synthetic host says of them.
- */
-export interface Sample {
+/** A form filled in: its answers, and what the synthetic host says of both. */
+export interface Filled {
   readonly form: FormSchema
   readonly questionnaireContext: QuestionnaireContext
-  /** Without the profile the response claims, which is health-ch's constant and added here. */
   readonly responseContext: ResponseContext
-  /** Without the response, which the answers make. */
-  readonly chOrfContext: Omit<ChOrfContext, 'response'>
   /** As formancy's engine holds them. */
   readonly answers: Readonly<Record<string, unknown>>
-  /** The response's name in the CH ORF document. */
+  /** The response's name, by which what is made of it refers to it. */
   readonly names: { readonly response: string }
+}
+
+/**
+ * What the demo starts with, as the build hands it to the page: its
+ * referral, as scripts/validator/demo-referral.mjs holds it, whose response
+ * context is without the profile it claims, health-ch's constant, added
+ * here; and its measurements, demo-vitals.mjs's (0047).
+ */
+export interface Sample extends Filled {
+  /** Without the response, which the answers make. */
+  readonly chOrfContext: Omit<ChOrfContext, 'response'>
+  readonly vitals: Filled
 }
 
 /** What a package made of an input. */
@@ -53,6 +59,11 @@ export const FILES = {
   response: 'questionnaireresponse-demo-referral.json',
   document: 'bundle-ch-orf-demo-referral.json',
   letter: { data: 'bundle-document-pdfa-2b-as-data.json', binary: 'bundle-document-pdfa-2b-in-binary.json' },
+  vitals: {
+    questionnaire: 'questionnaire-demo-vitals.json',
+    response: 'questionnaireresponse-demo-vitals.json',
+    observation: (linkId: string) => `observation-demo-${linkId}.json`,
+  },
 } as const
 
 /** The letter's PDF, as it is downloaded. */
@@ -83,7 +94,7 @@ export function attempt<Made, Resource extends object>(
 }
 
 /** The Questionnaire health-questionnaire makes of the form. It does not depend on the answers. */
-export function questionnaireOf(sample: Sample): Outcome {
+export function questionnaireOf(sample: Pick<Filled, 'form' | 'questionnaireContext'>): Outcome {
   return attempt(
     () => toQuestionnaire(sample.form, sample.questionnaireContext),
     ({ questionnaire }) => questionnaire,
@@ -92,7 +103,7 @@ export function questionnaireOf(sample: Sample): Outcome {
 
 /** The QuestionnaireResponse health-questionnaire makes of `answers`, claiming CH ORF's response profile, as the CH ORF document carries it, unless `context` says otherwise. */
 export function responseOf(
-  sample: Sample,
+  sample: Filled,
   answers: unknown,
   context: ResponseContext = { ...sample.responseContext, profiles: [PROFILES.questionnaireResponse] },
 ): { readonly outcome: Outcome; readonly resource?: QuestionnaireResponse } {
@@ -108,6 +119,28 @@ export function documentOf(sample: Sample, response: QuestionnaireResponse, cont
     () => toChOrfDocument({ ...context, response: { fullUrl: sample.names.response, questionnaireResponse: response } }),
     ({ bundle }) => bundle,
   ).outcome
+}
+
+/** The Observations made of the answers, the bytes of each by the linkId of the item it is of. */
+export type Observed = { readonly kind: 'made'; readonly of: ReadonlyMap<string, readonly string[]> } | Exclude<Outcome, { kind: 'made' }>
+
+/** The Observations health-questionnaire takes out of `answers`, of the fields the host says are some, each derived from the response by its name. */
+export function observationsOf(sample: Filled, answers: unknown): Observed {
+  try {
+    const result = toObservations(sample.form, answers, sample.responseContext, { reference: sample.names.response })
+    if (!result.ok) return { kind: 'refused', refusals: result.refusals }
+    const of = new Map<string, readonly string[]>()
+    for (const { linkId, observation } of result.observations) of.set(linkId, [...(of.get(linkId) ?? []), writeJson(observation)])
+    return { kind: 'made', of }
+  } catch {
+    return { kind: 'failed' }
+  }
+}
+
+/** What the answers to the measurements make: the response, which claims no country's profile, and its Observations, of which there are none when it is not made. */
+export function answeredVitalsOf(sample: Filled, answers: unknown): { readonly response: Outcome; readonly observations: Observed | undefined } {
+  const response = responseOf(sample, answers, sample.responseContext).outcome
+  return { response, observations: response.kind === 'made' ? observationsOf(sample, answers) : undefined }
 }
 
 /** What the answers make: the response, and the CH ORF document that carries it, which is not made when the response is not. */
@@ -153,11 +186,12 @@ export function letterOf(pdf: Uint8Array, placement: Placement): Outcome {
   ).outcome
 }
 
-/** What the page shows before anything is changed: the Questionnaire, what the sample's answers make, and the letter's two documents. */
+/** What the page shows before anything is changed: of the referral the Questionnaire, what its answers make, and the letter's two documents; and what is made of the measurements. */
 export interface First {
   readonly questionnaire: Outcome
   readonly answered: Answered
   readonly letter: Readonly<Record<Placement, Outcome>>
+  readonly vitals: { readonly questionnaire: Outcome } & ReturnType<typeof answeredVitalsOf>
 }
 
 export function firstOf(sample: Sample, pdf: Uint8Array): First {
@@ -165,6 +199,7 @@ export function firstOf(sample: Sample, pdf: Uint8Array): First {
     questionnaire: questionnaireOf(sample),
     answered: answeredOf(sample, sample.answers),
     letter: { data: letterOf(pdf, 'data'), binary: letterOf(pdf, 'binary') },
+    vitals: { questionnaire: questionnaireOf(sample.vitals), ...answeredVitalsOf(sample.vitals, sample.vitals.answers) },
   }
 }
 
@@ -174,12 +209,17 @@ export function firstOf(sample: Sample, pdf: Uint8Array): First {
  * there.
  */
 export function byFile(first: First): ReadonlyMap<string, Outcome> {
+  const { questionnaire, response, observations } = first.vitals
+  const observed = observations?.kind === 'made' ? [...observations.of] : []
   const made: readonly (readonly [string, Outcome | undefined])[] = [
     [FILES.questionnaire, first.questionnaire],
     [FILES.response, first.answered.response],
     [FILES.document, first.answered.document],
     [FILES.letter.data, first.letter.data],
     [FILES.letter.binary, first.letter.binary],
+    [FILES.vitals.questionnaire, questionnaire],
+    [FILES.vitals.response, response],
+    ...observed.flatMap(([linkId, texts]) => texts.map((json) => [FILES.vitals.observation(linkId), { kind: 'made', json }] as const)),
   ]
   return new Map(made.flatMap(([file, outcome]) => (outcome === undefined ? [] : [[file, outcome] as const])))
 }
