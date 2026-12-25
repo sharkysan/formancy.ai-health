@@ -246,7 +246,7 @@ describe('what is said beside the form', () => {
     expect(gone(apart)).toEqual(['pressure', 'systolic', 'diastolic'])
     const question = {
       ...form,
-      model: { fields: form.model.fields.map((each) => ('fields' in each ? { key: 'pressure', type: 'text', label: 'P' } : each)) },
+      model: { fields: form.model.fields.map((each) => ('fields' in each ? { key: 'pressure', type: 'text' as const, label: 'P' } : each)) },
     }
     expect(keptIn(question, observations)).toEqual({ weight, height })
     expect(keptIn({ ...form, model: { fields: [] } }, observations)).toBeUndefined()
