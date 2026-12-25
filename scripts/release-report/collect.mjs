@@ -1,8 +1,9 @@
 // What one job of a run found, in one file the release report reads (0011;
 // formancy.ai-report 0014's collect, with its browser gate and its README
 // pictures' check (0016), and with a reader for the validator job, which
-// Report does not have; the install gate's projects come whole in its
-// record, which the report holds to install-hosts.mjs).
+// Report does not have; the install gate's projects, and each browser its
+// page ran in (0044), come whole in its record, which the report holds to
+// install-hosts.mjs).
 //
 //   node scripts/release-report/collect.mjs --job verify
 //   node scripts/release-report/collect.mjs --job test --package @formancy/health-core
@@ -54,7 +55,8 @@
 // app's browser gate in every browser of scripts/browsers.mjs and its
 // pictures' check, whatever
 // FORMANCY_BROWSERS said on the way, so a narrowed run is reported as
-// missing a browser, the install gate and the validator gate. Not the
+// missing a browser, the install gate, whose record says which browsers it
+// left out, and the validator gate. Not the
 // registers' run: on one
 // machine the root vitest.json is the guards', and the guards run every
 // case of registers.test.mjs when VALIDATOR_GATE_RAN says the gate ran

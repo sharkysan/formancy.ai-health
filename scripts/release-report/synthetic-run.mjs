@@ -8,7 +8,7 @@
 // involved -- what the report reads are files the suites, the install gate
 // and the validator gate wrote.
 
-import { FACTS, PICTURES_BROWSER } from '../browsers.mjs'
+import { browserName, FACTS, PICTURES_BROWSER } from '../browsers.mjs'
 
 const T0 = Date.parse('2026-10-17T10:00:00Z')
 
@@ -249,7 +249,24 @@ const project = (name, { consumer, steps, installed = {}, resolved, guide = null
 /** What a project of the tarballs resolves of @formancy/*: the published packages, and what they bring. */
 const theirs = () => [...PUBLISHED.map((name) => ({ name, version: '0.1.0' })), { name: '@formancy/spec', version: '0.5.0' }]
 
-/** The install gate's two projects: the consumer's, the tarballs alone, and the guide's, beside what its section 1 installs. */
+/** The browser project's step in each browser, launched as the gate launches it and in the build Playwright pins, its text Node's (0044). */
+const pageSteps = () =>
+  PINS.map(({ browser, browserVersion, headless }) => ({
+    step: `run in ${browserName(browser)}`,
+    browser,
+    done: true,
+    said: `ok: ${browserName(browser)} ${browserVersion} made the same 58 texts, the same 629315 bytes`,
+    launched: { name: browser, version: browserVersion, headless },
+    playwright: '1.64.1',
+  }))
+
+/** The browser project's entry: its commands, then its page in each browser. */
+function pageProject() {
+  const entry = project('browser', { consumer: 'browser/made.ts', steps: ['type-check', 'run', 'bundle'], resolved: theirs() })
+  return { ...entry, tools: { typescript: '6.0.3', tsx: '4.20.6', vite: '8.4.4' }, steps: [...entry.steps, ...pageSteps()] }
+}
+
+/** The install gate's three projects: the consumer's, the tarballs alone; the guide's, beside what its section 1 installs; and the page's, the tarballs alone. */
 const projects = () => [
   project('node', { consumer: 'consume.ts', steps: ['type-check', 'run'], resolved: theirs() }),
   project('guide', {
@@ -260,12 +277,23 @@ const projects = () => [
     guide: { kind: 'node', files: ['referral.ts'], blocks: [51, 117] },
     said: 'ok: the guide’s program ran and printed the 2 lines the guide shows it printing',
   }),
+  pageProject(),
 ]
 
 /** The projects scripts/install-hosts.mjs plans, as report.mjs's installPlanOf reads them; report.test.mjs holds this to the real plan. */
 export const INSTALL_PLAN = [
-  { project: 'node', steps: ['type-check', 'run'], guide: null },
-  { project: 'guide', steps: ['type-check', 'guide: run'], guide: 'node' },
+  { project: 'node', steps: ['type-check', 'run'], guide: null, pages: [] },
+  { project: 'guide', steps: ['type-check', 'guide: run'], guide: 'node', pages: [] },
+  {
+    project: 'browser',
+    steps: ['type-check', 'run', 'bundle', 'run in Chromium', 'run in Firefox', 'run in WebKit'],
+    guide: null,
+    pages: [
+      { step: 'run in Chromium', browser: 'chromium' },
+      { step: 'run in Firefox', browser: 'firefox' },
+      { step: 'run in WebKit', browser: 'webkit' },
+    ],
+  },
 ]
 
 /** The inputs of a run in which everything passed. */

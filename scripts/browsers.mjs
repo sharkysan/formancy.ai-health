@@ -3,21 +3,22 @@
 // scripts/browsers.mjs and its 0058, applied to the demo's gate.
 //
 // One list, BROWSERS, read by the demo's gate (apps/demo/scripts/
-// browser-test.mjs), by collect.mjs for the file a leg of the `browser`
-// job leaves, and by tested-on.mjs for the build of each that Playwright
-// pins, which the report holds every launched browser to: its version,
-// and the build LAUNCH_OPTIONS starts (PINNED_AS). The browser job of
-// .github/workflows/gates.yml runs one leg per browser of it, and
+// browser-test.mjs), by the install gate, which opens the packed packages'
+// page in each (install-hosts.mjs, 0044), by collect.mjs for the file a leg
+// of the `browser` job leaves, and by tested-on.mjs for the build of each
+// that Playwright pins, which the report holds every launched browser to:
+// its version, and the build LAUNCH_OPTIONS starts (PINNED_AS). The browser
+// job of .github/workflows/gates.yml runs one leg per browser of it, and
 // browsers.test.mjs fails when the two lists differ.
 //
-// FORMANCY_BROWSERS chooses for a run: unset, the gate runs in every
-// browser of BROWSERS, one after the other; a comma list runs those, and
-// CI names each leg's. Data's runs Chromium alone when it is unset, for
-// the PostgreSQL its host gate starts per browser; the demo's gate starts
-// nothing but the page's server, once. What keeps the variable from being
-// a skip is the report, which fails a run in which the gate left no
-// results in one of BROWSERS, and collect.mjs --local, which expects
-// every one.
+// FORMANCY_BROWSERS chooses for a run of either gate: unset, it runs in
+// every browser of BROWSERS, one after the other; a comma list runs those,
+// and CI names each leg's, and none for the install gate. Data's runs
+// Chromium alone when it is unset, for the PostgreSQL its host gate starts
+// per browser; the demo's gate starts nothing but the page's server, once,
+// and the install gate nothing. What keeps the variable from being a skip
+// is the report, which fails a run in which either gate left no results in
+// one of BROWSERS, and collect.mjs --local, which expects every one.
 //
 // FACTS is the table of what the browsers disagree on, Data's 0058 table
 // for this page: each row a value per browser, where it was read, how it
@@ -101,9 +102,10 @@ const runOn = (browsers, platform) => browsers.filter((browser) => ONLY_ON[brows
  * acts on, for a browser not in `browsers`, a value that names none -- a
  * leg whose matrix value went missing, which must not quietly run every
  * browser -- a repeat, which would run one browser twice and overwrite its
- * own results, and WebKit off Linux, naming what runs there.
+ * own results, and WebKit off Linux, naming what runs there and the
+ * `command` that runs it.
  */
-export function gateBrowsers({ env = process.env, browsers = BROWSERS, platform = process.platform } = {}) {
+export function gateBrowsers({ env = process.env, browsers = BROWSERS, platform = process.platform, command = 'pnpm test:browser' } = {}) {
   const value = env[VARIABLE]
   if (value === undefined) return runOn(browsers, platform)
   const named = value
@@ -119,7 +121,7 @@ export function gateBrowsers({ env = process.env, browsers = BROWSERS, platform 
   const refused = named.find((browser) => !runOn([browser], platform).includes(browser))
   if (refused !== undefined) {
     throw new Error(
-      `${VARIABLE} names ${browserName(refused)}, which the gate runs on Linux only: Playwright's ${browserName(refused)} on ${platform} is another port than the one CI runs, and the gate holds 0014's table on Linux's. Here, ${VARIABLE}=${runOn(browsers, platform).join(',')} pnpm test:browser`,
+      `${VARIABLE} names ${browserName(refused)}, which the gate runs on Linux only: Playwright's ${browserName(refused)} on ${platform} is another port than the one CI runs, and the gate holds 0014's table on Linux's. Here, ${VARIABLE}=${runOn(browsers, platform).join(',')} ${command}`,
     )
   }
   return named

@@ -67,12 +67,14 @@ export function derivedLimitations(report) {
   ]
   if (moved.length > 0) sentences.push(`A clean npm install on ${String(testedOn.installedAt).slice(0, 10)} resolved ${prose(moved)}, which no suite ran.`)
 
-  // Where the packed packages ran: Node alone. The demo's browser gate ran
-  // the packages in a browser as the workspace builds them, bundled by
-  // Vite into the demo's page (0012), and never the tarballs; which
-  // browser, from what the gate recorded, and without it, that none did.
-  // The gates' launches alone: the README pictures' check walks the page
-  // too, and is no gate that ran the packages (0016).
+  // Where the packed packages ran: under Node, and in the browsers the
+  // install gate's page was launched in (0044), each named from what its
+  // step recorded, or in none. The demo's browser gate ran the packages as
+  // the workspace builds them, bundled by Vite into the demo's page
+  // (0012), and never the tarballs; which browser, from what the gate
+  // recorded, and without it, that none did. The gates' launches alone:
+  // the README pictures' check walks the page too, and is no gate that ran
+  // the packages (0016).
   const launched = distinct(
     results.browserGates.filter((gate) => gate.browser !== null).map((gate) => `${browserName(gate.browser.name)} ${gate.browser.version}`),
   )
@@ -80,10 +82,17 @@ export function derivedLimitations(report) {
     launched.length === 0
       ? 'no browser gate ran the demo, which bundles the packages as the workspace builds them'
       : `the browser gate ran the demo, which bundles the packages as the workspace builds them, in ${prose(launched)} alone`
+  const pages = (results.install?.projects ?? []).flatMap((project) =>
+    project.pages.filter((page) => page.done && page.launched !== null).map((page) => ({ ...page, vite: project.tools.vite })),
+  )
+  const under = `The install gate ran the packed packages under Node ${String(results.install?.node)}`
+  const paged = `${under} and, bundled by Vite ${prose(distinct(pages.map((page) => String(page.vite))))}, in ${prose(pages.map((page) => `${browserName(page.browser)} ${String(page.launched.version)}`))}, where one program made the bytes it made under Node; no gate ran them in another engine or as another bundler bundles them`
   sentences.push(
     results.install === null
       ? `No install gate ran the packed packages in this run; ${demo}; no gate ran the packed packages in a browser.`
-      : `The install gate ran the packed packages under Node ${String(results.install.node)} alone; ${demo}; no gate ran the packed packages in a browser.`,
+      : pages.length === 0
+        ? `${under} alone; ${demo}; no gate ran the packed packages in a browser.`
+        : `${paged}; ${demo}.`,
   )
 
   // What the validator gate judged, and on what.
@@ -167,7 +176,7 @@ const METHOD = [
   ],
   [
     'Tested on',
-    '`scripts/release-report/tested-on.mjs` over the checkout -- the published manifests, what is installed, `pnpm-workspace.yaml`’s catalog, every workflow’s `setup-node`, playwright-core’s `browsers.json` for the build Playwright pins, and the tuple `scripts/compatibility.mjs` reads for the README -- the install gate’s `test-results/install.json` for what each project’s clean install resolved, a consumer’s apart from the guide’s, each browser gate’s own record of the browser it launched, and the validator gate’s `test-results/validator.json` for the validator and the Java it ran',
+    '`scripts/release-report/tested-on.mjs` over the checkout -- the published manifests, what is installed, `pnpm-workspace.yaml`’s catalog, every workflow’s `setup-node`, playwright-core’s `browsers.json` for the build Playwright pins, and the tuple `scripts/compatibility.mjs` reads for the README -- the install gate’s `test-results/install.json` for what each project’s clean install resolved, a consumer’s apart from the guide’s, and which browsers its page was launched in, each browser gate’s own record of the browser it launched, and the validator gate’s `test-results/validator.json` for the validator and the Java it ran',
   ],
   [
     'Results',
@@ -347,6 +356,7 @@ function installLines(install) {
   if (install === null) return ['The install gate left no results.']
   const { projects } = install
   const said = projects.filter((project) => project.guide !== null && project.said !== null && project.said !== '')
+  const pages = projects.flatMap((project) => project.pages.map((page) => ({ project: project.project, ...page })))
   return [
     `The install gate ${install.passed ? 'passed' : 'failed'} with npm ${String(install.npm)} on Node ${String(install.node)}, in the ${String(projects.length)} plain npm projects \`scripts/install-hosts.mjs\` plans:`,
     '',
@@ -360,6 +370,23 @@ function installLines(install) {
         yesNo(project.passed),
       ]),
     ),
+    ...(pages.length === 0
+      ? []
+      : [
+          '',
+          'What a project’s page made in each browser, against what the same program made under Node, byte for byte (0044). A browser left out, or one launched otherwise than Playwright’s pin, fails the run.',
+          '',
+          table(
+            ['Project', 'Browser', 'Launched', 'Playwright', 'Said'],
+            pages.map((page) => [
+              page.project,
+              browserName(page.browser),
+              launchedCell(page.launched),
+              page.playwright ?? 'not recorded',
+              page.done ? String(page.said) : 'not run',
+            ]),
+          ),
+        ]),
     ...said.flatMap((project) => ['', `The last step of the ${code(String(project.project))} project, which builds the guide, said: ${String(project.said)}`]),
   ]
 }
