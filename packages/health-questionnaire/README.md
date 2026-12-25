@@ -31,9 +31,14 @@ else for (const refusal of result.refusals) log(refusal.rule, refusal.path, refu
 The form is read through `@formancy/spec` 0.15.0, as formancy defines it:
 a spec version this package does not map (it maps the 1 to 7 that
 release reads, and formancy's admin writes 7 into every form it makes)
-is refused first and alone, and a form formancy's own validator refuses is refused at
-each of its errors' paths. A refusal is health-core's `Refusal`: a `rule`
-(`version`, `invalid`, `unmapped`, `missing`, or a primitive's, such as
+is refused first and alone; so is one whose objects and lists stand more than a
+hundred deep, a field in more than forty-eight groups, as `depth`; and a form
+formancy's own validator refuses is refused at each of its errors' paths. How
+many fields a form has is not bounded: a host that takes forms from strangers
+bounds their size before it exports one
+([0049](../../docs/decisions/0049-a-form-past-a-hundred-levels-and-an-attachment-that-carries-one-pdf-and-names-another-are-refused.md)).
+A refusal is health-core's `Refusal`: a `rule`
+(`version`, `depth`, `invalid`, `unmapped`, `missing`, or a primitive's, such as
 `range`), a `path` from `form` or `context` (`form.model.fields[2].step`),
 the `language` a text is missing in, and a message made of those and never
 of a value. Every refusal is returned at once.

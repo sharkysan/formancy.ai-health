@@ -13,6 +13,10 @@
  * entry's; and the Bundle holds that copy, which shares nothing with the
  * host's objects, so that a document once assembled does not change
  * (documents.html: "its content can never be changed").
+ *
+ * What a resource says is the host's to answer for, its narrative with it:
+ * a `text.div` is carried as the host wrote it, and its XHTML is not read
+ * here (0049).
  */
 import {
   id,

@@ -130,9 +130,11 @@ refused as `unreferenced`, and two entries of one name as
 `duplicate-entry`. Every attachment of a DocumentReference's content is
 held to its bytes, in its data or in the Binary its url names: a size or
 a SHA-1 they do not have, or a media type the Binary does not state, is
-refused as `mismatch`, so a DocumentReference that states one PDF's size
-or hash is never written beside another PDF's Binary; an attachment that
-states neither is not read. That reads and hashes the bytes again, about
+refused as `mismatch`, and so are data that are not those of the Binary the
+url names ([0049](../../docs/decisions/0049-a-form-past-a-hundred-levels-and-an-attachment-that-carries-one-pdf-and-names-another-are-refused.md)),
+so a DocumentReference that carries one PDF, or states its size or hash, is
+never written beside another PDF's Binary; the bytes of an attachment that
+states neither are not read. That reads and hashes the bytes again, about
 0.1 s a megabyte (25 MB in 2.7 s, measured on 17 October 2026). Each
 entry's resource is written and read back by health-core, which refuses
 what FHIR JSON cannot carry at its path, and
@@ -172,8 +174,12 @@ an information that it cannot find it (measured on 17 October 2026):
 this package's `dangling` is what refuses it. A media type is not checked
 offline.
 
-Not here: a narrative of any resource but the Composition, or one of more
-than its titles; a Provenance or a stylesheet, which R4 admits in a
+A resource the host hands over goes into the document as the host wrote it,
+its own narrative included: nothing here reads that XHTML or holds it to the
+markup R4 allows, and a host that did not write it checks it first (0049).
+
+Not here: a narrative written for any resource but the Composition, or one of
+more than its titles; a Provenance or a stylesheet, which R4 admits in a
 document and which are refused as unreferenced; Composition's encounter,
 attester, custodian, confidentiality and events, refused where given; DocumentReference's
 format code, context and security labels; a bound on the PDF's size,

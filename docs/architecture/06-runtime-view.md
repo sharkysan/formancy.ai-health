@@ -14,6 +14,8 @@ host ── toQuestionnaire(form, { base, version, status, languages })
    ├─ a spec version the mapping reads?   no ──▶ refused at form.specVersion, the form's
    │                                             only refusal: nothing is known of what
    │                                             such a form means
+   ├─ no deeper than a hundred objects    no ──▶ `depth`, at the form, which formancy
+   │  and lists?                                 has not read then
    ├─ formancy's own validateSchema       each error ──▶ `invalid`, at its path
    ├─ the context refused?                yes ──▶ no field mapped: options are named
    │                                             under the url the host's base makes
@@ -125,7 +127,8 @@ host ── toDocumentBundle({ profile?, identifier, timestamp, composition, ent
    ├─ every reference resolved to an entry's urn:uuid    else `dangling`, or `reference`
    ├─ every entry reached from the Composition           else `unreferenced`
    ├─ every name given once                               else `duplicate-entry`
-   ├─ every attachment's size, hash and media type its bytes'   else `mismatch`
+   ├─ every attachment's size, hash and media type its bytes',
+   │  and its data those of the Binary it names           else `mismatch`
    ▼
 Bundle of type document: the host's identifier and timestamp, the timestamp as
 meta.lastUpdated too, the Composition first, then the host's entries in its order;
