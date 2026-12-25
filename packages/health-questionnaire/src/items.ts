@@ -240,7 +240,15 @@ function itemOf(place: Place, scope: ItemScope): QuestionnaireItem | undefined {
   const answerOption = start.answerOption ?? constraints.answerOption
   const enabling = effects.enabling.get(field)
   const observed = scope.observations.get(field.key)
-  const extension = [...constraints.extension, ...(observed === undefined ? [] : observedExtensions(observed))]
+  const extension = [
+    ...constraints.extension,
+    ...(observed === undefined
+      ? []
+      : observedExtensions(
+          observed,
+          place.within.some((outer) => scope.observations.has(outer.field.key)),
+        )),
+  ]
   return {
     ...(extension.length === 0 ? {} : { extension }),
     linkId: field.key,

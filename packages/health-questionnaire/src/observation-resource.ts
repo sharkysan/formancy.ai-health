@@ -30,6 +30,12 @@ export type ObservationValue = {
   readonly valueDateTime?: FhirDateTime | FhirDate
 }
 
+/** One of an Observation's components: what it is of, and its value, or why it has none. */
+export type ObservationComponent = {
+  readonly code: Concept
+  readonly dataAbsentReason?: Concept
+} & ObservationValue
+
 export type Observation = {
   readonly resourceType: 'Observation'
   readonly status: FhirCode
@@ -40,4 +46,5 @@ export type Observation = {
   readonly issued?: FhirInstant
   readonly performer?: readonly Reference[]
   readonly derivedFrom: readonly Reference[]
+  readonly component?: readonly ObservationComponent[]
 } & ObservationValue

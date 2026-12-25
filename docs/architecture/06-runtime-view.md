@@ -83,20 +83,23 @@ a skipped page's value is left out; a hidden item's value is refused
 
 ```
 host ── toObservations(form, answers, the same context, { reference: the response's name })
-   │      context.questionnaire.observations: a field's key ─▶ its code, category, unit
+   │      context.questionnaire.observations: a field's key ─▶ its code, category, unit;
+   │      a group's ─▶ its code, category and components, fields inside it by key
    │
    ├─ the definitions: a coding or more, R4's category, UCUM's unit    each wrong ──▶ refused, at its path
-   ├─ held to the form: no such field, a group, a page, a repeater's field ──▶ `unmapped`
+   ├─ held to the form: no such field, a group without components, a component
+   │                    outside its group, a repeater's field ──▶ `unmapped`
    │                    a number without its unit ──▶ `absent`; a default ──▶ `unmapped`, at the default
    ├─ the response, read as above                 refused ──▶ refused, for the same reasons
    ├─ not completed, or authored on no day ──▶ `unmapped`; no subject ──▶ `absent`; written by a device ──▶ `reference`
    ▼
-{ ok: true, observations }: one for each answer of a named field, in the response's
-order, with its linkId; the subject, the author and the time the response's
+{ ok: true, observations }: one for each answer of a named field, and one for a named
+group of which a person answered a component, in the response's order, with its linkId; the subject, the author and the time the response's
 ```
 
 The Questionnaire says the same of each item, so a receiver can do it too
-([0043](../decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md)).
+([0043](../decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md),
+[0046](../decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md)).
 
 ## 6.3 A PDF becomes a document
 

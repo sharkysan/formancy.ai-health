@@ -249,16 +249,42 @@ observations out of the response the first three make, one Observation each
 | `effectiveDateTime`, `issued` | when the response was authored; `issued` only where that is a moment and not a day |
 | `value[x]` | the answer: a number a Quantity in its unit, a choice a CodeableConcept of the form's own code, a date a dateTime of that day |
 | `derivedFrom` | the response, by the name the host gives it |
+| `component` | of a group named with its components, one for each, and then no `value[x]`; one without a value has a `dataAbsentReason`: `unknown` where nobody answered it, `not-asked` where a rule hid it or the form computed none |
 
 A definition is `{ code: [{ system, code, display? }], category?, unit?: { code, text } }`,
 the unit in UCUM, and a count's `1`. Refused, each at its place: a number
 without a unit, whole or not (`absent`); a unit on what is no number; a field
 with a default, at the default, since a submission does not say whether anybody
-answered it; and a group, a page, a static text, a field in a repeater and one
-the form does not have, all `unmapped` at the definition. Definitions that name
-no field are refused as `absent`, and so is a context without any, by
-`toObservations` alone: ask it only of a form that has observations. The
-response has to be completed, of a subject, and authored on a day.
+answered it; and a group or a page without components, a static text, a field
+in a repeater and one the form does not have, all `unmapped` at the
+definition. Definitions that name no field are refused as `absent`, and so is
+a context without any, by `toObservations` alone: ask it only of a form that
+has observations. The response has to be completed, of a subject, and authored
+on a day.
+
+A blood pressure is one Observation of two numbers, and so is any group that is
+one finding. Name the group, and in `components` the fields inside it
+([0046](../../docs/decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md)):
+
+```ts
+const observations = {
+  pressure: {
+    code: [{ system: 'http://loinc.org', code: '85354-9', display: 'Blood pressure panel with all children optional' }],
+    category: 'vital-signs',
+    components: {
+      systolic: { code: [{ system: 'http://loinc.org', code: '8480-6', display: 'Systolic blood pressure' }], unit: { code: 'mm[Hg]', text: 'mmHg' } },
+      diastolic: { code: [{ system: 'http://loinc.org', code: '8462-4', display: 'Diastolic blood pressure' }], unit: { code: 'mm[Hg]', text: 'mmHg' } },
+    },
+  },
+} as const
+```
+
+Where a person answered none of them there is no Observation, whatever the form
+computed. A component has no category of its own, takes one answer, has a code no
+other of the group has, and stands inside its group, with no other named group
+between, and in no repeater. Another field of the group may be an observation of
+its own, and needs its own category where the group has one. Definitions are
+plain data: an instance of a class is refused as `not-data`.
 
 The codes are the host's, and so is whether the question asks for what they
 say, in that unit, about now, and about the response's subject: nothing here

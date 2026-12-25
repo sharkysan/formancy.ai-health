@@ -34,7 +34,7 @@ const DOM6_REGISTERED = { warnings: [{ id: DOM6, reason: 'r' }] }
 
 describe('refusals', () => {
   // The rule in one line: errors, and warnings nobody accepted. A warning
-  // without an id cannot be registered, so it always refuses.
+  // without an id is no other's: an id registered does not accept it.
   test('are errors and unregistered warnings, never information', () => {
     const registered = new Set([DOM6])
     const issues = [error('E'), warn(DOM6), warn('OTHER'), { ...warn(undefined), id: undefined }, info('I')]
@@ -176,6 +176,23 @@ describe('the run', () => {
     ])
   })
 
+  // A warning the validator gives no id is told from another by nothing but
+  // what it says, so its entry holds its issue type and its words, all of
+  // them, and accepts those and no others of that type (0046).
+  test('accepts a warning without an id by its type and its very words, in the files its entry names', () => {
+    const said = { ...warn(undefined), id: undefined, text: 'no codes to look in' }
+    const warnings = [{ code: 'invariant', text: 'no codes to look in', reason: 'r', files: ['a.json'] }]
+    const corpus = [accepted('a.json'), accepted('b.json')]
+    expect(run(corpus, [outcome('a.json', [said]), outcome('b.json', [])], { warnings }).problems).toEqual([])
+    expect(run(corpus, [outcome('a.json', [said, { ...said, text: 'another' }]), outcome('b.json', [said])], { warnings }).problems).toEqual([
+      'a.json is refused: warning code:invariant at Questionnaire: another',
+      'b.json is refused: warning code:invariant at Questionnaire: no codes to look in',
+    ])
+    expect(run(corpus, [outcome('a.json', []), outcome('b.json', [])], { warnings }).problems).toEqual([
+      'the registered warning code:invariant: no codes to look in was raised by no resource of the corpus: remove it from scripts/validator/warnings.json',
+    ])
+  })
+
   // The register is what a conformance claim says the run was judged
   // against; the validator's own load is what it was judged against. They
   // must be one list, both ways, and a console that names none is not a
@@ -236,7 +253,7 @@ describe('the warnings register', () => {
     expect(warningProblems([{ id: 'X', reason: '' }, { id: 'X', reason: 'r' }, { reason: 'r' }])).toEqual([
       'scripts/validator/warnings.json: X gives no reason it is accepted',
       'scripts/validator/warnings.json: X is registered twice',
-      'scripts/validator/warnings.json: an entry names no message id',
+      'scripts/validator/warnings.json: an entry names no message id, nor an issue type and its text',
     ])
     // Files that are none, or named twice, would accept nothing or hide that one is gone.
     for (const files of [[], 'a.json', ['a.json', 'a.json'], [7]])
@@ -244,5 +261,13 @@ describe('the warnings register', () => {
         'scripts/validator/warnings.json: X names files that are no list of file names, each once',
       ])
     expect(warningProblems([{ id: 'X', reason: 'r', files: ['a.json', 'b.json'] }])).toEqual([])
+    // Without an id: only by its type and its words, and never everywhere.
+    const wordless = { code: 'invariant', reason: 'r', files: ['a.json'] }
+    expect(warningProblems([{ ...wordless, text: 'w' }])).toEqual([])
+    expect(warningProblems([wordless, { ...wordless, text: 'w', files: undefined }, { ...wordless, id: 'X', text: 'w' }])).toEqual([
+      'scripts/validator/warnings.json: an entry names no message id, nor an issue type and its text',
+      'scripts/validator/warnings.json: code:invariant: w has no message id and names no files it is accepted in',
+      'scripts/validator/warnings.json: X has a message id, and an issue type or a text beside it that nothing reads',
+    ])
   })
 })

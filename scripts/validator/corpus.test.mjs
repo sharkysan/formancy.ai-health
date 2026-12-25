@@ -620,6 +620,12 @@ describe('the observations the validator gate judges', () => {
     const accepted = corpus({ core, questionnaire: questionnairePackage, documents, letters, ch }).filter((entry) => entry.expect === 'accepted')
     const held = new Set(accepted.filter(({ resource }) => resource.resourceType === 'Observation').flatMap(({ resource }) => valued(resource)))
     expect([...derived].filter((name) => !held.has(name))).toEqual([])
+    // A component has a value of each of those types too, or says that it is
+    // missing (0046): each is a component of an Observation the gate accepts.
+    const parts = new Set(
+      accepted.flatMap(({ resource }) => (resource.resourceType === 'Observation' ? (resource.component ?? []) : [])).flatMap((part) => Object.keys(part)),
+    )
+    expect([...parts].sort()).toEqual(['code', 'dataAbsentReason', ...derived].sort())
   })
 })
 

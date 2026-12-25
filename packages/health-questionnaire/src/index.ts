@@ -1,6 +1,6 @@
 export { toQuestionnaire, SPEC_VERSIONS_MAPPED, type QuestionnaireExport } from './questionnaire.js'
 export { STATUSES, type QuestionnaireContext } from './context.js'
-export { CATEGORIES, type ObservationDefinition } from './observations.js'
+export { CATEGORIES, type ComponentDefinition, type ObservationDefinition } from './observations.js'
 export { SDC_EXTRACT_OBSERVATIONS, SDC_QUESTIONNAIRE } from './resource.js'
 export type { AnswerOption, Coding, EnableWhen, Extension, PrimitiveElement, Questionnaire, QuestionnaireItem } from './resource.js'
 export { toQuestionnaireResponse, type QuestionnaireResponseExport } from './response.js'
@@ -8,4 +8,4 @@ export { AUTHORS, RESPONSE_STATUSES, SOURCES, type ResponseContext } from './res
 export { SDC_QUESTIONNAIRE_RESPONSE } from './response-resource.js'
 export type { QuestionnaireResponse, QuestionnaireResponseAnswer, QuestionnaireResponseItem, Reference, ResponseCoding } from './response-resource.js'
 export { toObservations, type ExtractedObservation, type ObservationsExport } from './extract.js'
-export type { Concept, Observation, ObservationValue, Quantity } from './observation-resource.js'
+export type { Concept, Observation, ObservationComponent, ObservationValue, Quantity } from './observation-resource.js'

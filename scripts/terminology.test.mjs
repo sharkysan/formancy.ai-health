@@ -83,6 +83,15 @@ const LOINC_CODES = new Map([
     },
   ],
   [
+    '85354-9',
+    {
+      name: 'Blood pressure panel with all children optional',
+      why: "an observation of the corpus's synthetic panels form: R4's bp profile fixes it, and the validator holds an Observation of it to that profile (0046)",
+    },
+  ],
+  ['8480-6', { name: 'Systolic blood pressure', why: "a component R4's bp profile fixes, of the same observation (0046)" }],
+  ['8462-4', { name: 'Diastolic blood pressure', why: "a component R4's bp profile fixes, of the same observation (0046)" }],
+  [
     '0000-0',
     {
       name: undefined,
@@ -95,7 +104,8 @@ const LOINC_CODES = new Map([
 const UCUM_UNITS = new Map([
   ['kg', "the corpus's synthetic body weight (0043)"],
   ['cm', "the corpus's synthetic body height, and the weight broken by it (0043)"],
-  ['/d', "the corpus's synthetic cups a day (0043)"],
+  ['/d', "the corpus's synthetic cups a day (0043), and naps (0046)"],
+  ['mm[Hg]', "the corpus's synthetic blood pressure (0046)"],
 ])
 
 /** Each SNOMED CT code a resource here may hold, and the decision that admits it: none. */

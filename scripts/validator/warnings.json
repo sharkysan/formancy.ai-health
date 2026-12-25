@@ -1,5 +1,5 @@
 {
-  "$comment": "The validator's warnings the gate accepts (0005), each by the message id the validator gives it and with the reason it is accepted rather than fixed. Any other warning refuses the resource that raised it, as an error does; a warning the validator gives no id cannot be registered and must be fixed. An entry that no resource of the corpus raised in a run fails the gate too, so an entry never outlives its reason. An entry with `files` accepts its id in those alone, and each of them must raise it (0043); one without accepts it wherever the corpus raises it, not only where its reason says (0006 names that cost). Read by scripts/validator.mjs; held by scripts/validator/judge.test.mjs.",
+  "$comment": "The validator's warnings the gate accepts (0005), each by the message id the validator gives it and with the reason it is accepted rather than fixed. Any other warning refuses the resource that raised it, as an error does; a warning the validator gives no id is registered by its issue type, `code`, and its very words, `text`, and in the files it names alone (0046). An entry that no resource of the corpus raised in a run fails the gate too, so an entry never outlives its reason. An entry with `files` accepts its id in those alone, and each of them must raise it (0043); one without accepts it wherever the corpus raises it, not only where its reason says (0006 names that cost). Read by scripts/validator.mjs; held by scripts/validator/judge.test.mjs.",
   "warnings": [
     {
       "id": "http://hl7.org/fhir/StructureDefinition/DomainResource#dom-6",
@@ -29,9 +29,14 @@
         "observation-height.json",
         "observation-cups.json",
         "observation-weight-in-centimetres.json",
-        "observation-performed-by-a-device.json"
+        "observation-performed-by-a-device.json",
+        "questionnaire-panels.json",
+        "observation-pressure.json",
+        "observation-pressure-half.json",
+        "observation-pressure-without-its-lower-number.json",
+        "observation-interview.json"
       ],
-      "reason": "'Unable to validate code ... because the validator is running without terminology services', on LOINC's 29463-7 and 8302-2 and UCUM's kg, cm and /d, which no registered package holds whole (0043). R4's own profiles for body weight and body height, which the validator holds an Observation of these codes to, fix the codes and bind the units, so an Observation of another unit is refused, as observation-weight-in-centimetres.json is; what goes unchecked is that LOINC and UCUM have them. The validator raises it of a Questionnaire's codes and of a quantity's unit, and not of an Observation's own LOINC code, of which it says nothing: that each LOINC code and each unit is recorded is scripts/terminology.test.mjs's to hold. Accepted in these files alone."
+      "reason": "'Unable to validate code ... because the validator is running without terminology services', on LOINC's 29463-7, 8302-2, 85354-9, 8480-6 and 8462-4 and UCUM's kg, cm, mm[Hg] and /d, which no registered package holds whole (0043, 0046). R4's own profiles for body weight, body height and blood pressure, which the validator holds an Observation of these codes to, fix the codes and bind the units, so an Observation of another unit is refused, as observation-weight-in-centimetres.json is; what goes unchecked is that LOINC and UCUM have them. The validator raises it of a Questionnaire's codes and of a quantity's unit, and not of an Observation's own LOINC code, of which it says nothing: that each LOINC code and each unit is recorded is scripts/terminology.test.mjs's to hold. Accepted in these files alone."
     },
     {
       "id": "UNKNOWN_CODESYSTEM",
@@ -43,9 +48,21 @@
         "observation-bedtime.json",
         "observation-remark.json",
         "observation-aids.json",
-        "observation-aids-2.json"
+        "observation-aids-2.json",
+        "observation-interview.json",
+        "observation-arm.json"
       ],
       "reason": "'A definition for CodeSystem ... could not be found', on a code of the synthetic host's own, under a domain reserved for examples: what an Observation is of, or the option chosen for it, which only the host's code system defines (0043). On a Questionnaire and its response the same is information. Accepted in these files alone."
+    },
+    {
+      "code": "code-invalid",
+      "text": "Unable to validate code without using server because: Resolved system http://unitsofmeasure.org (v3.0.1), but the definition doesn't include any codes, so the code has not been validated",
+      "files": [
+        "observation-pressure.json",
+        "observation-pressure-half.json",
+        "observation-pressure-without-its-lower-number.json"
+      ],
+      "reason": "UCUM's mm[Hg], the unit of a blood pressure's components, which the validator cannot look up offline. It says so twice: with the id Error_validating_code_running_without_terminology_services, as of any quantity, and once more without an id where R4's blood pressure profile checks the same unit; of a component no profile holds it says it once, with the id (measured with validator 7.0.2 on 25 December 2026, 0046). The unit is recorded in scripts/terminology.test.mjs."
     }
   ]
 }

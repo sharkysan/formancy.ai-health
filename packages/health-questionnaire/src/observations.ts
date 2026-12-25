@@ -20,8 +20,16 @@
  * - a unit on what is no number;
  * - a field with a default: a submission does not say whether anybody
  *   answered it, and what nobody said is no observation;
- * - a group or a page, whose value is its fields': SDC relates those as
- *   members or components, which nothing here writes yet;
+ * - a group or a page named by itself, whose value is its fields'. Named
+ *   with `components`, fields inside it, it is one Observation without a
+ *   value of its own, as a blood pressure is (0046). SDC's other relation,
+ *   an Observation whose members are Observations, nothing here writes yet;
+ * - a component outside its group, or with another named group between, whose
+ *   component it would be to SDC; one that takes several answers, where R4's
+ *   component has one value; two of one code; and components nobody is asked
+ *   for, all computed or hidden, which would be a finding of nobody examined;
+ * - an observation inside a named group that has a category, without its own:
+ *   SDC hands the group's down to it;
  * - a field in a repeater: its Observations would not say which row they are
  *   of;
  * - a static text, which has no answer, and a field the form does not have.
@@ -29,27 +37,38 @@
  * The codes are the host's, under its own licences: none is bundled, and
  * whether LOINC or UCUM has a code is checked by nothing here.
  */
-import { code, codeOf, known, member, needed, optional, readItems, text, uri, valueAt, type FhirCode, type Refusals } from '@formancy/health-core'
-import type { ItemType } from './item-types.js'
+import { code, codeOf, item, known, member, needed, optional, readItems, text, uri, valueAt, type FhirCode, type Refusals } from '@formancy/health-core'
+import { repeats, type ItemType } from './item-types.js'
 import type { Place } from './places.js'
+import { isPlain } from './plain.js'
 import { EXTENSION, OBSERVATION_CATEGORY, UCUM, type Extension } from './resource.js'
 import type { ResponseCoding } from './response-resource.js'
 
 /** R4's observation categories, the codes of its own code system. */
 export const CATEGORIES = ['social-history', 'vital-signs', 'imaging', 'laboratory', 'procedure', 'survey', 'exam', 'therapy', 'activity'] as const
 
-export interface ObservationDefinition {
+/** What an answer is of: of an observation that has it as its value, or of one of an observation's components. */
+export interface ComponentDefinition {
   /** What was observed: a coding, or several that mean the same, each by its system and code, and its display where its system asks for one, as LOINC does. */
   readonly code: readonly { readonly system: string; readonly code: string; readonly display?: string }[]
-  /** Which kind of observation it is: one of R4's categories. */
-  readonly category?: (typeof CATEGORIES)[number]
   /** What a number is counted in, which every number needs: UCUM's code -- `1` for a count -- and the unit as a person reads it. The question asks for the number in this unit and no other. */
   readonly unit?: { readonly code: string; readonly text: string }
+}
+
+export interface ObservationDefinition extends ComponentDefinition {
+  /** Which kind of observation it is, its components with it: one of R4's categories. */
+  readonly category?: (typeof CATEGORIES)[number]
+  /** For a group that is one observation: which of the fields inside it are its components, by key, in the order its Observation has them (0046). */
+  readonly components?: Readonly<Record<string, ComponentDefinition>>
 }
 
 /** A definition, checked: every value of the type it is written as, and where the host gave it. */
 export interface CheckedObservation {
   readonly at: string
+  /** Whether it is a component of its group's observation, and none of its own. */
+  readonly component: boolean
+  /** Its own components, by key; none where the observation is its field's answer. */
+  readonly components: ReadonlyMap<string, CheckedObservation>
   readonly code: readonly ResponseCoding[]
   readonly category: FhirCode | undefined
   readonly unit: { readonly code: FhirCode; readonly text: string } | undefined
@@ -58,11 +77,28 @@ export interface CheckedObservation {
 /** The item types an answer of which is a value R4's Observation has. */
 const OBSERVED: ReadonlySet<ItemType> = new Set(['boolean', 'decimal', 'integer', 'date', 'dateTime', 'time', 'string', 'text', 'choice'])
 
+/** SDC's words for a child item "extracted as a component of the parent observation", and for one "extracted as a separate Observation" with "no relationship asserted between parent and child" (its code system observation-extract-relationship, 4.0.0). */
+const AS_COMPONENT = 'component'
+const INDEPENDENT = 'independent'
+
 /** Those of them that are numbers, which are counted in something. */
 const NUMBERS: ReadonlySet<ItemType> = new Set(['decimal', 'integer'])
 
+/** `given` at `at` read for `names`, plain data and no others (health-core's `known`): a class's getter would be left out without a word. */
+function read(given: unknown, names: readonly string[], at: string, refusals: Refusals): given is object {
+  const object = typeof given === 'object' && given !== null && !Array.isArray(given)
+  if (object && !isData(given)) {
+    refusals.add('not-data', at)
+    return false
+  }
+  return known(given, names, at, refusals)
+}
+
+/** Whether every member of `given` is one its entries hold: none of a class's, none hidden, none named by a symbol. */
+const isData = (given: object): boolean => isPlain(given) && Reflect.ownKeys(given).length === Object.keys(given).length
+
 function codingAt(given: unknown, at: string, refusals: Refusals): ResponseCoding | undefined {
-  if (!known(given, ['system', 'code', 'display'], at, refusals)) return undefined
+  if (!read(given, ['system', 'code', 'display'], at, refusals)) return undefined
   const system = needed(given, 'system', member(at, 'system'), refusals, uri)
   const checked = needed(given, 'code', member(at, 'code'), refusals, code)
   const display = optional(given, 'display', member(at, 'display'), refusals, text)
@@ -70,72 +106,155 @@ function codingAt(given: unknown, at: string, refusals: Refusals): ResponseCodin
   return { system, code: checked, ...(display === undefined ? {} : { display }) }
 }
 
-function definitionAt(given: unknown, at: string, refusals: Refusals): CheckedObservation | undefined {
+/** What `given` at `at` names, each key with its definition; or nothing, refused: an empty object or a list as absent, a Map as no data. */
+function namedIn(given: unknown, at: string, refusals: Refusals): [string, unknown][] {
+  const object = typeof given === 'object' && given !== null && !Array.isArray(given) ? given : {}
+  const named = isData(object) ? Object.entries(object) : []
+  if (named.length === 0) refusals.add(isData(object) ? 'absent' : 'not-data', at)
+  return named
+}
+
+/** What a component's definition may say, and what an observation's may say beside. */
+const COMPONENT = ['code', 'unit']
+const OBSERVATION = [...COMPONENT, 'category', 'components']
+
+/** The definition at `at`, checked, a component's or an observation's with its components in it. */
+function definitionAt(given: unknown, at: string, component: boolean, refusals: Refusals): CheckedObservation | undefined {
   const before = refusals.count
-  if (!known(given, ['code', 'category', 'unit'], at, refusals)) return undefined
+  if (!read(given, component ? COMPONENT : OBSERVATION, at, refusals)) return undefined
   const codings: unknown = valueAt(given, 'code')
   const coded = Array.isArray(codings) && codings.length > 0
   if (!coded) refusals.add('absent', member(at, 'code'))
-  const read = coded ? readItems(codings, member(at, 'code'), (name, path) => codingAt(valueAt(codings, name), path, refusals)) : []
-  const category = optional(given, 'category', member(at, 'category'), refusals, codeOf(CATEGORIES))
+  const codes = coded ? readItems(codings, member(at, 'code'), (name, path) => codingAt(valueAt(codings, name), path, refusals)) : []
+  const category = component ? undefined : optional(given, 'category', member(at, 'category'), refusals, codeOf(CATEGORIES))
   const unitAt = member(at, 'unit')
   const counted: unknown = valueAt(given, 'unit')
   let unit: CheckedObservation['unit']
-  if (counted !== undefined && known(counted, ['code', 'text'], unitAt, refusals)) {
+  if (counted !== undefined && read(counted, ['code', 'text'], unitAt, refusals)) {
     const units = needed(counted, 'code', member(unitAt, 'code'), refusals, code)
     const words = needed(counted, 'text', member(unitAt, 'text'), refusals, text)
     if (units !== undefined && words !== undefined) unit = { code: units, text: words }
   }
+  const parts: unknown = component ? undefined : valueAt(given, 'components')
+  const components = parts === undefined ? new Map<string, CheckedObservation>() : definitionsAt(parts, member(at, 'components'), true, refusals)
+  holdApart(components, refusals)
   if (refusals.count > before) return undefined
-  return { at, code: read.filter((coding) => coding !== undefined), category, unit }
+  return { at, component, components, code: codes.filter((coding) => coding !== undefined), category, unit }
 }
 
-/**
- * The definitions `given` at `at`, by field key, each checked as the host's
- * words are; which fields they name is the form's to say (`holdToFields`).
- * What names none -- an empty object, a list, a Map -- is refused as absent,
- * as an empty list of profiles is, and not read as none given.
- */
-export function checkObservations(given: unknown, at: string, refusals: Refusals): ReadonlyMap<string, CheckedObservation> {
+/** Components of one observation held apart by their codes: by one code, no reader could tell two of them from each other. */
+function holdApart(components: ReadonlyMap<string, CheckedObservation>, refusals: Refusals): void {
+  const seen = new Set<string>()
+  for (const { at, code: codings } of components.values())
+    for (const [index, coding] of codings.entries()) {
+      const name = `${coding.system}|${coding.code}`
+      if (seen.has(name)) refusals.add('unmapped', item(member(at, 'code'), index))
+      seen.add(name)
+    }
+}
+
+/** The definitions `given` names at `at`, by key, each checked. */
+function definitionsAt(given: unknown, at: string, component: boolean, refusals: Refusals): Map<string, CheckedObservation> {
   const checked = new Map<string, CheckedObservation>()
-  if (given === undefined) return checked
-  const named = typeof given === 'object' && given !== null && !Array.isArray(given) ? Object.entries(given) : []
-  if (named.length === 0) refusals.add('absent', at)
-  for (const [key, definition] of named) {
-    const each = definitionAt(definition, member(at, key), refusals)
+  for (const [key, definition] of namedIn(given, at, refusals)) {
+    const each = definitionAt(definition, member(at, key), component, refusals)
     if (each !== undefined) checked.set(key, each)
   }
   return checked
 }
 
-/** Each definition held to the field it names: refused where the form has none of that key, or an Observation cannot be made of it. */
+/**
+ * The definitions `given` at `at`, by field key, the components' among
+ * them, each checked as the host's words are; which fields they name is the
+ * form's to say (`holdToFields`). What names none is refused, and not read
+ * as none given; and so is a field named twice, which would be two things,
+ * in both its places.
+ */
+export function checkObservations(given: unknown, at: string, refusals: Refusals): ReadonlyMap<string, CheckedObservation> {
+  const checked = new Map<string, CheckedObservation>()
+  if (given === undefined) return checked
+  const add = (key: string, each: CheckedObservation) => {
+    const twice = checked.get(key)
+    checked.set(key, each)
+    if (twice === undefined) return
+    refusals.add('unmapped', twice.at)
+    refusals.add('unmapped', each.at)
+  }
+  for (const [key, each] of definitionsAt(given, at, false, refusals)) {
+    add(key, each)
+    for (const [part, component] of each.components) add(part, component)
+  }
+  return checked
+}
+
+/** What a form says of its fields that a definition is held to: the item each becomes, and whether a person answers it. */
+export interface Asked {
+  readonly typeOf: (place: Place) => ItemType | undefined
+  readonly asks: (place: Place) => boolean
+}
+
+const isGroup = (place: Place, type: ItemType): boolean => type === 'group' && place.field.type !== 'repeater'
+
+/** What the definition `observation` says of a value, held to the field at `place`, of `type`, that has it: its unit, and that the field starts with none. */
+function holdValue(place: Place, type: ItemType, { at, unit }: CheckedObservation, refusals: Refusals): void {
+  if (NUMBERS.has(type) && unit === undefined) refusals.add('absent', member(at, 'unit'))
+  if (!NUMBERS.has(type) && unit !== undefined) refusals.add('unmapped', member(at, 'unit'))
+  if (place.field.default !== undefined) refusals.add('unmapped', member(place.path, 'default'))
+}
+
+/**
+ * Each definition held to the field it names, with every reason it cannot be
+ * what it says: the form has none of that key, or no Observation, or no
+ * component of its group's, can be made of it.
+ */
 export function holdToFields(
   observations: ReadonlyMap<string, CheckedObservation>,
   places: readonly Place[],
-  typeOf: (place: Place) => ItemType | undefined,
+  { typeOf, asks }: Asked,
   refusals: Refusals,
 ): void {
   const byKey = new Map(places.map((place) => [place.field.key, place]))
-  for (const [key, { at, unit }] of observations) {
+  /** The named groups `place` is inside, the nearest first. */
+  const around = ({ within }: Place) => [...within].reverse().filter(({ field }) => observations.has(field.key))
+  const hold = (key: string, observation: CheckedObservation, group?: Place): void => {
+    const { at, components, category } = observation
     const place = byKey.get(key)
-    const type = place === undefined ? undefined : typeOf(place)
-    if (place === undefined) refusals.add('unmapped', at)
+    if (place === undefined) return refusals.add('unmapped', at)
+    const type = typeOf(place)
     // A type the form's own mapping refuses is refused there, and says why.
-    else if (type === undefined) continue
-    else if (!OBSERVED.has(type) || place.within.some(({ field }) => field.type === 'repeater')) refusals.add('unmapped', at)
-    else if (NUMBERS.has(type) && unit === undefined) refusals.add('absent', member(at, 'unit'))
-    else if (!NUMBERS.has(type) && unit !== undefined) refusals.add('unmapped', member(at, 'unit'))
-    if (place?.field.default !== undefined) refusals.add('unmapped', member(place.path, 'default'))
+    if (type === undefined) return
+    const parted = components.size > 0
+    const grouped = isGroup(place, type)
+    const placed = group === undefined || (around(place)[0] === group && !repeats(place.field))
+    if (!placed || !(OBSERVED.has(type) || (grouped && parted)) || place.within.some(({ field }) => field.type === 'repeater'))
+      return refusals.add('unmapped', at)
+    if (parted && !grouped) refusals.add('unmapped', member(at, 'components'))
+    holdValue(place, type, observation, refusals)
+    const handedDown = around(place).some(({ field }) => observations.get(field.key)?.category !== undefined)
+    if (group === undefined && category === undefined && handedDown) refusals.add('absent', member(at, 'category'))
+    if (!grouped) return
+    for (const [part, component] of components) hold(part, component, place)
+    const parts = [...components.keys()].map((part) => byKey.get(part))
+    if (parts.every((part) => part !== undefined && !asks(part))) refusals.add('unmapped', member(at, 'components'))
   }
+  for (const [key, observation] of observations) if (!observation.component) hold(key, observation)
 }
 
-/** What an observation's item says beside what its field does: how SDC's extraction reads it off the Questionnaire. */
-export function observedExtensions({ category, unit }: CheckedObservation): Extension[] {
+/**
+ * What an observation's item says beside what its field does: how SDC's
+ * extraction reads it off the Questionnaire. `inside` is whether it stands
+ * in a group that is an observation itself, where its own true would leave
+ * open whether it is a part of that one.
+ */
+export function observedExtensions({ category, unit, component }: CheckedObservation, inside: boolean): Extension[] {
+  const relation = component ? AS_COMPONENT : inside ? INDEPENDENT : undefined
   return [
     ...(unit === undefined
       ? []
       : [{ url: EXTENSION.unit, valueCoding: { system: uri(UCUM, 'Questionnaire.item.extension'), code: unit.code, display: unit.text } }]),
-    { url: EXTENSION.observationExtract, valueBoolean: true },
+    relation === undefined
+      ? { url: EXTENSION.observationExtract, valueBoolean: true }
+      : { url: EXTENSION.observationExtract, valueCode: code(relation, 'Questionnaire.item.extension') },
     ...(category === undefined ? [] : [{ url: EXTENSION.observationCategory, valueCodeableConcept: categoryOf(category) }]),
   ]
 }

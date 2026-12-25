@@ -125,7 +125,8 @@ number to their check digits, which the validator only warns of
 ([0009](docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
 `health-questionnaire` also takes the answers a host says are observations
 out of a completed response, as Observations by the host's codes and in its
-units, a number without one refused
+units, a number without one refused, a group named with its components as
+one ([0046](docs/decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md))
 ([0043](docs/decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md)).
 That is all the product code there is. Beside them, and not product code,
 the validator gate judges what the packages write
@@ -349,8 +350,9 @@ is the tool for it.
   language tag -- is said where a conformance claim is made, as 0005
   measured it.
 - Nothing silent. An error fails the gate; a warning is registered by its
-  message id in `scripts/validator/warnings.json`, with the reason it is
-  accepted, or fixed. A resource broken on purpose is refused for exactly
+  message id in `scripts/validator/warnings.json`, or, where the validator
+  gives none, by its very words in the files it names (0046), with the
+  reason it is accepted, or fixed. A resource broken on purpose is refused for exactly
   what it breaks, or the gate fails: that is how a check is watched
   failing here.
 - A conformance claim names the guide and its version, the validator and its

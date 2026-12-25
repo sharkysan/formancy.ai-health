@@ -1,6 +1,6 @@
 # 0043 — Take the answers a host says are observations out of a completed response as Observations, each by its code and in its unit
 
-- **Status:** accepted
+- **Status:** accepted; a group named with its components is one Observation of them, by [0046](0046-a-group-the-host-names-with-its-components-is-one-observation.md)
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:**
@@ -111,7 +111,8 @@ is what Germany's ISiK asks of a form renderer (plan, H12).
   question about the past, "your weight a year ago", must not be named.
 - **A computed value is an Observation like any other.** A body mass index the
   form works out comes out with all the digits it was worked out to, by the
-  response's author. Nothing in the Observation says it was computed.
+  response's author. Nothing in the Observation says it was computed, and a rule
+  that gives a value where nobody answered anything gives an Observation of it.
 - **Three things the guide asks are not done.** Where a host fills an answer in
   from an Observation it has, the guide makes none of an unchanged one, and puts
   a changed one right; here each is a new Observation with today's time, so such

@@ -164,22 +164,39 @@ export function packageProblems(packages) {
   return problems
 }
 
-/** What is wrong with the warnings register: an entry without an id or a reason, or one id twice. */
+/**
+ * What a warning is registered by, of an entry and of an issue alike: its
+ * message id, or, where the validator gives none, its issue type and its
+ * very words, which are all that tells it from another (0046).
+ */
+export const warningName = ({ id, code, text }) => id ?? `code:${String(code)}: ${String(text)}`
+
+const said = (value) => typeof value === 'string' && value.trim() !== ''
+
+/**
+ * What is wrong with the warnings register: an entry without a name or a
+ * reason, one named twice, files that are no list of names, or one without
+ * a message id that is accepted everywhere.
+ */
 export function warningProblems(warnings) {
   if (!Array.isArray(warnings)) return [`${WARNINGS}: warnings is not a list`]
   const problems = []
-  const ids = new Set()
+  const names = new Set()
   for (const warning of warnings) {
-    if (typeof warning?.id !== 'string' || warning.id === '') problems.push(`${WARNINGS}: an entry names no message id`)
-    else if (ids.has(warning.id)) problems.push(`${WARNINGS}: ${warning.id} is registered twice`)
-    ids.add(warning?.id)
-    if (typeof warning?.reason !== 'string' || warning.reason.trim() === '') problems.push(`${WARNINGS}: ${String(warning?.id)} gives no reason it is accepted`)
-    const { files } = warning ?? {}
-    if (
-      files !== undefined &&
-      !(Array.isArray(files) && files.length > 0 && files.every((file) => typeof file === 'string') && new Set(files).size === files.length)
-    )
-      problems.push(`${WARNINGS}: ${String(warning?.id)} names files that are no list of file names, each once`)
+    const { id, code, text, reason, files } = warning ?? {}
+    if (id === undefined ? !said(code) || !said(text) : !said(id)) {
+      problems.push(`${WARNINGS}: an entry names no message id, nor an issue type and its text`)
+      continue
+    }
+    const name = warningName(warning)
+    if (names.has(name)) problems.push(`${WARNINGS}: ${name} is registered twice`)
+    names.add(name)
+    if (!said(reason)) problems.push(`${WARNINGS}: ${name} gives no reason it is accepted`)
+    if (id !== undefined && (code !== undefined || text !== undefined))
+      problems.push(`${WARNINGS}: ${name} has a message id, and an issue type or a text beside it that nothing reads`)
+    if (id === undefined && files === undefined) problems.push(`${WARNINGS}: ${name} has no message id and names no files it is accepted in`)
+    if (files !== undefined && !(Array.isArray(files) && files.length > 0 && files.every(said) && new Set(files).size === files.length))
+      problems.push(`${WARNINGS}: ${name} names files that are no list of file names, each once`)
   }
   return problems
 }
