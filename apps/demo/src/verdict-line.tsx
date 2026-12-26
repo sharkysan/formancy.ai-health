@@ -17,7 +17,7 @@ interface VerdictLineProps {
   readonly verdict: Verdict
   /** What the page says of the answers: the corpus's own, the referral's or the measurements' changed, of an example broken on purpose, or of a form of the visitor's own. */
   readonly answers: 'sample' | 'changed' | 'remeasured' | 'broken' | 'own'
-  /** How many Observations are made; undefined where none are asked for. */
+  /** How many Observations are made; undefined where none are asked for, or not yet. */
   readonly observed: number | undefined
   /** Whether there are first answers to go back to. */
   readonly changed: boolean
@@ -51,13 +51,13 @@ export function VerdictLine({
   const { own } = words.verdict
   const said =
     verdict.kind === 'made'
-      ? answers === 'own'
-        ? missing === 0
-          ? own.made
-          : own.missing(missing)
-        : observed === undefined
-          ? words.verdict.made
-          : words.verdict.observed(observed)
+      ? missing > 0
+        ? own.missing(missing)
+        : observed !== undefined && observed > 0
+          ? words.verdict.observed(observed)
+          : answers === 'own'
+            ? own.made
+            : words.verdict.made
       : verdict.kind === 'failed'
         ? words.resources.failed
         : words.verdict.refused[verdict.result](verdict.refusals.length)

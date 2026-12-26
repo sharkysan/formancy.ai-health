@@ -47,6 +47,13 @@ export interface FieldTarget {
   readonly shown: boolean
 }
 
+/** Whether the form shows the field `key` now, wherever in it: one a rule hides is drawn nowhere. */
+export const isShown = (engine: FormEngine, key: string): boolean =>
+  engine
+    .fieldPaths()
+    .map(parsePath)
+    .some((path) => path.at(-1) === key && engine.getFieldSnapshot(path).visible)
+
 /**
  * The field types, and the types with a widget, as `type/widget`, that
  * formancy 0.15.0's React renderer draws as a control of the id its engine

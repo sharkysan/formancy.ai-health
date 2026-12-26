@@ -132,9 +132,14 @@ td.when {
   color: var(--invalid);
 }
 
-/* Where no condition stands, the field's name takes what is left. */
+/* Where no condition stands, the field's name takes what is left, and wraps before it pushes a code out of the list. */
 .own th:first-child {
   inline-size: 100%;
+}
+
+.own td:first-child {
+  padding-block: 0.25rem;
+  white-space: normal;
 }
 
 tbody tr {
@@ -188,8 +193,9 @@ tr.bad td:first-child {
   border-block-start: 0;
 }
 
+/* As wide as the paper under it, and off the edge where there is less room than that. */
 .pane > .banner {
-  max-inline-size: 38rem;
+  max-inline-size: min(38rem, 100% - 2rem);
   padding: 1rem 0 0;
   margin-inline: auto;
   color: var(--muted);
@@ -214,9 +220,14 @@ tr.bad td:first-child {
     display: none;
   }
 
-  /* With the condition gone, the field's name takes what is left. */
+  /* With the condition gone, the field's name takes what is left, and wraps as above. */
   th:first-child {
     inline-size: 100%;
+  }
+
+  td:first-child {
+    padding-block: 0.25rem;
+    white-space: normal;
   }
 }
 
@@ -236,10 +247,6 @@ tr.bad td:first-child {
   th {
     position: static;
   }
-
-  td:first-child {
-    white-space: normal;
-  }
 }
 
 @media (max-width: 40rem) {
@@ -256,9 +263,5 @@ tr.bad td:first-child {
     padding: 1.25rem 1rem;
     margin: 1rem 0 0;
     border-radius: 0;
-  }
-
-  .pane > .banner {
-    padding-inline: 1rem;
   }
 }

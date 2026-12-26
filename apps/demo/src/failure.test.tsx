@@ -39,6 +39,7 @@ const pane = ({ observations, ...results }: Partial<DetailProps['results']>, res
     row={undefined}
     target={undefined}
     onField={() => undefined}
+    onAnswer={() => undefined}
     onAnswers={() => undefined}
     nameOf={() => 'elsewhere'}
     onPlace={() => undefined}
@@ -47,8 +48,12 @@ const pane = ({ observations, ...results }: Partial<DetailProps['results']>, res
     onClose={() => undefined}
     freshOf={() => new Set()}
     form={form}
-    context={{ base: 'https://praxis.example/fhir', status: 'draft' }}
-    measured={undefined}
+    context={{ base: 'https://praxis.example/fhir', status: 'draft', observations: { a: { code: [] } } }}
+    taken={undefined}
+    typed={undefined}
+    missing={0}
+    naming={undefined}
+    observationFile={() => ''}
     letter={{ pdf: new Uint8Array(), report: '0.3.0', placement: 'data', onPlacement: () => undefined }}
     isCorpus={() => false}
     headingRef={null}
@@ -179,6 +184,7 @@ describe('a failure the page did not expect', () => {
         onPress={() => undefined}
         find=""
         onFind={() => undefined}
+        gone={[]}
         example="sample"
         words={en}
       />,

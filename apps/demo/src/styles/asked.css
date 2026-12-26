@@ -4,7 +4,9 @@
  * demo.css says.
  */
 
+/* The browser draws it over everything, in a layer of its own; the number says so to axe, which knows no such layer and would find the result under it. */
 .dialog {
+  z-index: 5;
   inline-size: min(34rem, calc(100vw - 2rem));
   max-block-size: calc(100dvh - 2rem);
   padding: 0;
@@ -121,6 +123,106 @@ label.field {
 
 .wrong {
   color: var(--invalid);
+}
+
+/* Clear of the ring around the input over it. */
+.field > p {
+  margin-block-start: 0.375rem;
+}
+
+.field > p + p {
+  margin-block-start: 0;
+}
+
+.field [aria-invalid] {
+  border-color: var(--invalid);
+}
+
+/* Two that belong together, side by side where there is room for both: a code and its name, a unit and how it reads. */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+/* A field of a group: its name at the head of a line, and under it what is said of it. */
+.part {
+  display: grid;
+  gap: 0.75rem;
+  min-inline-size: 0;
+  padding: 0.25rem 0 0;
+  scroll-margin-block-start: 0.5rem;
+  border: 0;
+  border-block-start: 1px solid var(--edge-strong);
+}
+
+.part legend {
+  padding: 0;
+  padding-inline-end: 0.625rem;
+  font-weight: 600;
+}
+
+.part code,
+.theirs {
+  color: var(--muted);
+}
+
+.part code {
+  font-weight: 400;
+}
+
+/* What the package says of what it refuses, in its own words. */
+.theirs ul {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin-block-start: 0.25rem;
+  list-style: none;
+}
+
+.theirs li {
+  overflow-wrap: anywhere;
+}
+
+.does {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/*
+ * What a dialog is about and the way out stay at its head, and the way to
+ * finish at its foot, however much is asked between them: cut off after an
+ * input, a dialog on a phone would look whole without them. What the keyboard
+ * goes to stops between the two, with what is wrong under it.
+ *
+ * In a window lower than 30rem, as a much enlarged page's is, they would leave
+ * no room, and go by: the sum under 0 is then far out of the window. Said with
+ * @media, a window turned or made smaller would have Chromium forget every
+ * face it does not draw with, and ask for it again.
+ */
+.dialog {
+  scroll-padding-block: clamp(0px, (100dvh - 30rem) * 100, 6rem) clamp(0px, (100dvh - 30rem) * 100, 8rem);
+}
+
+.dialog > header {
+  position: sticky;
+  inset-block-start: min(0px, (100dvh - 30rem) * 100);
+  z-index: 1;
+  padding-block-end: 0.5rem;
+  background: var(--wb-surface);
+  border-block-end: 1px solid var(--edge);
+}
+
+.opener > .does {
+  position: sticky;
+  inset-block-end: min(0px, (100dvh - 30rem) * 100);
+  inline-size: calc(100% + 2.5rem);
+  padding: 0.75rem 1.25rem;
+  margin: 0 -1.25rem -1.25rem;
+  background: var(--wb-surface);
+  border-block-start: 1px solid var(--edge);
 }
 
 /* Over everything while a file is held over the page; it takes no pointer, so that the file lands on the page. */

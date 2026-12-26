@@ -104,8 +104,12 @@ async function measured(gate, page, state) {
   check(`${state}: no sideways scroll`, width.overflow > 0 ? `${String(width.overflow)}px of horizontal overflow` : null)
   check(`${state}: nothing past either edge`, width.past.length === 0 ? null : width.past.join('; '))
   await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined))
-  // From the top: further down a narrow window, the verdict stands over what goes by under it (0038), and axe decides neither.
-  await page.evaluate(() => window.scrollTo(0, 0))
+  // From the top: further down a narrow window, the verdict stands over what goes by under it (0038), and further down a
+  // dialog its head does (0048), and axe decides neither.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0)
+    document.querySelector('dialog[open]')?.scrollTo(0, 0)
+  })
   const result = await audit(page)
   gate.axe(result.axe)
   check(`${state}: axe's default rules and target size find nothing`, result.violations.length === 0 ? null : result.violations.join('; '))

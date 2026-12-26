@@ -1,6 +1,6 @@
 # 0039 — Let a visitor open a form of their own in the demo, read in the page alone, bounded, judged by the packages and kept nowhere
 
-- **Status:** accepted; the parts of a form bounded beside its letters and its fields, and what is said beside a form kept when it is opened again, compared with the version before it, by [0040](0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md)
+- **Status:** accepted; the parts of a form bounded beside its letters and its fields, and what is said beside a form kept when it is opened again, compared with the version before it, by [0040](0040-the-demo-compares-two-versions-of-a-form-as-the-questionnaires-made-of-them.md); its fields said to be observations by the visitor, and the response then of a made-up patient, by [0048](0048-a-visitor-says-which-fields-of-their-own-form-are-observations-at-the-field-and-the-package-judges-it-before-the-dialog-closes.md)
 - **Date:** 2026-12-24
 - **Deciders:** Daniel Bacher
 - **Verified by:** the demo's suite and its browser gate, which CI runs on

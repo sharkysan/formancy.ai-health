@@ -23,6 +23,12 @@ interface FillProps {
   readonly words: Words
 }
 
+/** What the field `key` is answered with: the first control in what formancy's renderer drew of it, where it drew it. */
+export function controlFor(key: string): HTMLElement | undefined {
+  const drawn = [...document.querySelectorAll('.paper [data-formancy-field-path]')].find((element) => keyAt(element) === key)
+  return drawn?.querySelector<HTMLElement>('input, select, textarea, button') ?? undefined
+}
+
 /** The key of the field `element` is drawn for, by the path formancy's renderer marks each field with: its last name. */
 function keyAt(element: Element): string | undefined {
   const path = element.closest<HTMLElement>('[data-formancy-field-path]')?.dataset.formancyFieldPath

@@ -37,7 +37,7 @@ export const fr = {
   details: {
     heading: 'Indications sur le Questionnaire',
     intro:
-      'Ce qu’un formulaire ne dit pas de lui-même. Dans votre application, c’est l’appel qui le donne. Quels champs sont des Observations en fait partie, et cette page ne le demande pas.',
+      'Ce qu’un formulaire ne dit pas de lui-même. Dans votre application, c’est l’appel qui le donne. Quels champs sont des Observations, vous l’indiquez au champ même, sous « Observations ».',
     base: 'Base des canoniques',
     baseIs: 'Un nom sous lequel se trouvent vos définitions. Personne ne l’appelle.',
     version: 'Version',
@@ -179,6 +179,7 @@ export const fr = {
       'Exécuté avec Node 22 ou plus récent, ce programme affiche le Questionnaire que la page produit à partir du formulaire, ou dit pourquoi le formulaire est refusé. Placez le formulaire à côté et installez les deux paquets qu’il importe.',
     measured:
       'Exécuté avec Node 22 ou plus récent, ce programme affiche le Questionnaire puis, pour les réponses de l’exemple, chaque Observation. Quels champs sont des Observations, sous quel code et dans quelle unité, c’est vous qui l’y indiquez sous « observations » : le formulaire ne le dit pas. Placez le formulaire à côté et installez les deux paquets qu’il importe.',
+    own: 'Exécuté avec Node 22 ou plus récent, ce programme affiche le Questionnaire puis, pour vos réponses, chaque Observation. Le programme lui-même ne contient aucune de vos réponses : il les lit dans un fichier à part. Placez le formulaire et les réponses à côté et installez les deux paquets qu’il importe.',
     copy: 'Copier le code',
   },
   resources: {
@@ -240,9 +241,59 @@ export const fr = {
     madeBy: (maker) => `Faite à partir des réponses par ${maker}. Le code et l’unité sont ceux que donne votre appel, voir « Programme ».`,
     none: 'L’appel ne nomme pas ce champ sous « observations », aucune Observation n’en est donc faite.',
     toAnswers: 'Aux réponses',
+    unnamed: 'Vous n’avez pas indiqué ce champ comme Observation, aucune n’en est donc faite.',
+    unfinished: (count) =>
+      count === 1
+        ? 'Pas encore : les Observations se font à partir de réponses complètes, et il manque encore une réponse obligatoire.'
+        : `Pas encore : les Observations se font à partir de réponses complètes, et il manque encore ${String(count)} réponses obligatoires.`,
+    madeOfYours: (maker) =>
+      `Faite à partir des réponses par ${maker}. Ce qu’elle mesure, vous l’avez indiqué, et la personne traitée est fictive. Dans votre application, c’est l’appel qui dit les deux.`,
+    answer: 'Répondre dans le formulaire',
+    toMissing: 'À la réponse manquante',
+    cannot: {
+      answerless: 'Aucune Observation ne peut être faite de ce champ : il n’a pas de réponse qu’elle puisse contenir.',
+      repeated: 'Aucune Observation ne peut être faite de ce champ : il est demandé une fois par ligne, et une Observation ne dirait pas pour laquelle.',
+      default: 'Aucune Observation ne peut être faite de ce champ : il commence avec une réponse, et personne ne peut dire ensuite si quelqu’un l’a donnée.',
+    },
     unanswered: 'Pas de réponse, donc pas d’Observation.',
     value: 'Valeur',
     missing: 'absente, sans réponse',
+    unasked: 'absente, non demandée',
+  },
+  naming: {
+    start: 'Indiquer comme Observation',
+    change: 'Modifier l’Observation',
+    remove: 'Retirer l’Observation',
+    heading: 'Comme Observation :',
+    intro: 'Le formulaire ne dit pas ce que mesure la réponse. Dans votre application, c’est l’appel qui le dit.',
+    group:
+      'Le groupe devient une seule Observation, et chaque champ ci-dessous auquel vous donnez un code, un de ses composants. Un nombre a besoin de son unité en code UCUM, par exemple mm[Hg].',
+    unchecked: 'Rien ici ne vérifie si le code et l’unité existent, ni s’ils conviennent à la question.',
+    code: 'Code',
+    codeIs: 'Par exemple 29463-7 pour le poids corporel dans LOINC.',
+    groupCodeIs: 'Par exemple 85354-9 pour une tension artérielle dans LOINC.',
+    display: 'Libellé',
+    displayIs: 'Tel qu’il figure dans le système de codes. Un code LOINC s’accompagne de son libellé.',
+    unit: 'Unité en code UCUM',
+    unitIs: 'Par exemple kg ou mm[Hg], et 1 pour un comptage.',
+    unitText: 'Unité telle qu’elle s’affiche',
+    unitTextIs: 'Si ce champ reste vide, c’est le code UCUM.',
+    category: 'Catégorie',
+    categoryIs: 'Les profils FHIR des signes vitaux demandent vital-signs.',
+    none: 'Aucune',
+    system: 'Système de codes',
+    systemIs: 'Son URI : celle de LOINC, ou une à vous.',
+    left: 'Ces champs ne peuvent pas être des composants, car ils commencent avec une réponse, en acceptent plusieurs ou sont demandés à chaque ligne :',
+    gone: (keys) => `Ce que vous aviez indiqué de ces champs comme Observations ne vaut plus pour cette version et est perdu : ${keys}.`,
+    needs: {
+      code: 'Indiquez le code.',
+      unit: 'Un nombre a besoin de son unité, par exemple kg ou mm[Hg].',
+      category: 'Choisissez une catégorie : le groupe qui l’entoure en a une, qui vaudrait sinon ici aussi.',
+      system: 'Indiquez le système de codes par un URI sans espaces, par exemple http://loinc.org.',
+      components: 'Donnez un code à au moins un champ du groupe.',
+    },
+    twice: 'Deux composants ont le même code, et personne ne pourrait les distinguer.',
+    unfit: 'Ce qui est indiqué de ce champ comme Observation ne lui convient pas. Vérifiez-le et appliquez-le à nouveau, ou retirez-le.',
   },
   document: {
     heading: 'La demande de transfert, en document CH ORF',
@@ -290,7 +341,7 @@ export const fr = {
     questionnaire:
       'Un Questionnaire SDC du formulaire : ses items dans les quatre langues du formulaire, son titre dans la seule langue que le formulaire lui donne. Il ne dépend pas des réponses.',
     observations:
-      'Pour les mesures, l’appel dit quels champs sont des mesures, sous quel code et dans quelle unité : le formulaire ne le dit pas, et les paquets ne déduisent rien d’un libellé. Les codes sont de LOINC, les unités d’UCUM. Personne n’a été mesuré, et rien ici ne calcule, n’évalue ni n’avertit.',
+      'Pour les mesures, l’appel dit quels champs sont des mesures, sous quel code et dans quelle unité : le formulaire ne le dit pas, et les paquets ne déduisent rien d’un libellé. Pour votre propre formulaire, vous l’indiquez au champ. Les codes sont de LOINC, les unités d’UCUM. Personne n’a été mesuré, et rien ici ne calcule, n’évalue ni n’avertit.',
     document:
       'La demande et ses réponses en document CH ORF. Sa patiente, son auteur et son mandat sont fictifs et fixes : aucun champ ne demande un identifiant. Il porte le Questionnaire par son canonical, pas en lui-même, et aucun PDF : la lettre est un document à part.',
     purpose: 'Formancy Health dit en une phrase, en anglais, ce qu’il n’est pas ; cette page la montre telle que ses règles la tiennent :',

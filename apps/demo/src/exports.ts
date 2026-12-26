@@ -158,12 +158,24 @@ export function answeredOf(sample: Sample, answers: unknown): Answered {
  * What the answers to a visitor's own form make (0039): the response, which
  * claims no country's profile. Refused for nothing but required
  * answers that are missing, it is made in progress instead, and `missing`
- * says how many: a form just opened has no answers, and is not broken.
+ * says how many, and `lacking` where each belongs: a form just opened has no
+ * answers, and is not broken. And of
+ * a response completed, the Observations of the fields its visitor said are
+ * some (0048); undefined where they said so of none.
  */
-export function answeredOwnOf(sample: Sample, answers: unknown): { readonly response: Outcome; readonly missing: number } {
+export function answeredOwnOf(
+  sample: Sample,
+  answers: unknown,
+): { readonly response: Outcome; readonly observations?: Observed | undefined; readonly missing: number; readonly lacking?: readonly string[] } {
   const response = responseOf(sample, answers, sample.responseContext).outcome
+  if (response.kind === 'made' && sample.questionnaireContext.observations !== undefined)
+    return { response, observations: observationsOf(sample, answers), missing: 0 }
   if (response.kind !== 'refused' || response.refusals.some(({ rule }) => rule !== 'required')) return { response, missing: 0 }
-  return { response: responseOf(sample, answers, { ...sample.responseContext, status: 'in-progress' }).outcome, missing: response.refusals.length }
+  return {
+    response: responseOf(sample, answers, { ...sample.responseContext, status: 'in-progress' }).outcome,
+    missing: response.refusals.length,
+    lacking: response.refusals.map(({ path }) => path),
+  }
 }
 
 /**

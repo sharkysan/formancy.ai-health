@@ -20,11 +20,31 @@ import type { Reached, Words } from './words/index.js'
 export interface Placed {
   readonly refusal: Refusal
   readonly place: Place
+  /** Whether the field it is about is said to be an observation. */
+  readonly named: boolean
 }
 
-/** What a refusal's rule means, in the page's words, or that the package refuses. */
-export const whyOf = ({ rule, language }: Pick<Refusal, 'rule' | 'language'>, words: Words): string =>
-  rule === 'missing' && language !== undefined ? words.missingIn(language) : Object.hasOwn(words.why, rule) ? words.why[rule as Reached] : words.why.other
+/** What of an observation is missing at `path`. */
+const neededAt = (path: string): 'components' | 'unit' | 'category' | 'code' =>
+  path.endsWith('.components') ? 'components' : /\.unit(?:\.code)?$/.test(path) ? 'unit' : path.endsWith('.category') ? 'category' : 'code'
+
+/**
+ * What a refusal means, in the page's words, or that the package refuses: by
+ * its rule, and of what is said to be an observation (0048) by where it is
+ * too, since what is missing or does not fit there is a detail somebody can
+ * put right, and not the form. `named` is whether the field it is about is
+ * said to be one: the answer it starts with is then what is in the way.
+ */
+export function whyOf({ rule, language, path }: Pick<Refusal, 'rule' | 'language' | 'path'>, named: boolean, words: Words): string {
+  if (path.startsWith('context.observations')) {
+    if (rule === 'unmapped') return words.naming[path.endsWith(']') ? 'twice' : 'unfit']
+    if (path.endsWith('.system')) return words.naming.needs.system
+    if (rule === 'absent') return words.naming.needs[neededAt(path)]
+  }
+  if (named && rule === 'unmapped' && path.endsWith('.default')) return words.observations.cannot.default
+  if (rule === 'missing' && language !== undefined) return words.missingIn(language)
+  return Object.hasOwn(words.why, rule) ? words.why[rule as Reached] : words.why.other
+}
 
 interface FieldListProps {
   readonly rows: readonly Row[]
@@ -42,6 +62,8 @@ interface FieldListProps {
   readonly find: string
   readonly onFind: (find: string) => void
   readonly example: OpenedId
+  /** The fields something was said of in the version before, and nothing is in this one. */
+  readonly gone: readonly string[]
   readonly words: Words
 }
 
@@ -61,7 +83,7 @@ function byPlace(refused: readonly Placed[]): ReadonlyMap<string, readonly Place
   return found
 }
 
-export function FieldList({ rows: all, read, title, refused, chosen, onChoose, onPress, find, onFind, example, words }: FieldListProps) {
+export function FieldList({ rows: all, read, title, refused, chosen, onChoose, onPress, find, onFind, example, gone, words }: FieldListProps) {
   // As formancy matches a list's options: whatever its case and its accents.
   const wanted = foldForMatch(find.trim())
   const rows = wanted === '' ? all : all.filter(({ label, name }) => foldForMatch(`${label?.text ?? ''} ${name ?? ''}`).includes(wanted))
@@ -79,6 +101,7 @@ export function FieldList({ rows: all, read, title, refused, chosen, onChoose, o
     <>
       {isOnPurpose(example) ? <p className="note">{words.refused.cases[example].what}</p> : null}
       {read?.ok === true ? null : <p className="note">{read === undefined ? words.list.fromForm : words.readOut.unread}</p>}
+      {gone.length === 0 ? null : <p className="note">{words.naming.gone(gone.join(', '))}</p>}
       {all.length <= SEARCHED ? null : (
         <label className="find">
           <span>{words.list.find}</span>
@@ -231,7 +254,7 @@ function Why({ id, refused, chosen, words }: { readonly id: string; readonly ref
   return (
     <tr className={`why ${classOf(chosen, false)}`}>
       <td colSpan={7} id={id}>
-        {[...new Set(refused.map(({ refusal }) => whyOf(refusal, words)))].map((why) => (
+        {[...new Set(refused.map(({ refusal, named }) => whyOf(refusal, named, words)))].map((why) => (
           <p key={why}>{why}</p>
         ))}
       </td>

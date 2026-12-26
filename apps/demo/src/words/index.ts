@@ -17,6 +17,7 @@
  */
 import type { FormWords } from '@formancy/core/words'
 import type { OnPurpose } from '../examples.js'
+import type { Unfit } from '../naming.js'
 import type { Unopened } from '../own.js'
 import type { ItemType } from '../read-out.js'
 import type { ResultId } from '../results.js'
@@ -198,6 +199,8 @@ export interface Words {
     readonly intro: string
     /** Of the measurements, whose program goes on to their Observations. */
     readonly measured: string
+    /** Of a form of the visitor's own whose Observations it goes on to: the answers stand beside it (0048). */
+    readonly own: string
     readonly copy: string
   }
   /** What was made, beside the list or the form. */
@@ -281,10 +284,57 @@ export interface Words {
     /** Of a field the host does not say is one, and the way to its answer. */
     readonly none: string
     readonly toAnswers: string
+    /** Of a field of the visitor's own form they have not said is one, while required answers are missing, and who gave what (0048). */
+    readonly unnamed: string
+    readonly unfinished: Counted
+    readonly madeOfYours: (maker: string) => string
+    /** The ways to where it is answered, and to the required answer that is missing. */
+    readonly answer: string
+    readonly toMissing: string
+    /** Why none can be made of a field. */
+    readonly cannot: Readonly<Record<Unfit, string>>
     readonly unanswered: string
     readonly value: string
-    /** Of a panel's number nobody typed. */
+    /** Of a panel's number nobody typed, and of one nobody was asked for. */
     readonly missing: string
+    readonly unasked: string
+  }
+  /** What a visitor says of a field of their own form that is an observation (0048). */
+  readonly naming: {
+    /** The ways to it: from a field that is none yet, and from one that is. */
+    readonly start: string
+    readonly change: string
+    readonly remove: string
+    /** The dialog's, before the field's name. */
+    readonly heading: string
+    readonly intro: string
+    readonly group: string
+    /** What nobody checks of it. */
+    readonly unchecked: string
+    readonly code: string
+    readonly codeIs: string
+    readonly groupCodeIs: string
+    readonly display: string
+    readonly displayIs: string
+    readonly unit: string
+    readonly unitIs: string
+    readonly unitText: string
+    readonly unitTextIs: string
+    readonly category: string
+    readonly categoryIs: string
+    /** No category. */
+    readonly none: string
+    readonly system: string
+    readonly systemIs: string
+    /** Before the names of the group's fields that can be no component. */
+    readonly left: string
+    /** Of the fields, by key, that something was said of and nothing is in this version of the form: it has them no more, or not as they were. */
+    readonly gone: (keys: string) => string
+    /** What is missing, and what to do: at the input it is typed in. */
+    readonly needs: { readonly [Needed in 'code' | 'unit' | 'category' | 'system' | 'components']: string }
+    /** Why it is refused, where the package's rule alone does not say it. */
+    readonly twice: string
+    readonly unfit: string
   }
   readonly document: { readonly heading: string; readonly notMade: string }
   readonly letter: {

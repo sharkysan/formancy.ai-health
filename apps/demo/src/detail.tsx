@@ -11,21 +11,22 @@ import type { FormSchema } from '@formancy/spec'
 import { useMemo, type ReactNode } from 'react'
 import { Download } from './download.js'
 import type { FieldTarget } from './engine.js'
-import { PDF_FILE, type Filled, type Observed, type Outcome } from './exports.js'
+import { PDF_FILE, type Observed, type Outcome } from './exports.js'
 import { whyOf } from './field-list.js'
 import { Icon } from './icons.js'
 import { ItemFacts, Said, Untranslated } from './item-facts.js'
 import { JsonView } from './json-view.js'
 import { itemOf, linesOf, nearest } from './lines.js'
-import { ObservedView } from './observed-view.js'
+import { ObservedView, type ObservedViewProps } from './observed-view.js'
+import { observedIn } from './observed.js'
 import { Pane, type PaneProps } from './pane.js'
-import { ProgramView } from './program-view.js'
+import { ProgramView, type ProgramViewProps } from './program-view.js'
 import { MAKERS, RESULTS, type ResultId, type Results, type Shown, type Single } from './results.js'
 import { placeOf, samePlace, type Place, type Row } from './rows.js'
 import { Take } from './take.js'
 import type { Words } from './words/index.js'
 
-export interface DetailProps extends PaneProps {
+export interface DetailProps extends PaneProps, Pick<ObservedViewProps, 'missing' | 'naming' | 'observationFile'>, Pick<ProgramViewProps, 'taken' | 'typed'> {
   readonly results: Results
   /** Those that can be made of what is open. */
   readonly offered: readonly ResultId[]
@@ -39,6 +40,8 @@ export interface DetailProps extends PaneProps {
   /** The field the form drew for the row, where there is one to lead to. */
   readonly target: FieldTarget | undefined
   readonly onField: () => void
+  /** To the form, where what an Observation waits for is answered; undefined where the form does not show it now. */
+  readonly onAnswer: (() => void) | undefined
   /** To the answers, where the Observation of what is chosen would be. */
   readonly onAnswers: () => void
   /** What a refusal is about, by its name, and the way there. */
@@ -52,8 +55,6 @@ export interface DetailProps extends PaneProps {
   readonly form: FormSchema
   /** What is said beside the form, which the program that makes its Questionnaire says too. */
   readonly context: QuestionnaireContext
-  /** The measurements, where they are what is open. */
-  readonly measured: Filled | undefined
   readonly letter: { readonly pdf: Uint8Array; readonly report: string; readonly placement: Placement; readonly onPlacement: (placement: Placement) => void }
   readonly isCorpus: (file: string, outcome: Outcome) => boolean
 }
@@ -62,7 +63,7 @@ export interface DetailProps extends PaneProps {
 type ResultProps = DetailProps & { readonly result: ResultId }
 
 export function Detail(props: DetailProps) {
-  const { offered, result, onResult, chosen, row, form, context, measured, words } = props
+  const { offered, result, onResult, chosen, row, form, context, taken, typed, words } = props
   const label = row?.label
   const name = row === undefined ? (chosen.kind === 'field' ? chosen.key : words.places[chosen.kind]) : (label?.text ?? row.key)
   return (
@@ -80,7 +81,7 @@ export function Detail(props: DetailProps) {
           </button>
         ))}
       </div>
-      {result === 'program' ? <ProgramView form={form} context={context} measured={measured} words={words} /> : <Result {...props} result={result} />}
+      {result === 'program' ? <ProgramView form={form} context={context} taken={taken} typed={typed} words={words} /> : <Result {...props} result={result} />}
     </Pane>
   )
 }
@@ -96,8 +97,9 @@ function Result(props: ResultProps) {
   )
 }
 
-/** Beside the field's name: its linkId, the way to it in the form, or to what is said beside the form where that is chosen. */
-function Beside({ row, chosen, target, onField, onDetails, name, words }: DetailProps & { readonly name: string }) {
+/** Beside the field's name: its linkId, the way to it in the form, and to what the visitor said of it or, where that is chosen, beside the form. */
+function Beside({ row, chosen, target, onField, onDetails, naming, context, name, words }: DetailProps & { readonly name: string }) {
+  const named = naming !== undefined && chosen.kind === 'field' ? observedIn(chosen.key, context.observations) : undefined
   return (
     <>
       {row?.name === undefined ? null : <code>{row.name}</code>}
@@ -113,13 +115,18 @@ function Beside({ row, chosen, target, onField, onDetails, name, words }: Detail
       ) : (
         <span className="not-shown">{words.readOut.notShown}</span>
       )}
+      {named === undefined ? null : (
+        <button type="button" className="link" onClick={() => naming?.onName(named.linkId)}>
+          {words.naming.change}
+        </button>
+      )}
     </>
   )
 }
 
 function Body(props: ResultProps & { readonly outcome: Outcome | Observed | undefined }) {
   const { outcome, result, results, words, context } = props
-  if (result === 'observations' && results.response?.kind === 'refused')
+  if (result === 'observations' && context.observations !== undefined && results.response?.kind === 'refused')
     // Why there is no response is why there is no Observation: it is said here, where somebody typing looks.
     return (
       <>
@@ -127,10 +134,14 @@ function Body(props: ResultProps & { readonly outcome: Outcome | Observed | unde
         <p className="made">{words.observations.notMade}</p>
       </>
     )
+  if (result === 'observations' && results.questionnaire?.kind === 'made' && (outcome === undefined || 'of' in outcome))
+    return <ObservedView {...props} observed={outcome} definitions={context.observations} />
   if (outcome === undefined) {
     // Not asked for: since what it is made of was refused, or since that failed.
     const failed = RESULTS.some((each) => results[each]?.kind === 'failed')
-    return <p className="unmade">{!failed && (result === 'response' || result === 'document') ? words[result].notMade : words.resources.failed}</p>
+    // Of the Observations of a form that is refused, what is said of its response: there is none to take them out of.
+    const notMade = result === 'document' ? words.document.notMade : words.response.notMade
+    return <p className="unmade">{!failed && result !== 'letter' && result !== 'questionnaire' ? notMade : words.resources.failed}</p>
   }
   switch (outcome.kind) {
     case 'failed':
@@ -138,11 +149,7 @@ function Body(props: ResultProps & { readonly outcome: Outcome | Observed | unde
     case 'refused':
       return <Refused {...props} refusals={outcome.refusals} />
     case 'made':
-      return 'of' in outcome ? (
-        <ObservedView {...props} observed={outcome} definitions={context.observations} />
-      ) : (
-        <Made {...props} result={result as Single} json={outcome.json} outcome={outcome} />
-      )
+      return 'of' in outcome ? null : <Made {...props} result={result as Single} json={outcome.json} outcome={outcome} />
   }
 }
 
@@ -197,8 +204,12 @@ function Made({
 const LISTED = 50
 
 /** The refusals, those at the place chosen first; and, of the form, the place of the first of them. */
-function Refused({ result, refusals, chosen, form, nameOf, onPlace, covering, words }: ResultProps & { readonly refusals: readonly Refusal[] }) {
+function Refused({ result, refusals, chosen, form, context, nameOf, onPlace, covering, words }: ResultProps & { readonly refusals: readonly Refusal[] }) {
   const isHere = ({ path }: Refusal) => samePlace(placeOf(path, form, result), chosen)
+  const isNamed = ({ path }: Refusal) => {
+    const place = placeOf(path, form, result)
+    return place.kind === 'field' && observedIn(place.key, context.observations) !== undefined
+  }
   const ordered = [...refusals.filter(isHere), ...refusals.filter((each) => !isHere(each))]
   const listed = ordered.slice(0, LISTED)
   const path = listed[0]?.path ?? ''
@@ -216,7 +227,7 @@ function Refused({ result, refusals, chosen, form, nameOf, onPlace, covering, wo
               <span>
                 {/* Under the name of the field chosen, one of another field would be read as this one's. */}
                 {isHere(refusal) ? null : <Elsewhere place={placeOf(refusal.path, form, result)} nameOf={nameOf} onPlace={onPlace} />}
-                <strong>{whyOf(refusal, words)}</strong>
+                <strong>{whyOf(refusal, isNamed(refusal), words)}</strong>
               </span>
             </p>
             {/* The package's own words, unchanged: in English, its rule and its message, which names a path and never a value (health-core's `Refusal`). */}

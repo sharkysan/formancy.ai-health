@@ -33,7 +33,7 @@ export const de = {
   details: {
     heading: 'Angaben zum Questionnaire',
     intro:
-      'Das sagt ein Formular nicht von sich. In Ihrer Anwendung gibt es der Aufruf mit. Dazu gehört auch, welche Felder Observations sind: Danach fragt diese Seite nicht.',
+      'Das sagt ein Formular nicht von sich. In Ihrer Anwendung gibt es der Aufruf mit. Welche Felder Observations sind, geben Sie beim Feld selbst an, unter „Observations“.',
     base: 'Basis der Canonicals',
     baseIs: 'Ein Name, unter dem Ihre Definitionen stehen. Niemand ruft ihn ab.',
     version: 'Version',
@@ -171,6 +171,7 @@ export const de = {
       'Mit Node 22 oder neuer ausgeführt, gibt dieses Programm den Questionnaire aus, den die Seite aus dem Formular erstellt, oder sagt, warum das Formular abgelehnt wird. Legen Sie das Formular daneben und installieren Sie die beiden Pakete, die es importiert.',
     measured:
       'Mit Node 22 oder neuer ausgeführt, gibt dieses Programm den Questionnaire aus und danach für die Antworten des Beispiels jede Observation. Welche Felder Observations sind, mit welchem Code und in welcher Einheit, geben Sie darin unter „observations“ an: Im Formular steht es nicht. Legen Sie das Formular daneben und installieren Sie die beiden Pakete, die es importiert.',
+    own: 'Mit Node 22 oder neuer ausgeführt, gibt dieses Programm den Questionnaire aus und danach für Ihre Antworten jede Observation. Im Programm selbst steht keine Ihrer Antworten: Es liest sie aus einer eigenen Datei. Legen Sie das Formular und die Antworten daneben und installieren Sie die beiden Pakete, die es importiert.',
     copy: 'Code kopieren',
   },
   resources: {
@@ -233,9 +234,59 @@ export const de = {
     madeBy: (maker) => `Aus den Antworten erstellt von ${maker}. Den Code und die Einheit gibt Ihr Aufruf an, siehe „Programm“.`,
     none: 'Der Aufruf nennt dieses Feld nicht unter „observations“, darum entsteht aus ihm keine Observation.',
     toAnswers: 'Zu den Antworten',
+    unnamed: 'Sie haben dieses Feld nicht als Observation angegeben, darum entsteht aus ihm keine.',
+    unfinished: (count) =>
+      count === 1
+        ? 'Noch nicht: Observations entstehen erst aus vollständigen Antworten, und eine Pflichtantwort fehlt noch.'
+        : `Noch nicht: Observations entstehen erst aus vollständigen Antworten, und ${String(count)} Pflichtantworten fehlen noch.`,
+    madeOfYours: (maker) =>
+      `Aus den Antworten erstellt von ${maker}. Was es misst, haben Sie angegeben, und die behandelte Person ist erfunden. In Ihrer Anwendung sagt beides der Aufruf.`,
+    answer: 'Im Formular beantworten',
+    toMissing: 'Zur fehlenden Antwort',
+    cannot: {
+      answerless: 'Aus diesem Feld kann keine Observation entstehen: Es hat keine Antwort, die in einer stehen könnte.',
+      repeated: 'Aus diesem Feld kann keine Observation entstehen: Es wird für jede Zeile einmal gefragt, und eine Observation würde nicht sagen, für welche.',
+      default: 'Aus diesem Feld kann keine Observation entstehen: Es beginnt mit einer Antwort, und später weiss niemand, ob sie jemand gegeben hat.',
+    },
     unanswered: 'Nicht beantwortet. Ohne Antwort gibt es keine Observation.',
     value: 'Wert',
     missing: 'fehlt, nicht beantwortet',
+    unasked: 'fehlt, nicht gefragt',
+  },
+  naming: {
+    start: 'Als Observation angeben',
+    change: 'Observation ändern',
+    remove: 'Observation entfernen',
+    heading: 'Als Observation:',
+    intro: 'Was die Antwort misst, steht nicht im Formular. In Ihrer Anwendung sagt es der Aufruf.',
+    group:
+      'Die Gruppe wird eine einzige Observation, und jedes Feld darunter, dem Sie einen Code geben, eine Komponente davon. Eine Zahl braucht ihre Einheit als UCUM-Code, zum Beispiel mm[Hg].',
+    unchecked: 'Ob es Code und Einheit gibt und ob sie zur Frage passen, prüft hier niemand.',
+    code: 'Code',
+    codeIs: 'Zum Beispiel 29463-7 für das Körpergewicht in LOINC.',
+    groupCodeIs: 'Zum Beispiel 85354-9 für einen Blutdruck in LOINC.',
+    display: 'Bezeichnung',
+    displayIs: 'Wie sie im Codesystem steht. Zu einem LOINC-Code gehört sie dazu.',
+    unit: 'Einheit als UCUM-Code',
+    unitIs: 'Zum Beispiel kg oder mm[Hg], und 1 für eine Anzahl.',
+    unitText: 'Einheit, wie sie angezeigt wird',
+    unitTextIs: 'Bleibt das Feld leer, gilt der UCUM-Code.',
+    category: 'Kategorie',
+    categoryIs: 'Die FHIR-Profile für Vitalzeichen verlangen vital-signs.',
+    none: 'Keine',
+    system: 'Codesystem',
+    systemIs: 'Seine URI: die von LOINC oder eine eigene.',
+    left: 'Diese Felder können keine Komponente werden, weil sie mit einer Antwort beginnen, mehrere annehmen oder für jede Zeile gefragt werden:',
+    gone: (keys) => `Diese Angaben zu Observations passen nicht mehr zu dieser Version und sind weg: ${keys}.`,
+    needs: {
+      code: 'Geben Sie den Code an.',
+      unit: 'Eine Zahl braucht ihre Einheit, zum Beispiel kg oder mm[Hg].',
+      category: 'Geben Sie eine Kategorie an: Die Gruppe darum hat eine, und die gälte sonst auch hier.',
+      system: 'Geben Sie das Codesystem als URI ohne Leerzeichen an, zum Beispiel http://loinc.org.',
+      components: 'Geben Sie mindestens einem Feld der Gruppe einen Code.',
+    },
+    twice: 'Zwei Komponenten haben denselben Code, niemand könnte sie unterscheiden.',
+    unfit: 'Was zu diesem Feld als Observation angegeben ist, passt nicht zu ihm. Prüfen Sie es und übernehmen Sie es neu, oder entfernen Sie es.',
   },
   document: {
     heading: 'Die Zuweisung als CH-ORF-Dokument',
@@ -280,7 +331,7 @@ export const de = {
     questionnaire:
       'Ein SDC-Questionnaire des Formulars: seine Items in den vier Sprachen des Formulars, sein Titel in der einen Sprache, in der das Formular ihn gibt. Er hängt nicht von den Antworten ab.',
     observations:
-      'Bei den Messwerten sagt der Aufruf, welche Felder Messungen sind, mit welchem Code und in welcher Einheit: Im Formular steht das nicht, und die Pakete leiten nichts aus einer Beschriftung ab. Die Codes sind von LOINC, die Einheiten von UCUM. Niemand wurde gemessen, und nichts hier rechnet, wertet oder warnt.',
+      'Bei den Messwerten sagt der Aufruf, welche Felder Messungen sind, mit welchem Code und in welcher Einheit: Im Formular steht das nicht, und die Pakete leiten nichts aus einer Beschriftung ab. Bei Ihrem eigenen Formular geben Sie es beim Feld an. Die Codes sind von LOINC, die Einheiten von UCUM. Niemand wurde gemessen, und nichts hier rechnet, wertet oder warnt.',
     document:
       'Die Zuweisung und ihre Antworten als CH-ORF-Dokument. Patientin, Autor und Auftrag sind erfunden und fest: Kein Feld fragt nach einer Kennung. Es trägt den Questionnaire über seinen Canonical, nicht darin, und kein PDF: Der Brief ist ein Dokument für sich.',
     purpose: 'Formancy Health sagt in einem Satz auf Englisch, was es nicht ist; diese Seite zeigt ihn so, wie seine Regeln ihn festhalten:',
