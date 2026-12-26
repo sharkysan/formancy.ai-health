@@ -8,6 +8,17 @@ Loosely [Keep a Changelog](https://keepachangelog.com), with reasons attached â€
 a line that says only *what* changed is rarely the line you need six months
 later.
 
+## Unreleased
+
+- **The demo shows the Observations of your own form.** Open a form of your own,
+  choose a field and say what it measures: a code and, for a number, its unit; or
+  of a group, such as a blood pressure, a code for each of its fields. The page
+  shows the Observation made of what you answer, whatever kind of answer it is.
+  What the package refuses is said at the input, before the dialog closes. The
+  program beside the results holds what you said, and reads the answers from a
+  file of their own.
+  ([0048](docs/decisions/0048-a-visitor-says-which-fields-of-their-own-form-are-observations-at-the-field-and-the-package-judges-it-before-the-dialog-closes.md))
+
 ## 0.3.0 â€” 2026-12-26
 
 **The third developer preview.** Like the two before, it is for a vendor to
@@ -72,14 +83,6 @@ The release report of the run that gates this release lists, under "Known
 limitations", what each decision record says a user will meet. What changed
 since 0.2.0 follows, newest first.
 
-- **The demo shows the Observations of your own form.** Open a form of your own,
-  choose a field and say what it measures: a code and, for a number, its unit; or
-  of a group, such as a blood pressure, a code for each of its fields. The page
-  shows the Observation made of what you answer, whatever kind of answer it is.
-  What the package refuses is said at the input, before the dialog closes. The
-  program beside the results holds what you said, and reads the answers from a
-  file of their own.
-  ([0048](docs/decisions/0048-a-visitor-says-which-fields-of-their-own-form-are-observations-at-the-field-and-the-package-judges-it-before-the-dialog-closes.md))
 - **An export answers for any form and any answer, however deep, and a document
   for the PDF it carries.** A form whose objects and lists stand more than a
   hundred deep is refused as `depth`, a new rule, before formancy's validator
