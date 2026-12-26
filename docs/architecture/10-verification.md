@@ -149,18 +149,18 @@ What it does not cover:
 
 - **The open release gates, and `publish` run again.** The release report
   has run on GitHub in every run of the gates since it arrived, and the
-  SBOM step on a runner in 0.1.0's and 0.2.0's rehearsals and tags' runs
+  SBOM step on a runner in every release's rehearsal and tag's run
   ([0011](../decisions/0011-a-release-report-is-derived-from-the-run-that-gated-it.md)).
   Its gates register, [`gates.json`](../release/gates.json), keeps open
   the gates it gives a reason, each for that reason, some of them partly
-  evidenced, and every report prints which and why. By 21 December 2026
-  the publish job had published 0.1.0 and 0.2.0, and had failed three
-  times in npm's step before npm held any of 0.2.0; run
+  evidenced, and every report prints which and why. By 26 December 2026
+  the publish job had published 0.1.0, 0.2.0 and 0.3.0, and had failed
+  three times in npm's step before npm held any of 0.2.0; run
   again over versions npm already holds, as one that stopped partway is
   recovered, it had not, and run before the registry answers for a version
   just published, it would ask npm to publish that version again. That job
-  signed and made the GitHub release too, and no release has run the three
-  that took its place
+  signed and made the GitHub release too; the three that took its place have
+  run once, for 0.3.0, and none of them a second time
   ([`RELEASING.md`](../../RELEASING.md#if-a-step-after-npm-fails)).
 - **PDF/A beyond Report 0.3.0's PDF/A-2b**: the gate proves one producer
   of one level, so a PDF/A-1b, which the ePA may ask for, any other level,
@@ -187,8 +187,9 @@ What it does not cover:
 - **That npm trusts the release.** What is asked of npm, and what is said of
   its answers, is held on answers made up in
   [`trust.test.mjs`](../../scripts/release/trust.test.mjs). npm's trust is
-  set by a person, and first asked for by a tag's run; by 23 December 2026
-  no release had published by it
+  set by a person, and first asked for by a tag's run; one release, 0.3.0 on
+  26 December 2026, has published by it, and nothing here would see it
+  revoked before the next tag's run
   ([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md)).
 - **The settings the workflows read.** The `npm` environment's policy,
   Codecov's token and the repository's visibility were read with `gh api`

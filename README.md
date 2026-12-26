@@ -46,18 +46,17 @@ Germany and then, only when a customer pays for them, of the United
 Kingdom, Austria and Europe, in the order [the formats](#the-formats-it-targets)
 give. [Not in 0.3.0](#not-in-030) lists those, and what 0.3.0 refuses.
 
-> **Status, 26 December 2026: 0.3.0, the third developer preview, is ready
-> to tag.** It takes measurements out of the answers as Observations, runs
-> in browsers as packed, and refuses what 0.2.0 took or ended on: a form
-> nested past what is read, an attachment that carries one PDF and names
-> another, a character no resource can carry. What it holds is in
-> [the changelog](./CHANGELOG.md#030--2026-12-26), and whom it is for
-> [below](#what-030-is); what is left is the rehearsal and the tag. 0.2.0,
-> the second, was released on 21 December 2026: its packages are on npm,
-> with provenance, and
-> [its GitHub release](https://github.com/sharkysan/formancy.ai-health/releases/tag/v0.2.0)
+> **Status, 26 December 2026: 0.3.0, the third developer preview, is
+> released.** Its packages are on npm, with provenance, and
+> [its GitHub release](https://github.com/sharkysan/formancy.ai-health/releases/tag/v0.3.0)
 > carries the signed SBOM and release report of the run that published
-> them.
+> them. It takes measurements out of the answers as Observations, runs in
+> browsers as packed, and refuses what 0.2.0, the second, released on 21
+> December 2026, took or ended on: a form nested past what is read, an
+> attachment that carries one PDF and names another, a character no
+> resource can carry. What it holds is in
+> [the changelog](./CHANGELOG.md#030--2026-12-26), and whom it is for
+> [below](#what-030-is).
 
 **Start with [the getting-started guide](./docs/getting-started.md)**: from
 an empty npm project to a Questionnaire, its response, a document Bundle

@@ -9,8 +9,9 @@ The first release, 0.1.0, a developer preview, was cut on 19 October 2026:
 rehearsed on the release commit, then tagged there, and published by the
 tag's run. 0.2.0, the second, was cut the same way on 21 December 2026, its
 tag's run publishing on its fifth attempt, as [Secrets](#secrets) says. Both
-were published with a stored npm token; the next is published by the
-workflow's own identity ([npm's trust](#npms-trust)). The workflow
+were published with a stored npm token. 0.3.0, the third, was cut on 26
+December 2026 and published by the workflow's own identity
+([npm's trust](#npms-trust)), on its tag's first attempt. The workflow
 follows Formancy Report's, release report included (0011, as
 formancy.ai-report 0014), without a server image, because there is no
 server.
@@ -23,7 +24,7 @@ records and nothing in the repository can read:
 
 | What | Where | Without it | On 19 October 2026 |
 |---|---|---|---|
-| npm's trust in `release.yml`, for every published package ([npm's trust](#npms-trust)) | each package's settings on npm, set within two days before the first release that uses it | a tag's run is red in `npm-identity`, beside the gates, and nothing is signed or published; a rehearsal does not ask | not used: 0.1.0 and 0.2.0 were published with a stored token ([Secrets](#secrets)) |
+| npm's trust in `release.yml`, for every published package ([npm's trust](#npms-trust)) | each package's settings on npm, set within two days before the first release that uses it | a tag's run is red in `npm-identity`, beside the gates, and nothing is signed or published; a rehearsal does not ask | not used: 0.1.0 and 0.2.0 were published with a stored token ([Secrets](#secrets)). Set for all four packages by 26 December 2026, when 0.3.0 was published by it |
 | The `npm` environment's deployment policy, tags `v*` alone | the environment's settings | any ref's `release.yml` that names the environment could publish | set |
 | `CODECOV_TOKEN` | a repository secret, which `ci.yml` passes to `gates.yml` and `release.yml` never does | each package's coverage upload is skipped, visibly; nothing else changes, and a release does not read it | set |
 | A public repository | the repository's visibility | npm refuses provenance ([Provenance](#provenance)) | public |
@@ -309,12 +310,15 @@ then run the failed `publish` job again. `scripts/release/publish.mjs` skips
 every version npm already holds with the same bytes, and refuses one npm holds
 with other bytes. Before the registry answers for a version, `publish.mjs`
 reads its 404 as a version npm does not hold and calls `npm publish` for it again, and what npm says to that
-had not been seen by 21 December 2026. 0.1.0's took minutes: npm said of
+had not been seen by 26 December 2026. 0.1.0's took minutes: npm said of
 each package, between 19:50:41 and 19:50:56 UTC that day, that it "may
 take a few minutes to become available", and the registry dates each
 0.1.0 between 19:51:32 and 19:53:29 UTC. 0.2.0's too: npm said the same
 between 12:00:52 and 12:01:02 UTC on 21 December 2026, and dates each
-0.2.0 between 12:02:13 and 12:03:01 UTC. Signatures are logged in Rekor
+0.2.0 between 12:02:13 and 12:03:01 UTC. 0.3.0's as well: npm said it
+between 10:11:33 and 10:11:48 UTC on 26 December 2026, and dates each
+0.3.0 between 10:12:53 and 10:13:49 UTC, after the GitHub release that
+names them. Signatures are logged in Rekor
 before npm is reached, and those entries stay even when a release never
 happens. Signing was a part of `publish` until 23 December 2026, and
 0.2.0's ran four times before npm took a package, so Rekor holds four
@@ -328,13 +332,14 @@ statements of a health-core 0.2.0 npm then refused.
 | `publish`: `npm-publish` | each version number on npm, forever | the registry; any one of the packages | the signatures |
 | `github-release` | nothing: a release can be edited or deleted | the GitHub API | npm |
 
-By 21 December 2026 the publish job had published twice, 0.1.0 on
-19 October and 0.2.0 that day, and had failed three times in
-`npm-publish`, each time at the first package, before npm held any of
-0.2.0 ([Secrets](#secrets)). It was one job then, which signed and made the
-GitHub release too. So neither path above, a `github-release` run again or a
-`publish` run again over versions npm already holds, had run by
-23 December 2026: `scripts/workflows.test.mjs` holds the jobs' shape, and
+By 26 December 2026 the publish job had published three times, 0.1.0 on
+19 October, 0.2.0 on 21 December and 0.3.0 that day, and had failed three
+times in `npm-publish`, each time at the first package, before npm held any
+of 0.2.0 ([Secrets](#secrets)). Until 0.3.0 it was one job, which signed and
+made the GitHub release too; 0.3.0's run was the first of the three, each
+green at its first attempt. So neither path above, a `github-release` run
+again or a `publish` run again over versions npm already holds, had run by
+then: `scripts/workflows.test.mjs` holds the jobs' shape, and
 `scripts/release/publish.test.mjs` what `publish` decides about a version the
 registry holds.
 
@@ -433,7 +438,7 @@ keyless signature, made by this workflow on the release's tag. The packages
 on npm carry [provenance](#provenance) instead. To check one:
 
 ```bash
-tag=v0.2.0
+tag=v0.3.0
 file="formancy-health-${tag}-sbom.cdx.json"   # or -release-report.md, or -release-report.json
 url="https://github.com/sharkysan/formancy.ai-health"
 
@@ -452,7 +457,8 @@ claims. A changed file is refused, and so is one signed on another tag,
 which is why the identity is written out whole and not matched by a pattern.
 
 On 23 December 2026, with cosign 2.5.2 and with 3.1.5, it verified all
-three files of 0.1.0 and of 0.2.0. `scripts/workflows.test.mjs` holds the
+three files of 0.1.0 and of 0.2.0; on 26 December 2026, with 3.1.5, all three
+of 0.3.0, the first that cosign 3 signed. `scripts/workflows.test.mjs` holds the
 command to the workflow's file, the repository and the names it attaches;
 nothing here runs cosign on a published release again.
 
@@ -490,13 +496,16 @@ the command above.
 
 1. Read who npm says published it, with
    `npm view @formancy/health-core@<version> _npmUser`. For 0.2.0 that is a
-   person's account; for a release by a workflow's identity it is
+   person's account; for 0.3.0, of each of the four packages, it is
    `GitHub Actions`.
 2. Delete `NPM_TOKEN` from the `npm` environment and revoke it on npm.
 3. In each package's settings on npm, under *Publishing access*, choose
    "Require two-factor authentication and disallow tokens".
 
-By 23 December 2026 no release of this repository had published this way.
+0.3.0 was the first release of this repository published this way, on 26
+December 2026: `npm-identity` passed beside the gates, and `publish` at its
+first attempt. Of the steps above the first is done; the second and the third
+are the maintainer's, and nothing here can see the third.
 formancy.ai's 0.13.0 had tried to, four days after its trust was set: npm
 answered 404 for every package, and the release went out by the token it still
 held. Whether the two days were the cause is not known.

@@ -278,13 +278,15 @@ workspace, and [0037](../decisions/0037-the-sbom-is-judged-in-another-job-than-t
 gives the making and the judging a job each. A dispatch rehearses everything but `npm-identity`
 ([0035](../decisions/0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md))
 and those three ([0036](../decisions/0036-signing-npm-and-the-github-release-are-a-job-each.md)),
-which were one job, `publish`, at both releases by 23 December 2026.
+which were one job, `publish`, until 0.3.0.
 0.1.0 went this way on 19 October 2026, on one commit: a rehearsal, green
 in every job it runs, then the tag's run, green in every job, `publish`
 among them; and 0.2.0 on 21 December 2026, on one commit too, its tag's
 run publishing on its fifth attempt, after npm had refused the token and
 then asked the next two set for a one-time password
-([RELEASING.md](../../RELEASING.md#secrets)); what a release
+([RELEASING.md](../../RELEASING.md#secrets)). 0.3.0 went this way on 26
+December 2026, on one commit, by npm's trust and the three jobs, its tag's run green
+in every job at its first attempt. What a release
 reads that only the maintainer can set is RELEASING.md's
 [Before the first release](../../RELEASING.md#before-the-first-release).
 
