@@ -203,7 +203,7 @@ label.field {
  * face it does not draw with, and ask for it again.
  */
 .dialog {
-  scroll-padding-block: clamp(0px, (100dvh - 30rem) * 100, 4.5rem) clamp(0px, (100dvh - 30rem) * 100, 8rem);
+  scroll-padding-block: clamp(0px, (100dvh - 30rem) * 100, 6rem) clamp(0px, (100dvh - 30rem) * 100, 8rem);
 }
 
 .dialog > header {

@@ -138,6 +138,7 @@ td.when {
 }
 
 .own td:first-child {
+  padding-block: 0.25rem;
   white-space: normal;
 }
 
@@ -225,6 +226,7 @@ tr.bad td:first-child {
   }
 
   td:first-child {
+    padding-block: 0.25rem;
     white-space: normal;
   }
 }
