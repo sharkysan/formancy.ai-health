@@ -1,6 +1,6 @@
 {
   "name": "@formancy/health-corpus",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Formancy Health's test support, never published: the PDFs Formancy Report 0.3.0 renders for the documents the packages build, and the fixtures that prove them.",
   "license": "SEE LICENSE IN LICENSE.md",

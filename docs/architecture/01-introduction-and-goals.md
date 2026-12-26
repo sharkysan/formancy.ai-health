@@ -56,17 +56,17 @@ its patient and author in CH Core's profiles, its orders in CH ORF's and
 its GLN and AHV number held to their check digits, and the gate that runs
 the HL7 FHIR validator over what the packages write; and beside them the
 demo, which no release publishes, with its browser gate. 0.1.0, a
-developer preview of the packages, was released on 19 October 2026, and
-0.2.0, the second, on 21 December 2026: the README's
-[What 0.2.0 is](../../README.md#what-020-is) says whom it is for, what it
+developer preview of the packages, was released on 19 October 2026, 0.2.0,
+the second, on 21 December 2026, and 0.3.0, the third, follows: the README's
+[What 0.3.0 is](../../README.md#what-030-is) says whom it is for, what it
 publishes and where the gates it is held to are.
 
-**Not in 0.2.0**, as the README's [list](../../README.md#not-in-020) has
+**Not in 0.3.0**, as the README's [list](../../README.md#not-in-030) has
 it: a PDF/A other than the PDF/A-2b Formancy Report 0.3.0's Node renderer
 draws, which the validator gate proves
 ([0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)), and the CH EPR's MHD document, which
 waits for H10; of forms of spec version 5 to 7, what no decision maps
-yet; extraction from a QuestionnaireResponse, which `main` has for Observations
+yet; extraction from a QuestionnaireResponse of anything but Observations
 ([0043](../decisions/0043-the-answers-a-host-says-are-observations-are-taken-out-of-a-completed-response-each-by-its-code-and-in-its-unit.md),
 [0046](../decisions/0046-a-group-the-host-names-with-its-components-is-one-observation.md));
 Germany's, the United Kingdom's, Austria's and HL7 Europe's profiles; file,

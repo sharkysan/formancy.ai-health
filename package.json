@@ -1,6 +1,6 @@
 {
   "name": "formancy-health",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Formancy Health: formancy forms, their answers and Formancy Report's PDFs, exported to the HL7® FHIR® standard in the formats each country specifies.",
   "license": "SEE LICENSE IN LICENSE.md",

@@ -5,7 +5,7 @@ what Formancy Health exports: a formancy form as an SDC
 Questionnaire, a person's answers to it as a QuestionnaireResponse, a PDF
 that Formancy Report rendered in a document Bundle, and a referral as a CH
 ORF document, each FHIR® R4 JSON written exactly. It is written for what
-`main` holds, which the install gate packs and runs: the 0.2.0 developer
+`main` holds, which the install gate packs and runs: the 0.3.0 developer
 preview, and whatever [CHANGELOG.md](../CHANGELOG.md) lists above its
 section. Section 4 renders the letter as PDF/A-2b and declares it so,
 naming its producer, which health-document accepts from 0.2.0; 0.1.0's

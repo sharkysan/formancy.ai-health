@@ -188,7 +188,7 @@ is review's. This section names the larger costs without restating them.
 
 ## 11.4 Open, and planned
 
-What the README lists as [not in 0.2.0](../../README.md#not-in-020):
+What the README lists as [not in 0.3.0](../../README.md#not-in-030):
 a PDF/A other than Report 0.3.0's PDF/A-2b
 ([0019](../decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)), and the MHD provide Bundle and
 CH EPR, which wait for H10; of forms of spec version 5 to 7, what no

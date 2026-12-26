@@ -1,6 +1,6 @@
 {
   "name": "@formancy/health-demo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Formancy Health's demo, never published: a synthetic referral filled in the browser and what the packages make of it, served at formancy.ai/health/.",
   "license": "SEE LICENSE IN LICENSE.md",
