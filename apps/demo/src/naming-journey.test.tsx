@@ -465,7 +465,7 @@ describe('what the package refuses of it', () => {
     const unit = box(en.naming.unit)
     expect(unit.getAttribute('aria-invalid')).toBe('true')
     expect(document.activeElement).toBe(unit)
-    expect(dialog().getByRole('textbox', { name: en.naming.unit, description: new RegExp(`^${en.naming.needs.unit}`) })).toBe(unit)
+    expect(dialog().getByRole('textbox', { name: en.naming.unit, description: (said) => said.startsWith(en.naming.needs.unit) })).toBe(unit)
     expect(box(en.naming.code).getAttribute('aria-invalid')).toBeNull()
     // In the package's own words too, once, which name where and nothing typed.
     expect(dialog().getByRole('alert').textContent).toContain('context.observations.weight.unit')

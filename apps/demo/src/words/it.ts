@@ -302,7 +302,7 @@ export const it = {
     gone: (keys) => `Ciò che avevate indicato di questi campi come Observation non vale più per questa versione ed è perso: ${keys}.`,
     needs: {
       code: 'Indicate il codice.',
-      unit: 'Un numero ha bisogno della sua unità, per esempio kg.',
+      unit: 'Un numero ha bisogno della sua unità, per esempio kg o mm[Hg].',
       category: 'Scegliete una categoria: il gruppo che lo contiene ne ha una, che altrimenti varrebbe anche qui.',
       system: 'Indicate il sistema di codici come URI senza spazi, per esempio http://loinc.org.',
       components: 'Date un codice ad almeno un campo del gruppo.',

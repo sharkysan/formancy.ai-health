@@ -152,7 +152,7 @@ label.field {
   gap: 0.75rem;
   min-inline-size: 0;
   padding: 0.25rem 0 0;
-  scroll-margin-block-start: 1rem;
+  scroll-margin-block-start: 0.5rem;
   border: 0;
   border-block-start: 1px solid var(--edge-strong);
 }
@@ -189,6 +189,40 @@ label.field {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/*
+ * What a dialog is about and the way out stay at its head, and the way to
+ * finish at its foot, however much is asked between them: cut off after an
+ * input, a dialog on a phone would look whole without them. What the keyboard
+ * goes to stops between the two, with what is wrong under it.
+ *
+ * In a window lower than 30rem, as a much enlarged page's is, they would leave
+ * no room, and go by: the sum under 0 is then far out of the window. Said with
+ * @media, a window turned or made smaller would have Chromium forget every
+ * face it does not draw with, and ask for it again.
+ */
+.dialog {
+  scroll-padding-block: clamp(0px, (100dvh - 30rem) * 100, 4.5rem) clamp(0px, (100dvh - 30rem) * 100, 8rem);
+}
+
+.dialog > header {
+  position: sticky;
+  inset-block-start: min(0px, (100dvh - 30rem) * 100);
+  z-index: 1;
+  padding-block-end: 0.5rem;
+  background: var(--wb-surface);
+  border-block-end: 1px solid var(--edge);
+}
+
+.opener > .does {
+  position: sticky;
+  inset-block-end: min(0px, (100dvh - 30rem) * 100);
+  inline-size: calc(100% + 2.5rem);
+  padding: 0.75rem 1.25rem;
+  margin: 0 -1.25rem -1.25rem;
+  background: var(--wb-surface);
+  border-block-start: 1px solid var(--edge);
 }
 
 /* Over everything while a file is held over the page; it takes no pointer, so that the file lands on the page. */

@@ -128,7 +128,7 @@ function Unnamed({ naming, onAnswers, words }: Pick<ObservedViewProps, 'naming' 
         </button>
       </p>
       {nameable === undefined || nameable.unfit !== undefined || onName === undefined ? null : (
-        <button type="button" className="quiet" onClick={() => onName(nameable.key)}>
+        <button type="button" className="primary" onClick={() => onName(nameable.key)}>
           {words.naming.start}
         </button>
       )}

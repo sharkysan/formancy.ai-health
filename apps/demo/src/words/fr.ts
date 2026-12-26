@@ -287,7 +287,7 @@ export const fr = {
     gone: (keys) => `Ce que vous aviez indiqué de ces champs comme Observations ne vaut plus pour cette version et est perdu : ${keys}.`,
     needs: {
       code: 'Indiquez le code.',
-      unit: 'Un nombre a besoin de son unité, par exemple kg.',
+      unit: 'Un nombre a besoin de son unité, par exemple kg ou mm[Hg].',
       category: 'Choisissez une catégorie : le groupe qui l’entoure en a une, qui vaudrait sinon ici aussi.',
       system: 'Indiquez le système de codes par un URI sans espaces, par exemple http://loinc.org.',
       components: 'Donnez un code à au moins un champ du groupe.',

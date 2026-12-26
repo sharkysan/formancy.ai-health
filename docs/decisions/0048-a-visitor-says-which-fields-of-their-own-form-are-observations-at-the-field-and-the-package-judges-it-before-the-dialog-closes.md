@@ -19,7 +19,9 @@
     answers in a file beside it: the page's bytes, and none of the answers in
     the program.
   - **`apps/demo/scripts/gate-own.mjs`**, in every pass -- the same in a
-    browser, with a unit forgotten on the way.
+    browser, with a unit forgotten on the way: the dialog's head and foot in
+    view, the input that is wrong with what is wrong under it, and a long
+    question that pushes no code out of the list.
 
   Watched failing on 25 and 26 December 2026: 49 faults planted one at a time in
   the page, four caught only once their cases were added, then 40, those four
@@ -58,6 +60,9 @@ can.
   the package's own. The page behind stays as it was. The page checks nothing
   itself. What was said of other fields is judged with it as far as it is right:
   one thing wrong keeps the package from the next.
+- **What the dialog is about, the way out and the way to finish stay in view,**
+  however many components are asked for between them. In a window too low for
+  that, as a much enlarged page's is, they go by with the rest.
 - **It is not asked where it cannot be.** A text to read, a field in a repeater
   and one that starts with an answer say why no Observation can be made of them.
   That is the package's rule, said a second time by the page: a test asks the

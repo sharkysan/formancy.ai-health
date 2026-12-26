@@ -32,8 +32,20 @@ const REFUSED = {
   model: { fields: [...demoReferral.model.fields, { key: 'mark', type: 'signature', label: 'Unterschrift' }] },
 }
 
-/** The measurements' form under another name, of whose fields the page knows nothing. */
-const MEASURED = { ...demoVitals, id: 'gate-measured', title: 'Eigene Messung' }
+/** A question asked at some length, in every language. */
+const LONG = 'Wie, womit und in welcher Lage gemessen wurde, in eigenen Worten'
+
+/** The measurements' form under another name, of whose fields the page knows nothing, and that question in it. */
+const MEASURED = {
+  ...demoVitals,
+  id: 'gate-measured',
+  title: 'Eigene Messung',
+  model: { fields: [...demoVitals.model.fields, { key: 'how', type: 'text', label: { $t: 'how.label' } }] },
+  i18n: {
+    ...demoVitals.i18n,
+    messages: Object.fromEntries(Object.entries(demoVitals.i18n.messages).map(([language, messages]) => [language, { ...messages, 'how.label': LONG }])),
+  },
+}
 
 /** What the page says of a form at first (src/own.ts). */
 const FIRST = { base: 'https://forms.example.org/fhir', status: 'draft', languages: ['fr', 'it', 'en'] }
@@ -51,6 +63,19 @@ async function keepsTheKeyboard(page, dialog) {
     await page.keyboard.press('Tab')
     if (!(await dialog.evaluate((element) => element.contains(document.activeElement) || document.activeElement === document.body)))
       return `Tab ${String(press + 1)} went to ${await describeFocus(page)}`
+  }
+  return null
+}
+
+/** Null where every one of `controls` is whole in the dialog's window with nothing over it; or which is not. */
+async function inTheDialog(controls) {
+  for (const [name, control] of Object.entries(controls)) {
+    const seen = await control.evaluate((element) => {
+      const [box, own] = [element.closest('dialog').getBoundingClientRect(), element.getBoundingClientRect()]
+      const over = document.elementFromPoint((own.left + own.right) / 2, (own.top + own.bottom) / 2)
+      return own.top >= box.top && own.bottom <= box.bottom && over !== null && element.contains(over)
+    })
+    if (!seen) return `${name} is out of view`
   }
   return null
 }
@@ -189,6 +214,12 @@ async function named({ check }, at, measured) {
   await enter(at.button(w.naming.start))
   const dialog = page.getByRole('dialog', { name: `${w.naming.heading} ${words['pressure.label']}`, exact: true })
   await dialog.waitFor()
+  const always = {
+    'what it is about': dialog.getByRole('heading', { level: 2 }),
+    'the way out': dialog.getByRole('button', { name: w.results.close, exact: true }),
+    'the way to finish': dialog.getByRole('button', { name: w.details.apply, exact: true }),
+  }
+  check('a dialog longer than the window shows what it is about, the way out and the way to finish', await inTheDialog(always))
   const { pressure } = demoVitalsContext.observations
   const inputs = (name) => dialog.getByRole('textbox', { name: w.naming[name], exact: true })
   for (const [index, { code, unit }] of [pressure, ...Object.values(pressure.components)].entries()) {
@@ -206,11 +237,11 @@ async function named({ check }, at, measured) {
   await dialog.getByRole('alert').waitFor()
   const unit = inputs('unit').nth(1)
   const led = await focused(page, unit)
-  const inView = await unit.evaluate((input) => {
-    const [box, own] = [input.closest('dialog').getBoundingClientRect(), input.getBoundingClientRect()]
-    return own.top >= box.top && own.bottom <= box.bottom
-  })
-  check('a unit forgotten keeps the dialog open, with the keyboard at its input and that in view', led ?? (inView ? null : 'its input is out of view'))
+  const asItSays = dialog.getByText(w.naming.needs.unit, { exact: true })
+  check(
+    'a unit forgotten keeps the dialog open, with the keyboard at its input, that in view and what is wrong under it',
+    led ?? (await inTheDialog({ 'its input': unit, 'what is wrong': asItSays, ...always })),
+  )
   await measured('what the package refuses of an observation')
   await unit.fill(pressure.components.diastolic.unit.code)
   await inputs('unitText').nth(1).fill(pressure.components.diastolic.unit.text)
@@ -222,6 +253,11 @@ async function named({ check }, at, measured) {
   )
   await measured('an observation with no answer yet')
   await view(at, 'fill')
+  const inset = await page.locator('.pane > .banner').evaluate((notice) => {
+    const [pane, own] = [notice.parentElement.getBoundingClientRect(), notice.getBoundingClientRect()]
+    return Math.min(own.left - pane.left, pane.right - own.right)
+  })
+  check('the notice over the form stands off the edge of the window', inset >= 8 ? null : `it stands ${String(Math.round(inset))}px off`)
   const field = (key) => page.locator('.paper').getByLabel(words[`${key}.label`])
   await field('weight').fill('80.5')
   await field('systolic').fill('141')
@@ -230,6 +266,8 @@ async function named({ check }, at, measured) {
   await measured('an Observation of the visitor’s own form')
   check('and its answers become the Observation the package makes of them in Node, byte for byte', bytes === expected ? null : 'the bytes differ')
   await view(at, 'fields')
+  const past = await page.locator('.pane').evaluate((pane) => pane.scrollWidth - pane.clientWidth)
+  check('a long question wraps in the list, and pushes no code out of it', past <= 0 ? null : `the list is ${String(past)}px wider than its place`)
 }
 
 /** The rows of the comparison, each by its linkId and how it differs, in the page's words. */

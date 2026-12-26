@@ -280,7 +280,7 @@ export const de = {
     gone: (keys) => `Diese Angaben zu Observations passen nicht mehr zu dieser Version und sind weg: ${keys}.`,
     needs: {
       code: 'Geben Sie den Code an.',
-      unit: 'Eine Zahl braucht ihre Einheit, zum Beispiel kg.',
+      unit: 'Eine Zahl braucht ihre Einheit, zum Beispiel kg oder mm[Hg].',
       category: 'Geben Sie eine Kategorie an: Die Gruppe darum hat eine, und die gälte sonst auch hier.',
       system: 'Geben Sie das Codesystem als URI ohne Leerzeichen an, zum Beispiel http://loinc.org.',
       components: 'Geben Sie mindestens einem Feld der Gruppe einen Code.',

@@ -226,8 +226,9 @@ export function measureWidth(page) {
  * policy refuses, and gate-privacy.mjs checks that it does. A guard on the
  * guard: the two measurements jsdom cannot make must have run over
  * something. Every text whose contrast axe left undecided is sorted:
- * scrolled out of its region, wholly or in part, which axe cannot see past
- * -- the tall pass brings more into view -- or a text nobody measured,
+ * scrolled out of its region, wholly or in part, or under a bar that stays
+ * at its edge, which axe cannot see past -- the tall pass brings more into
+ * view -- or a text nobody measured,
  * which fails but where gate-gradient.mjs decides it (0021). What axe left
  * undecided is kept, as axe answered, in `window.formancyGateUndecided`,
  * and each text in view comes with its index there (`at`), its markup,
@@ -241,6 +242,14 @@ export async function audit(page, target) {
     const nodes = (list, id) => list.find((rule) => rule.id === id)?.nodes ?? []
     const why = (node) => node.any?.[0]?.data?.messageKey ?? node.any?.[0]?.message ?? 'no reason given'
     const elementOf = (node) => document.querySelector(String(node.target[0]))
+    // Under what stays at the edge of a region that scrolls, as a dialog's head and foot do; what stands on such a bar is not under it.
+    const under = (element, region) =>
+      region.scrollHeight > region.clientHeight &&
+      [...region.querySelectorAll('*')].some((bar) => {
+        if (getComputedStyle(bar).position !== 'sticky' || bar.contains(element)) return false
+        const [one, other] = [element.getBoundingClientRect(), bar.getBoundingClientRect()]
+        return one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom
+      })
     // Scrolled out of its region, wholly or in part: its box cut by an ancestor that clips what overflows it.
     const clipped = (node) => {
       const element = elementOf(node)
@@ -250,6 +259,7 @@ export async function audit(page, target) {
       for (let ancestor = element.parentElement; ancestor !== null && ancestor !== document.documentElement; ancestor = ancestor.parentElement) {
         const style = getComputedStyle(ancestor)
         if (style.overflowX === 'visible' && style.overflowY === 'visible') continue
+        if (under(element, ancestor)) return true
         const outer = ancestor.getBoundingClientRect()
         ;[left, top, right, bottom] = [Math.max(left, outer.left), Math.max(top, outer.top), Math.min(right, outer.right), Math.min(bottom, outer.bottom)]
       }

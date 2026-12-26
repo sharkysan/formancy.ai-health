@@ -275,7 +275,7 @@ export const en = {
     gone: (keys) => `What you said of these fields as observations no longer applies to this version, and is gone: ${keys}.`,
     needs: {
       code: 'Enter the code.',
-      unit: 'A number needs its unit, such as kg.',
+      unit: 'A number needs its unit, such as kg or mm[Hg].',
       category: 'Choose a category: the group around it has one, which would otherwise apply here too.',
       system: 'Enter the code system as a URI without spaces, such as http://loinc.org.',
       components: 'Give at least one field of the group a code.',
