@@ -19,7 +19,7 @@ import { collectStep, expectedKeys, gateJobs, readWorkflow, validatorTestFiles }
  * publish and attach only what was pinned, npm, which nothing can undo, in a
  * job of its own and as late as it can be (0036). This holds the shape, not
  * the behaviour: a rehearsal exercises everything before those three, and
- * no release had run them as three by 23 December 2026.
+ * one release, 0.3.0, had run them as three by 26 December 2026.
  */
 const gates = readWorkflow(undefined, '.github/workflows/gates.yml')
 const ci = readWorkflow(undefined, '.github/workflows/ci.yml')

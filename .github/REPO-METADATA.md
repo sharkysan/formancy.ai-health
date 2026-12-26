@@ -133,8 +133,9 @@ admitting tags `v*` alone.
 A release reads no secret. The `npm` environment's `NPM_TOKEN` published 0.1.0
 and 0.2.0, and nothing has read it since 23 December 2026: npm takes the
 workflow's identity instead, where each package on npm is set to trust it
-([RELEASING.md](../RELEASING.md#npms-trust)). The secret is deleted once a
-release has published that way, and the environment stays, since npm's trust
+([RELEASING.md](../RELEASING.md#npms-trust)). 0.3.0 was published that way on
+26 December 2026, so the secret is the maintainer's to delete, and the
+environment stays, since npm's trust
 names it. The two jobs that ask npm for anything name it too, which
 `scripts/workflows.test.mjs` holds. Its deployment policy is a setting of the
 repository, and npm's trust one of each package, and no test here can read
