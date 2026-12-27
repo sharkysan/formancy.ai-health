@@ -15,6 +15,8 @@ export const TO_RESULT = 'to-result'
 
 interface VerdictLineProps {
   readonly verdict: Verdict
+  /** Why the one place refused is, in the page's words; undefined where there are several, or none. */
+  readonly why: string | undefined
   /** What the page says of the answers: the corpus's own, the referral's or the measurements' changed, of an example broken on purpose, or of a form of the visitor's own. */
   readonly answers: 'sample' | 'changed' | 'remeasured' | 'broken' | 'own'
   /** How many Observations are made; undefined where none are asked for, or not yet. */
@@ -36,6 +38,7 @@ interface VerdictLineProps {
 
 export function VerdictLine({
   verdict,
+  why,
   answers,
   observed,
   changed,
@@ -60,7 +63,9 @@ export function VerdictLine({
             : words.verdict.made
       : verdict.kind === 'failed'
         ? words.resources.failed
-        : words.verdict.refused[verdict.result](verdict.refusals.length)
+        : why === undefined
+          ? words.verdict.refused[verdict.result].several(verdict.refusals.length)
+          : words.verdict.refused[verdict.result].one(why)
   return (
     <div className="head" inert={covered}>
       {/* Two parts, so that a narrow window keeps the outcome in view while the page goes by, and not the sentence beside it. */}

@@ -35,9 +35,55 @@ export const it = {
   },
   home: 'A formancy.ai',
   views: { label: 'Vista', fields: 'Campi', fill: 'Compila', compare: 'Confrontare' },
-  example: { label: 'Esempio', sample: 'Richiesta di consulto', vitals: 'Misure', own: (title) => `Il vostro modulo: ${title}` },
+  example: {
+    label: 'Esempio',
+    works: 'Funziona',
+    onPurpose: 'Sbagliato di proposito',
+    own: (title) => `Il vostro modulo: ${title}`,
+    each: {
+      sample: {
+        name: 'Richiesta di consulto',
+        shows: 'Uno studio medico invia una paziente da uno specialista e compila a tal fine questo modulo.',
+        makes:
+          'Formancy Health ne fa dati nello standard HL7® FHIR®, che altri sistemi sanno leggere: il modulo stesso come Questionnaire, le risposte e la richiesta secondo CH ORF, la guida svizzera prevista per questo. Si aggiunge una lettera fittizia in PDF, in un documento di scambio a sé.',
+        look: 'Scegliete un campo per vedere che cosa diventa. Il modulo compilato si trova sotto «Compila».',
+      },
+      vitals: {
+        name: 'Misure',
+        shows: 'Uno studio medico annota peso, statura e pressione arteriosa.',
+        makes:
+          'Ogni misura diventa un’Observation: così lo standard HL7® FHIR® chiama un valore misurato, con la sua unità e un codice che dice che cosa è stato misurato. La pressione dà una sola Observation, con due numeri.',
+        look: 'Scegliete il peso, la statura o la pressione per vedere la sua Observation. Inserite altri numeri sotto «Compila».',
+      },
+      version: {
+        name: 'Versione del modulo sconosciuta',
+        shows:
+          'Questo modulo è scritto nella versione 8 del formato di formancy, che Formancy Health non conosce. Invece di indovinare che cosa potrebbe voler dire, Formancy Health rifiuta l’intero modulo, e non ne viene fatto nulla.',
+      },
+      unmapped: {
+        name: 'Regola non trasferibile',
+        shows:
+          'Questo modulo mostra la «Lingua dell’interpretariato» se serve un interprete e la lingua della paziente non è il tedesco. Finché la sua lingua non è indicata, il modulo mostra comunque il campo. Con le condizioni semplici di un Questionnaire resterebbe nascosto. Invece di riprendere la regola in modo inesatto, Formancy Health rifiuta il modulo, e non ne viene fatto nulla.',
+      },
+      ahv: {
+        name: 'Numero AVS digitato male',
+        shows:
+          'L’ultima cifra di un numero AVS è una cifra di controllo: risulta dalle altre. Nel numero di questa paziente è sbagliata, come dopo un errore di battitura. Formancy Health fa quindi tutto tranne il documento CH ORF, cioè la richiesta stessa. Qui non vedete il numero: non è nel modulo. Nell’uso reale lo fornisce il software dello studio.',
+      },
+      gln: {
+        name: 'GLN digitato male',
+        shows:
+          'Il GLN indica nella sanità un professionista o uno studio. La sua ultima cifra è una cifra di controllo, che risulta dalle altre. Nel GLN del medico richiedente è sbagliata, e Formancy Health fa quindi tutto tranne il documento CH ORF, cioè la richiesta stessa. Qui non vedete il GLN: non è nel modulo. Nell’uso reale lo fornisce il software dello studio.',
+      },
+      'not-pdfa': {
+        name: 'Lettera detta PDF/A a torto',
+        shows:
+          'PDF/A-2b è una forma di PDF per l’archiviazione. L’applicazione che consegna questa lettera dice che è in PDF/A-2b, ma è un PDF comune. Formancy Health guarda nel file, nota la contraddizione e fa tutto tranne il documento di scambio con la lettera.',
+      },
+    },
+  },
   open: {
-    button: 'Aprire un modulo',
+    button: 'Il vostro modulo',
     heading: 'Aprire il vostro modulo',
     file: 'Scegliere un file JSON',
     orLetGo: 'o rilasciarlo in un punto qualsiasi della pagina',
@@ -56,7 +102,7 @@ export const it = {
   details: {
     heading: 'Indicazioni sul Questionnaire',
     intro:
-      'Ciò che un modulo non dice di sé. Nella vostra applicazione lo fornisce la chiamata. Quali campi sono Observation, lo indicate al campo stesso, sotto «Observations».',
+      'Ciò che un modulo non dice di sé. Nella vostra applicazione lo fornisce la chiamata. Quali campi sono Observation, lo indicate al campo stesso, sotto «Observation».',
     base: 'Base dei canonici',
     baseIs: 'Un nome sotto cui stanno le vostre definizioni. Nessuno lo richiama.',
     version: 'Versione',
@@ -70,10 +116,10 @@ export const it = {
   },
   form: {
     heading: 'Il modulo',
-    sample: 'L’esempio, invariato: il controllo del validatore giudica in CI proprio queste risorse, byte per byte.',
+    sample: 'L’esempio, invariato: un validatore controlla proprio questi dati a ogni modifica di Formancy Health.',
     changed: 'Modificati da voi e non validati: la QuestionnaireResponse e il documento CH ORF.',
     remeasured: 'Modificati da voi e non validati: la QuestionnaireResponse e ogni Observation che è cambiata.',
-    broken: 'Questo esempio è sbagliato in un punto, di proposito.',
+    broken: 'Questo esempio è fatto così di proposito: qualcosa viene rifiutato.',
     own: 'Il vostro modulo. Nessun validatore controlla qui ciò che ne viene fatto.',
     undrawn: 'formancy non può disegnare questo modulo qui.',
     reset: 'Ripristina',
@@ -85,17 +131,20 @@ export const it = {
         ? 'Tutto è fatto: il Questionnaire, le risposte e un’Observation.'
         : `Tutto è fatto: il Questionnaire, le risposte e ${String(count)} Observation.`,
     refused: {
-      questionnaire: (count) => (count === 1 ? 'Nessun Questionnaire: un punto è rifiutato.' : `Nessun Questionnaire: ${String(count)} punti sono rifiutati.`),
-      response: (count) =>
-        count === 1 ? 'Nessuna QuestionnaireResponse: una risposta è rifiutata.' : `Nessuna QuestionnaireResponse: ${String(count)} risposte sono rifiutate.`,
-      observations: (count) =>
-        count === 1 ? 'Nessun’Observation: un’indicazione è rifiutata.' : `Nessun’Observation: ${String(count)} indicazioni sono rifiutate.`,
-      document: (count) =>
-        count === 1 ? 'Nessun documento CH ORF: un’indicazione è rifiutata.' : `Nessun documento CH ORF: ${String(count)} indicazioni sono rifiutate.`,
-      letter: (count) =>
-        count === 1
-          ? 'Nessun documento della lettera: un’indicazione è rifiutata.'
-          : `Nessun documento della lettera: ${String(count)} indicazioni sono rifiutate.`,
+      questionnaire: { one: (why) => `Nessun Questionnaire: ${why}`, several: (count) => `Nessun Questionnaire: ${String(count)} punti sono rifiutati.` },
+      response: {
+        one: (why) => `Nessuna QuestionnaireResponse: ${why}`,
+        several: (count) => `Nessuna QuestionnaireResponse: ${String(count)} risposte sono rifiutate.`,
+      },
+      observations: { one: (why) => `Nessun’Observation: ${why}`, several: (count) => `Nessun’Observation: ${String(count)} indicazioni sono rifiutate.` },
+      document: {
+        one: (why) => `Nessun documento CH ORF: ${why}`,
+        several: (count) => `Nessun documento CH ORF: ${String(count)} indicazioni sono rifiutate.`,
+      },
+      letter: {
+        one: (why) => `Nessun documento di scambio con la lettera: ${why}`,
+        several: (count) => `Nessun documento di scambio con la lettera: ${String(count)} indicazioni sono rifiutate.`,
+      },
     },
     own: {
       made: 'Fatto: il Questionnaire e le risposte.',
@@ -107,16 +156,16 @@ export const it = {
     toPlace: 'Al punto',
     toNextPlace: 'Al punto seguente',
   },
-  places: { form: 'Il modulo nel suo insieme', details: 'Indicazioni sul Questionnaire', context: 'Indicazioni sulla richiesta', letter: 'La lettera' },
+  places: { form: 'Il modulo nel suo insieme', details: 'Indicazioni sul Questionnaire', context: 'Dati dal software dello studio', letter: 'La lettera' },
   list: {
     heading: 'I campi',
     field: 'Campo',
-    fromForm: 'Non c’è un Questionnaire: l’elenco mostra quindi i campi del modulo.',
+    fromForm: 'Poiché non c’è alcun Questionnaire, la lista mostra i campi come sono nel modulo.',
     find: 'Cercare un campo',
     none: 'Nessun campo si chiama così.',
   },
   why: {
-    version: 'Nulla qui legge questa versione della spec dei moduli.',
+    version: 'Formancy Health non conosce questa versione del formato dei moduli.',
     unmapped: 'Il Questionnaire non ha nulla che lo dica.',
     required: 'La domanda è obbligatoria e non ha risposta.',
     bound: 'La risposta è fuori da ciò che la domanda consente.',
@@ -127,10 +176,29 @@ export const it = {
     option: 'La risposta non è una delle opzioni che la domanda offre.',
     'answer-type': 'La risposta non è del genere che la domanda richiede.',
     'language-tag': 'Questo non è un codice di lingua come si scrive qui, per esempio fr o de-CH.',
-    'check-digit': 'La cifra di controllo non corrisponde alle altre cifre.',
-    mismatch: 'Il PDF dice di sé altro da ciò che ne viene dichiarato.',
-    other: 'Il pacchetto rifiuta questo punto.',
+    'check-digit': 'La cifra di controllo di un numero è sbagliata.',
+    mismatch: 'L’applicazione dice che la lettera è in PDF/A-2b, ma il file stesso non lo dice.',
+    other: 'Formancy Health rifiuta questo punto.',
   },
+  wrongDigit: { ahvn13: 'La cifra di controllo del numero AVS è sbagliata.', gln: 'La cifra di controllo del GLN è sbagliata.' },
+  formRule: { why: 'Una regola del modulo non può essere ripresa con esattezza.', todo: 'Semplificate la regola nel modulo, o toglietela.' },
+  todo: {
+    version: (first, last) => `Formancy Health legge le versioni da ${first} a ${last}. Salvate il modulo in una di queste.`,
+    unmapped: 'Modificate questo punto del modulo, o toglietelo.',
+    required: 'Rispondete alla domanda sotto «Compila».',
+    bound: 'Modificate la risposta sotto «Compila».',
+    grammar: 'Scrivete la risposta come è richiesta: un numero intero senza decimali, un anno di quattro cifre.',
+    range: 'Modificate il valore: è troppo grande o troppo piccolo.',
+    invalid: 'Correggete il modulo e apritelo di nuovo.',
+    missing: 'Aggiungete il testo al modulo, o non richiedete la lingua sotto «Modificare le indicazioni».',
+    option: 'Scegliete una delle opzioni sotto «Compila».',
+    'answer-type': 'Rispondete di nuovo alla domanda sotto «Compila».',
+    'language-tag': 'Correggete il codice nel modulo o sotto «Modificare le indicazioni».',
+    'check-digit': 'Controllate nel software dello studio che il numero non contenga errori di battitura.',
+    mismatch: 'Dichiarate la lettera come PDF comune nella vostra applicazione, o createla come PDF/A-2b con Formancy Report.',
+    other: 'Il messaggio tecnico ne dice il motivo.',
+  },
+  wrongDetail: 'Controllate come è scritto sotto «Modificare le indicazioni»: la versione è un numero intero da 1, e la base non contiene spazi.',
   missingIn: (tag) => `Manca un testo in una lingua richiesta: ${languageName(tag, 'it')}.`,
   compare: {
     heading: 'Due versioni',
@@ -178,7 +246,7 @@ export const it = {
     earlier: (count) => (count === 1 ? '1 riga prima' : `${String(count)} righe prima`),
     later: (count) => (count === 1 ? '1 riga dopo' : `${String(count)} righe dopo`),
     more: (count) => (count === 1 ? 'E un altro rifiuto.' : `E altri ${String(count)} rifiuti.`),
-    placeInForm: 'Il punto nel modulo',
+    placeInForm: 'Così com’è nel modulo',
     translations: (count) => (count === 1 ? '1 traduzione' : `${String(count)} traduzioni`),
     long: (letters) => `mostra tutto (${letters} caratteri)`,
     copy: 'Copia il JSON',
@@ -201,8 +269,9 @@ export const it = {
     asJson: (resource) => `${resource} in JSON`,
     download: (file) => `Scarica ${file}`,
     madeBy: (maker) => `Fatto da ${maker}.`,
-    corpus: (file) => `È la voce del corpus ${file}, byte per byte.`,
-    refusedBy: (maker) => `Rifiutato da ${maker}:`,
+    corpus: (file) => `Il validatore controlla proprio questo file: ${file}.`,
+    refusedBy: (maker) => `Testo di ${maker}, in inglese:`,
+    technical: (count) => (count === 1 ? 'Messaggio tecnico' : 'Messaggi tecnici'),
     failed: 'Il pacchetto è fallito con un errore che non è un suo rifiuto, e nulla è stato fatto.',
   },
   questionnaire: { heading: 'Il Questionnaire' },
@@ -316,38 +385,20 @@ export const it = {
   },
   letter: {
     heading: 'La lettera, come documento',
-    intro: (report) =>
-      `La lettera fittizia del corpus, che Formancy Report ${report} ha reso in PDF/A-2b quando questa pagina è stata costruita. Non cambia con le vostre risposte; il Bundle di documento che la contiene è fatto qui, nel vostro browser.`,
+    is: {
+      pdf: (report) =>
+        `Una lettera fittizia, che Formancy Report ${report} ha creato per questa pagina in PDF/A-2b. Non cambia con le vostre risposte. Il documento di scambio che la contiene è fatto qui, nel vostro browser.`,
+      plain: (report) => `Una lettera fittizia, che Formancy Report ${report} ha creato per questa pagina, qui di proposito come PDF comune e non in PDF/A-2b.`,
+    },
     placement: 'Dove vanno i byte del PDF',
     data: 'Nell’allegato della DocumentReference',
     binary: 'In un Binary accanto',
-  },
-  refused: {
-    cases: {
-      version: {
-        heading: 'Un modulo in una versione della spec che nulla qui legge',
-        what: 'Il modulo dice di essere scritto nella versione 8 della spec di formancy.',
-      },
-      unmapped: {
-        heading: 'Una regola che la corrispondenza non sa dire',
-        what: 'Il modulo mostra la lingua da interpretare solo se serve un interprete e la lingua della o del paziente non è il tedesco: un != sotto &&, che un enableWhen di SDC non sa dire per una domanda senza risposta.',
-      },
-      ahv: {
-        heading: 'Un numero AVS con la cifra di controllo sbagliata',
-        what: 'La paziente porta un numero AVS la cui ultima cifra non è quella che danno le altre cifre.',
-      },
-      gln: { heading: 'Un GLN con la cifra di controllo sbagliata', what: 'Il GLN del medico termina con una cifra che le sue altre cifre non danno.' },
-      'not-pdfa': {
-        heading: 'La lettera semplice dichiarata PDF/A-2b',
-        what: 'Il PDF della lettera, disegnato senza l’opzione PDF/A di Report, è dichiarato PDF/A-2b e nomina Formancy Report come produttore; i suoi metadati non dicono PDF/A-2b.',
-      },
-    },
   },
   about: {
     heading: 'Su questa demo',
     evaluation: 'Questa demo serve a valutare il software, non a curare pazienti.',
     making: (formancy) =>
-      `I moduli sono fittizi, una richiesta di consulto e delle misure, disegnati dal renderer React di formancy ${formancy}. È il modulo a diventare il Questionnaire: ogni campo un item, la sua chiave il linkId di questo. Ogni risorsa è fatta qui, nel vostro browser, dal pacchetto indicato con essa. Un pacchetto che rifiuta dice perché in inglese: questa pagina mostra il suo rifiuto così com’è e, prima, che cosa significa.`,
+      `I moduli sono fittizi, una richiesta di consulto e delle misure, disegnati dal renderer React di formancy ${formancy}. È il modulo a diventare il Questionnaire: ogni campo un item, la sua chiave il linkId di questo. Ogni risorsa è fatta qui, nel vostro browser, dal pacchetto indicato con essa. Quando un pacchetto rifiuta, questa pagina dice che cosa significa e che cosa fare. Le parole del pacchetto, in inglese e invariate, stanno sotto «Messaggio tecnico».`,
     reading:
       'I campi sono letti dal JSON accanto, la risorsa scritta da health-questionnaire, non dal modulo: ogni item nel suo ordine e annidamento, il suo testo nella lingua di questa pagina, il suo tipo, se è obbligatorio o si ripete, le sue opzioni, quando è mostrato e, per una misura, il suo codice, la sua unità e che cosa diventa la risposta. Il resto sta solo nel JSON, tra cui se un item è di sola lettura o nascosto, la sua lunghezza, i suoi limiti e quante volte può ricevere una risposta. Solo dove il pacchetto rifiuta il modulo, l’elenco mostra i campi di questo. Questo non è un renderer FHIR e non valida nulla: Formancy Health fa Questionnaire dei moduli formancy, e non ne disegna nessuno.',
     questionnaire:

@@ -75,12 +75,13 @@ describe('the measurements, as they open', () => {
     const words = WORDS[language]
     expect(status()).toEqual([words.verdict.observed(3)])
     expect(screen.getByText(words.form.sample, { normalizer: (text) => text })).toBeDefined()
-    await toObservations(user, language)
+    // At the Observations, which they are there for: at the Questionnaire a visitor would read of everything but them (0050).
+    expect(shown(language).json).toBe(corpus('weight'))
     for (const key of ['weight', 'height', 'pressure']) {
       await user.click(within(screen.getByRole('table')).getByRole('button', { name: label(key, language) }))
       expect(shown(language).json, key).toBe(corpus(key))
       expect(
-        screen.getByText((text) => text.includes(words.resources.corpus(FILES.vitals.observation(key)))),
+        screen.getByText((text) => text.includes(words.resources.corpus(FILES.vitals.observation(key))), { normalizer: (text) => text }),
         key,
       ).toBeDefined()
     }
@@ -92,6 +93,7 @@ describe('the measurements, as they open', () => {
   test('say of each field its code, its unit and what becomes of its answer', async () => {
     const user = userEvent.setup()
     await open(user)
+    await user.click(screen.getByRole('button', { name: en.results.tabs.questionnaire }))
     const said = async (key: string) => {
       await user.click(row(key))
       const pane = screen.getByRole('region', { name: en.questionnaire.heading })
@@ -297,7 +299,7 @@ describe('an answer to a measurement', () => {
     await user.click(button(en.views.fill))
     await user.click(field('systolic'))
     fireEvent.change(field('systolic'), { target: { value: '1410' } })
-    expect(status()).toEqual([en.verdict.refused.response(1)])
+    expect(status()).toEqual([en.verdict.refused.response.one(en.why.bound)])
     fireEvent.change(field('systolic'), { target: { value: '141' } })
     expect(shown().fresh).toEqual(['"value": 141'])
     expect(screen.getByText(en.results.fresh(1))).toBeDefined()
@@ -360,7 +362,7 @@ describe('an answer to a measurement', () => {
     await open(user)
     await user.click(button(en.views.fill))
     await type(user, 'weight', '')
-    expect(status()).toEqual([en.verdict.refused.response(1)])
+    expect(status()).toEqual([en.verdict.refused.response.one(en.why.required)])
     // Where somebody typing looks stands why, and not only that there is none.
     expect(screen.getByText(en.why.required)).toBeDefined()
     expect(screen.getByText(en.observations.notMade)).toBeDefined()
@@ -368,7 +370,7 @@ describe('an answer to a measurement', () => {
     expect(screen.queryByRole('button', { name: label('weight') })).toBeNull()
     await user.click(field('systolic'))
     const pane = within(screen.getByRole('region', { name: en.observations.heading }))
-    expect(pane.getByRole('listitem').textContent).toContain(`${label('weight')}: ${en.why.required}`)
+    expect(pane.getAllByRole('listitem')[0]?.textContent).toContain(`${label('weight')}: ${en.why.required}`)
     await user.click(pane.getByRole('button', { name: label('weight') }))
     expect(document.activeElement).toBe(pane.getByRole('heading', { name: label('weight') }))
     await user.click(button(en.verdict.toPlace))
@@ -382,7 +384,7 @@ describe('an answer to a measurement', () => {
     await user.click(button(en.views.fill))
     for (const key of ['weight', 'height', 'systolic', 'diastolic']) {
       fireEvent.change(field(key), { target: { value: '-1' } })
-      expect(status(), key).toEqual([en.verdict.refused.response(1)])
+      expect(status(), key).toEqual([en.verdict.refused.response.one(en.why.bound)])
       expect(screen.getByText(en.why.bound)).toBeDefined()
       await user.click(button(en.form.reset))
     }

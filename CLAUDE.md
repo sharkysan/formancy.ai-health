@@ -417,7 +417,9 @@ it:
   test runs it (0041). Beside the referral it opens synthetic measurements,
   and shows the Observation the chosen field's answer is in (0047); which
   fields of a visitor's own form are observations they say at the field, and
-  the package judges it before the dialog closes (0048).
+  the package judges it before the dialog closes (0048). An example says what
+  it shows to somebody who knows neither FHIR nor the product; a refusal says
+  what is wrong and what to do, the package's own words folded under it (0050).
 - **Its suite**, in the `test` job, in jsdom: the first resources the
   corpus's entries byte for byte, the Questionnaire read out from the
   bytes the page shows and never from the form (0013), but where it is

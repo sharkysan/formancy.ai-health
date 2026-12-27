@@ -776,7 +776,7 @@
       ]
     },
     "0038": {
-      "reviewed": "sha256:ceeb346a9608afe1c566ea1444205986b539beaf7492f5a93be9acbc0fd96e00",
+      "reviewed": "sha256:83fd4a90e579fbfe0022edce9db753e525eadb4686c0fbb4d1da5f3d2a90cdba",
       "limitations": [
         {
           "area": "demo",
@@ -790,7 +790,7 @@
         },
         {
           "area": "demo",
-          "says": "The demo says what a refusal means in its own words, in four languages, for the rules its form and its examples reach; of any other rule it says only that the package refuses, and shows the package's own message, in English.",
+          "says": "The demo says what a refusal means and what to do about it in its own words, in four languages, for the rules its form and its examples reach; of any other rule it says only that the package refuses, and sends the reader to the package's own message, in English, folded under it.",
           "heldBy": "apps/demo/src/field-list.test.tsx"
         }
       ]
@@ -972,6 +972,21 @@
         {
           "area": "documents",
           "says": "A narrative in a resource the host hands over goes into the document as the host wrote it: nothing here reads its XHTML or holds it to the markup R4 allows."
+        }
+      ]
+    },
+    "0050": {
+      "reviewed": "sha256:a69a8368255f6d754682d6b4dd44b0851d748c834ca5d08958f3c51aca57e093",
+      "limitations": [
+        {
+          "area": "demo",
+          "says": "The demo's advice on a refusal is one sentence for each rule, which does not know the form: it can say to change a rule that has to stay as it is, and the package's own message, one press away, says where.",
+          "heldBy": "apps/demo/src/why.test.ts"
+        },
+        {
+          "area": "demo",
+          "says": "Three of the demo's examples that are wrong on purpose cannot be put right in the page: their numbers and the letter come from the application it plays, and it does not show the numbers.",
+          "heldBy": "apps/demo/src/examples.test.ts"
         }
       ]
     }

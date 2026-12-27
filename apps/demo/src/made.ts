@@ -93,13 +93,13 @@ function placedOf(verdict: Verdict, { form, questionnaireContext: { observations
   })
 }
 
-/** Where the page goes when `opened` is chosen: the result that is refused, at the first place it is, or the Questionnaire at the first field. */
+/** Where the page goes when `opened` is chosen: the result that is refused, at the first place it is; or what is made, at the first field: of the measurements the Observations, which they are there for (0050), of any other the Questionnaire. */
 export function firstPlace(opened: Opened, placement: Placement): { readonly result: ResultId; readonly place: Place } {
   const verdict = verdictOf(resultsOf(opened, opened.sample.answers, placement).results)
   const { form } = opened.sample
   const [first] = placedOf(verdict, opened.sample)
   return {
-    result: verdict.kind === 'made' ? 'questionnaire' : verdict.result,
+    result: verdict.kind !== 'made' ? verdict.result : opened.id === 'vitals' ? 'observations' : 'questionnaire',
     place: first?.place ?? { kind: 'field', key: rowsOf(undefined, form, '')[0]?.key ?? '' },
   }
 }

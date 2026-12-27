@@ -164,7 +164,7 @@ describe('a form of one’s own', () => {
       { key: 'b', type: 'signatur', label: 'Berta' },
     ]
     await paste(user, { specVersion: '7', id: 'broken', title: 'Kaputt', model: { fields } })
-    expect(verdict()).toEqual([en.verdict.refused.questionnaire(1)])
+    expect(verdict()).toEqual([en.verdict.refused.questionnaire.one(en.why.invalid)])
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Berta', description: en.why.invalid }))
     await user.click(button(en.views.fill))
     expect(screen.getByText(en.form.undrawn)).toBeDefined()
@@ -305,7 +305,7 @@ describe('a form of one’s own', () => {
       read(JSON.stringify(mine))
       await Promise.resolve()
     })
-    expect(verdict()).toEqual([en.verdict.refused.document(1)])
+    expect(verdict()).toEqual([en.verdict.refused.document.one(en.wrongDigit.gln)])
   })
 
   // Gone to an example to compare, a person's own form is a choice away and
@@ -317,7 +317,7 @@ describe('a form of one’s own', () => {
     expect(within(choice()).queryByRole('option', { name: /Your form/ })).toBeNull()
     await paste(user, mine)
     await user.selectOptions(choice(), 'gln')
-    expect(verdict()).toEqual([en.verdict.refused.document(1)])
+    expect(verdict()).toEqual([en.verdict.refused.document.one(en.wrongDigit.gln)])
     await user.selectOptions(choice(), 'own')
     expect(json(en.questionnaire.heading)).toMatchObject({ title: 'Mein Formular' })
     await user.click(button(en.views.fill))
@@ -411,7 +411,7 @@ describe('what is said beside it', () => {
     await user.clear(field(en.details.languages))
     await user.type(field(en.details.languages), 'deutsch!')
     await user.click(button(en.details.apply))
-    expect(verdict()).toEqual([en.verdict.refused.questionnaire(1)])
+    expect(verdict()).toEqual([en.verdict.refused.questionnaire.one(en.why['language-tag'])])
     await user.click(button(en.verdict.toPlace))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: en.places.details, description: en.why['language-tag'] }))
     await user.click(within(screen.getByRole('region', { name: en.questionnaire.heading })).getByRole('button', { name: en.details.change }))

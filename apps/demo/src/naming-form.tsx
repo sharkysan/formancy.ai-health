@@ -11,11 +11,12 @@ import type { FormSchema } from '@formancy/spec'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AskedField } from './asked-field.js'
 import { Dialog } from './dialog.js'
-import { whyOf } from './field-list.js'
 import { BLANK, definitionOf, inputOf, judged, namedWith, saidOf, typedOf, type InputName, type Nameable, type Typed } from './naming.js'
 import { useNarrow } from './narrow.js'
 import { MAKERS } from './results.js'
 import { placeOf } from './rows.js'
+import { Technical } from './technical.js'
+import { meaningOf, whyOf } from './why.js'
 import type { Words } from './words/index.js'
 
 interface NamingFormProps {
@@ -184,7 +185,7 @@ function Text({ told, value, onValue }: { readonly told: object; readonly value:
   return <input value={value} spellCheck={false} autoComplete="off" {...told} onChange={(event) => onValue(event.target.value)} />
 }
 
-/** What the package refuses, in its own words; and in the page's too, with whose it is, where it is about no input here. */
+/** What the package refuses that is about no input here, in the page's words, with whose it is; and all of it in the package's own, folded. */
 function Refused({
   form,
   of,
@@ -192,27 +193,25 @@ function Refused({
   labelOf,
   words,
 }: Pick<NamingFormProps, 'form' | 'labelOf' | 'words'> & { readonly of: Nameable; readonly refused: readonly Refusal[] }) {
+  // One about an input is said at it, where the keyboard goes.
+  const elsewhere = refused.filter(({ path }) => inputOf(path, of) === undefined)
   return (
-    <div role="alert" className="theirs">
-      <p>{words.resources.refusedBy(MAKERS.observations)}</p>
-      <ul>
-        {refused.map((refusal) => {
-          const place = placeOf(refusal.path, form, 'questionnaire')
-          return (
-            <li key={`${refusal.rule} ${refusal.path}`}>
-              {inputOf(refusal.path, of) !== undefined ? null : (
-                <p className="wrong">
-                  {place.kind === 'field' && place.key !== of.key ? <>{labelOf(place.key)}: </> : null}
-                  {whyOf(refusal, true, words)}
-                </p>
-              )}
-              <p lang="en">
-                <code>{refusal.rule}</code> {refusal.message}
+    <div className="theirs">
+      {elsewhere.length === 0 ? null : (
+        <div role="alert">
+          {elsewhere.map((refusal) => {
+            const place = placeOf(refusal.path, form, 'questionnaire')
+            const { why, todo } = meaningOf(refusal, true, words)
+            return (
+              <p key={`${refusal.rule} ${refusal.path}`} className="wrong">
+                {place.kind === 'field' && place.key !== of.key ? <>{labelOf(place.key)}: </> : null}
+                {why} {todo}
               </p>
-            </li>
-          )
-        })}
-      </ul>
+            )
+          })}
+        </div>
+      )}
+      <Technical maker={MAKERS.observations} refusals={refused} words={words} />
     </div>
   )
 }

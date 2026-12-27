@@ -57,9 +57,8 @@ export async function corpusBytes() {
   return { files: Object.fromEntries(entries.map((entry) => [entry.file, core.writeJson(entry.resource)])), pdf }
 }
 
-/** The rules a list of refusals shows, each its item's `<code>`, whether or not the window has room to show it. */
-const rulesIn = (region) =>
-  region.getByRole('listitem', { includeHidden: true }).evaluateAll((items) => items.map((item) => item.querySelector('code')?.textContent))
+/** The rules a result is refused for, as the package's own words say them, folded under the page's or not (0050). */
+const rulesIn = (region) => region.locator('details li > code').allTextContents()
 
 /**
  * The role each field of the demo's form is drawn with, by its key: what a
@@ -300,7 +299,7 @@ async function anotherLanguage({ check }, at, changed) {
  */
 async function seenFromTheForm(at) {
   const { page, w } = at
-  const said = [['the verdict', page.getByText(w.verdict.refused.response(1), { exact: true })]]
+  const said = [['the verdict', page.getByText(w.verdict.refused.response.one(w.why.required), { exact: true })]]
   if (!at.narrow) said.push(['the refusal', at.detail('response').getByRole('listitem')])
   for (const [name, control] of [
     ['first field', at.question()],
@@ -325,14 +324,14 @@ async function clear({ check }, at, measured) {
   await at.question().focus()
   await page.keyboard.press('Control+A')
   await page.keyboard.press('Backspace')
-  await page.getByText(w.verdict.refused.response(1), { exact: true }).waitFor()
+  await page.getByText(w.verdict.refused.response.one(w.why.required), { exact: true }).waitFor()
   const rules = await rulesIn(at.detail('response'))
   // formancy 0.15.0's renderer keeps status regions of its own in the
   // form, silent here: the page's is the only one that speaks.
   const speaking = (await page.getByRole('status').allTextContents()).filter((text) => text !== '')
   check(
     'and the page says so once, politely, to a screen reader',
-    speaking.length === 1 && speaking[0] === w.verdict.refused.response(1) ? null : `the statuses say ${JSON.stringify(speaking)}`,
+    speaking.length === 1 && speaking[0] === w.verdict.refused.response.one(w.why.required) ? null : `the statuses say ${JSON.stringify(speaking)}`,
   )
   check('and seen from the form, from its first field to its last control', await seenFromTheForm(at))
   await measured('refused')
@@ -416,11 +415,32 @@ const REFUSED = {
   'not-pdfa': ['letter', 'mismatch'],
 }
 
-/** Each example broken on purpose, chosen by its name: refused by its package, for its rule, the row it stands at chosen; and the sample again. */
+/** Why each is refused, in the page's words `w`: by its rule, but for the two that are a number's check digit, which say whose, and for a rule of the form. */
+const whyIn = (w, id, rule) => ({ ahv: w.wrongDigit.ahvn13, gln: w.wrongDigit.gln, unmapped: w.formRule.why })[id] ?? w.why[rule]
+
+/**
+ * The package's own words of the refusal shown, from the keyboard: folded
+ * until they are asked for, then in view, and folded again (0050). Null, or
+ * what is not so.
+ */
+async function theirOwnWords(at, result, rule, measured) {
+  const its = at.detail(result)
+  const [fold, words] = [its.getByText(at.w.resources.technical(1), { exact: true }), its.getByText(rule, { exact: true })]
+  if (await words.isVisible()) return 'they stand open before anybody asks'
+  await enter(fold)
+  if (!(await words.isVisible())) return 'asked for, they do not show'
+  await words.scrollIntoViewIfNeeded()
+  await measured('the package’s own words asked for')
+  await enter(fold)
+  return (await words.isVisible()) ? 'they do not fold again' : null
+}
+
+/** Each example broken on purpose, chosen by its name: what it shows over the list, refused by its package, for its rule, the row it stands at chosen; and the sample again. */
 async function onPurpose({ check }, at, measured) {
   const { page, w } = at
   const chooser = page.getByRole('combobox', { name: w.example.label, exact: true })
   const wrong = []
+  let own = 'no example was opened to ask them of'
   for (const id of at.examples.filter((each) => each !== 'sample' && each !== 'vitals')) {
     const [result, rule] = REFUSED[id] ?? []
     if (result === undefined) {
@@ -428,11 +448,12 @@ async function onPurpose({ check }, at, measured) {
       continue
     }
     await chooser.selectOption(id)
-    await page.getByText(w.verdict.refused[result](1), { exact: true }).waitFor()
+    await page.getByText(w.verdict.refused[result].one(whyIn(w, id, rule)), { exact: true }).waitFor()
     const rules = await rulesIn(at.detail(result))
     const row = page.getByRole('table').locator('tr:has(button[aria-current="true"]) + tr')
     const why = (await row.count()) === 1 ? await row.innerText() : 'nothing'
-    if (rules.join() !== rule || why.trim() !== w.why[rule])
+    if (!(await page.getByText(w.example.each[id].shows, { exact: true }).isVisible())) wrong.push(`${id}: nothing says what it shows`)
+    if (rules.join() !== rule || why.trim() !== whyIn(w, id, rule))
       wrong.push(`${id}: ${rules.join(', ') || 'no rule'}, and under the row chosen ${JSON.stringify(why)}`)
     if (id !== 'unmapped') continue
     await measured('an example refused')
@@ -441,14 +462,16 @@ async function onPurpose({ check }, at, measured) {
     const drawn = await linesDrawn(place, 'chosen')
     if (!drawn.text.includes('"cel":') || !drawn.inView) wrong.push(`${id}: the rule's line in the form is ${drawn.inView ? 'another' : 'out of view'}`)
     if (at.narrow) await measured('an example refused, the result over the list')
+    own = await theirOwnWords(at, result, rule, measured)
     await putAway(at)
   }
   await chooser.selectOption('sample')
   await page.getByText(w.verdict.made, { exact: true }).waitFor()
   check(
-    'each example broken on purpose is refused by its package, for its rule, and the page says why at the row it is about',
+    'each example broken on purpose says what it shows, is refused by its package, for its rule, and the page says why at the row it is about',
     wrong.length === 0 ? null : wrong.join('; '),
   )
+  check('the package’s own words stand folded under the page’s, and the keyboard opens and folds them', own)
 }
 
 /**

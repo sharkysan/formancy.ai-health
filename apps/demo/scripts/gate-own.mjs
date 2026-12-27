@@ -234,7 +234,7 @@ async function named({ check }, at, measured) {
   }
   await dialog.getByRole('combobox', { name: w.naming.category, exact: true }).selectOption(pressure.category)
   await enter(dialog.getByRole('button', { name: w.details.apply, exact: true }))
-  await dialog.getByRole('alert').waitFor()
+  await dialog.getByText(w.resources.technical(1), { exact: true }).waitFor()
   const unit = inputs('unit').nth(1)
   const led = await focused(page, unit)
   const asItSays = dialog.getByText(w.naming.needs.unit, { exact: true })

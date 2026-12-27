@@ -68,6 +68,51 @@ describe("the page's words", () => {
     for (const language of LANGUAGES) expect(WORDS[language].lead, language).toMatch(/HL7® FHIR®/)
   })
 
+  // A sentence that sends a visitor to «Compilare» where the control says
+  // «Compila» sends them nowhere: what is quoted is what a control, a result
+  // or a field of the referral is called, in the page's language.
+  test('quote only what the page or its form calls something, where they say what to do', () => {
+    const referral = sampleOf().form.i18n?.messages
+    for (const language of LANGUAGES) {
+      const words = WORDS[language]
+      const called = [
+        ...Object.values(words.views),
+        ...Object.values(words.results.tabs),
+        words.details.change,
+        words.resources.technical(1),
+        ...Object.values(referral?.[language] ?? {}).map((text) => String(text).replaceAll("'", '’')),
+      ]
+      const said = [...texts([words.example.each, words.todo, words.wrongDetail, words.formRule]), words.about.making('0'), words.details.intro]
+      const quoted = said.flatMap((text) =>
+        [...text.matchAll(/„([^“]+)“|“([^”]+)”|«\u00a0([^»]+)\u00a0»|«([^»]+)»/g)].map(
+          (found) =>
+            found
+              .slice(1)
+              .find((part) => part !== undefined)
+              ?.trim() ?? '',
+        ),
+      )
+      expect(quoted.length, language).toBeGreaterThan(8)
+      expect(
+        quoted.filter((name) => !called.includes(name)),
+        language,
+      ).toEqual([])
+    }
+  })
+
+  // The chooser is as wide as its longest name, and on a phone it is cut:
+  // two examples whose names begin alike would then be one.
+  test('name each example shortly, and no two alike, in every language', () => {
+    for (const language of LANGUAGES) {
+      const names = Object.values(WORDS[language].example.each).map(({ name }) => name)
+      expect(
+        names.filter((name) => name.length > 32),
+        language,
+      ).toEqual([])
+      expect(new Set(names.map((name) => name.slice(0, 12))).size, language).toBe(names.length)
+    }
+  })
+
   // "Never call it open source" (CLAUDE.md): the phrase may stand only
   // where the page says it is not, as NOTICE does. index.html's
   // description is what a search engine shows of the page (0018), so it
@@ -238,23 +283,25 @@ describe("the page's words", () => {
   test('say of each result that it is not made, and how often it is refused, differently for one and for several', () => {
     for (const language of LANGUAGES) {
       const { refused } = WORDS[language].verdict
-      const said = RESULTS.flatMap((result) => [refused[result](1), refused[result](3)])
+      const said = RESULTS.flatMap((result) => [refused[result].one('x'), refused[result].several(3)])
       expect(new Set(said).size, language).toBe(2 * RESULTS.length)
       expect(
-        RESULTS.filter((result) => !refused[result](3).includes('3')),
+        RESULTS.filter((result) => !refused[result].several(3).includes('3')),
         language,
       ).toEqual([])
     }
   })
 
-  // The first thing on the page that names the standard is its lead, with
-  // HL7's marks (0003): a word of the page's that stands above it and named
-  // it bare would be the first.
-  test('name the standard nowhere above the lead', () => {
+  // The first thing on the page that names the standard names it with HL7's
+  // marks (0003): what an example shows stands over the lead (0050), and a
+  // word of the page's above it that named the standard bare would be the first.
+  test('name the standard above the lead only with its marks', () => {
     for (const language of LANGUAGES) {
-      const { home, title, views, example, form, verdict, list, readOut, why, places } = WORDS[language]
+      const { home, title, views, example, form, verdict, list, readOut, why, wrongDigit, todo, places } = WORDS[language]
       expect(
-        texts([home, title, views, example, form, verdict, list, readOut, why, places]).filter((text) => /HL7|FHIR/.test(text)),
+        texts([home, title, views, example, form, verdict, list, readOut, why, wrongDigit, todo, places]).filter((text) =>
+          /HL7|FHIR/.test(text.replaceAll('HL7® FHIR®', '')),
+        ),
         language,
       ).toEqual([])
     }

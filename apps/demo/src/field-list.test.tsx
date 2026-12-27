@@ -57,7 +57,6 @@ function List({ refused = [], made = true }: { readonly refused?: readonly Place
       }}
       find={find}
       onFind={setFind}
-      example="sample"
       gone={[]}
       words={en}
     />

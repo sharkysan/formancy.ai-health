@@ -9,13 +9,59 @@ export const de = {
   title: 'Formancy Health – Demo',
   lead: 'Formancy Health exportiert formancy-Formulare, die Antworten einer Person darauf und die PDFs von Formancy Report als Ressourcen des HL7® FHIR®-Standards, zugeschnitten auf die Profile eines Landes: bisher CH Core und CH ORF der Schweiz. Hier läuft es in Ihrem Browser, an einer erfundenen Zuweisung, an erfundenen Messwerten oder an Ihrem eigenen Formular.',
   banner:
-    'Diese Demo läuft mit erfundenen Daten, und echte Patientendaten gehören nicht hinein. Was Sie eingeben oder öffnen, wird hier in Ihrem Browser in FHIR-Ressourcen umgewandelt: Diese Seite sendet es nirgendwohin und behält nichts davon. Laden Sie die Seite neu oder schliessen Sie sie, ist es weg.',
+    'Diese Demo läuft mit erfundenen Daten, und echte Patientendaten gehören nicht hinein. Was Sie eingeben oder öffnen, wird hier in Ihrem Browser in FHIR-Ressourcen umgewandelt: Diese Seite sendet es nirgendwohin und behält nichts davon. Wenn Sie die Seite neu laden oder schliessen, ist es weg.',
   formancy: { 'form.submit': 'Zu den Ressourcen' },
   home: 'Zu formancy.ai',
   views: { label: 'Ansicht', fields: 'Felder', fill: 'Ausfüllen', compare: 'Vergleichen' },
-  example: { label: 'Beispiel', sample: 'Zuweisung', vitals: 'Messwerte', own: (title) => `Ihr Formular: ${title}` },
+  example: {
+    label: 'Beispiel',
+    works: 'Funktioniert',
+    onPurpose: 'Absichtlich falsch',
+    own: (title) => `Ihr Formular: ${title}`,
+    each: {
+      sample: {
+        name: 'Zuweisung',
+        shows: 'Eine Praxis weist eine Patientin einer Fachperson zu und füllt dafür dieses Formular aus.',
+        makes:
+          'Formancy Health macht daraus Daten im HL7® FHIR®-Standard, die andere Systeme lesen können: das Formular selbst als Questionnaire, die Antworten und die Zuweisung nach CH ORF, dem Schweizer Leitfaden dafür. Dazu kommt ein erfundener Brief als PDF, verpackt in ein eigenes Austauschdokument.',
+        look: 'Wählen Sie ein Feld, um zu sehen, was daraus wird. Das ausgefüllte Formular finden Sie unter „Ausfüllen“.',
+      },
+      vitals: {
+        name: 'Messwerte',
+        shows: 'Eine Praxis hält Körpergewicht, Grösse und Blutdruck fest.',
+        makes:
+          'Aus jeder Messung entsteht eine Observation: So nennt der HL7® FHIR®-Standard einen Messwert mit seiner Einheit und einem Code, der sagt, was gemessen wurde. Der Blutdruck ergibt eine einzige Observation mit zwei Zahlen.',
+        look: 'Wählen Sie das Gewicht, die Grösse oder den Blutdruck, um die Observation dazu zu sehen. Andere Zahlen geben Sie unter „Ausfüllen“ ein.',
+      },
+      version: {
+        name: 'Unbekannte Formularversion',
+        shows:
+          'Dieses Formular ist in Version 8 des formancy-Formats geschrieben, und diese Version kennt Formancy Health nicht. Statt zu raten, was gemeint sein könnte, lehnt Formancy Health das ganze Formular ab, und es entsteht nichts daraus.',
+      },
+      unmapped: {
+        name: 'Nicht übertragbare Regel',
+        shows:
+          'Dieses Formular zeigt die „Sprache für das Dolmetschen“, wenn Dolmetschen nötig ist und die Sprache der Patientin nicht Deutsch ist. Ist ihre Sprache noch nicht angegeben, zeigt das Formular das Feld auch. Mit den einfachen Bedingungen eines Questionnaires bliebe es verborgen. Statt die Regel ungenau zu übertragen, lehnt Formancy Health das Formular ab, und es entsteht nichts daraus.',
+      },
+      ahv: {
+        name: 'AHV-Nummer mit Tippfehler',
+        shows:
+          'Die letzte Ziffer einer AHV-Nummer ist eine Prüfziffer: Sie ergibt sich aus den übrigen. Bei der Nummer dieser Patientin stimmt sie nicht, wie nach einem Tippfehler. Formancy Health erstellt darum alles ausser dem CH-ORF-Dokument, also der Zuweisung selbst. Die Nummer sehen Sie hier nicht: Sie steht nicht im Formular. Im echten Einsatz liefert sie die Praxissoftware.',
+      },
+      gln: {
+        name: 'GLN mit Tippfehler',
+        shows:
+          'Die GLN bezeichnet im Gesundheitswesen eine Fachperson oder eine Praxis. Ihre letzte Ziffer ist eine Prüfziffer, die sich aus den übrigen ergibt. Bei der GLN des zuweisenden Arztes stimmt sie nicht, und Formancy Health erstellt darum alles ausser dem CH-ORF-Dokument, also der Zuweisung selbst. Die GLN sehen Sie hier nicht: Sie steht nicht im Formular. Im echten Einsatz liefert sie die Praxissoftware.',
+      },
+      'not-pdfa': {
+        name: 'Brief mit falscher PDF/A-Angabe',
+        shows:
+          'PDF/A-2b ist eine Form von PDF für die Archivierung. Die Anwendung, die diesen Brief übergibt, nennt ihn PDF/A-2b, er ist aber ein gewöhnliches PDF. Formancy Health liest in der Datei nach, bemerkt den Widerspruch und erstellt alles ausser dem Austauschdokument mit dem Brief.',
+      },
+    },
+  },
   open: {
-    button: 'Formular öffnen',
+    button: 'Eigenes Formular',
     heading: 'Ihr Formular öffnen',
     file: 'JSON-Datei wählen',
     orLetGo: 'oder irgendwo auf der Seite loslassen',
@@ -47,10 +93,10 @@ export const de = {
   },
   form: {
     heading: 'Das Formular',
-    sample: 'Beispiel, unverändert: Das Validator-Gate der CI prüft genau diese Ressourcen, Byte für Byte.',
+    sample: 'Beispiel, unverändert: Ein Validator prüft genau diese Daten bei jeder Änderung an Formancy Health.',
     changed: 'Von Ihnen geändert und nicht validiert: QuestionnaireResponse und CH-ORF-Dokument.',
     remeasured: 'Von Ihnen geändert und nicht validiert: die QuestionnaireResponse und jede Observation, die sich geändert hat.',
-    broken: 'Dieses Beispiel ist mit Absicht an einer Stelle falsch.',
+    broken: 'Dieses Beispiel ist mit Absicht so gemacht: Etwas daran wird abgelehnt.',
     own: 'Ihr Formular. Was daraus entsteht, prüft hier kein Validator.',
     undrawn: 'formancy kann dieses Formular hier nicht zeichnen.',
     reset: 'Zurücksetzen',
@@ -62,16 +108,17 @@ export const de = {
         ? 'Alles erstellt: Questionnaire, Antworten und eine Observation.'
         : `Alles erstellt: Questionnaire, Antworten und ${String(count)} Observations.`,
     refused: {
-      questionnaire: (count) =>
-        count === 1 ? 'Kein Questionnaire: Eine Stelle wird abgelehnt.' : `Kein Questionnaire: ${String(count)} Stellen werden abgelehnt.`,
-      response: (count) =>
-        count === 1 ? 'Keine QuestionnaireResponse: Eine Antwort wird abgelehnt.' : `Keine QuestionnaireResponse: ${String(count)} Antworten werden abgelehnt.`,
-      observations: (count) =>
-        count === 1 ? 'Keine Observations: Eine Angabe wird abgelehnt.' : `Keine Observations: ${String(count)} Angaben werden abgelehnt.`,
-      document: (count) =>
-        count === 1 ? 'Kein CH-ORF-Dokument: Eine Angabe wird abgelehnt.' : `Kein CH-ORF-Dokument: ${String(count)} Angaben werden abgelehnt.`,
-      letter: (count) =>
-        count === 1 ? 'Kein Dokument des Briefs: Eine Angabe wird abgelehnt.' : `Kein Dokument des Briefs: ${String(count)} Angaben werden abgelehnt.`,
+      questionnaire: { one: (why) => `Kein Questionnaire: ${why}`, several: (count) => `Kein Questionnaire: ${String(count)} Stellen werden abgelehnt.` },
+      response: {
+        one: (why) => `Keine QuestionnaireResponse: ${why}`,
+        several: (count) => `Keine QuestionnaireResponse: ${String(count)} Antworten werden abgelehnt.`,
+      },
+      observations: { one: (why) => `Keine Observations: ${why}`, several: (count) => `Keine Observations: ${String(count)} Angaben werden abgelehnt.` },
+      document: { one: (why) => `Kein CH-ORF-Dokument: ${why}`, several: (count) => `Kein CH-ORF-Dokument: ${String(count)} Angaben werden abgelehnt.` },
+      letter: {
+        one: (why) => `Kein Austauschdokument mit dem Brief: ${why}`,
+        several: (count) => `Kein Austauschdokument mit dem Brief: ${String(count)} Angaben werden abgelehnt.`,
+      },
     },
     own: {
       made: 'Erstellt: Questionnaire und Antworten.',
@@ -83,17 +130,17 @@ export const de = {
     toPlace: 'Zur Stelle',
     toNextPlace: 'Zur nächsten Stelle',
   },
-  places: { form: 'Das Formular als Ganzes', details: 'Angaben zum Questionnaire', context: 'Angaben zur Zuweisung', letter: 'Der Brief' },
+  places: { form: 'Das Formular als Ganzes', details: 'Angaben zum Questionnaire', context: 'Angaben aus der Praxissoftware', letter: 'Der Brief' },
   list: {
     heading: 'Die Felder',
     field: 'Feld',
-    fromForm: 'Es gibt keinen Questionnaire. Die Liste zeigt darum die Felder des Formulars.',
+    fromForm: 'Weil es keinen Questionnaire gibt, zeigt die Liste die Felder, wie sie im Formular stehen.',
     find: 'Feld suchen',
     none: 'Kein Feld heisst so.',
   },
   why: {
-    version: 'Nichts hier liest diese Version der Formular-Spec.',
-    unmapped: 'Dafür gibt es im Questionnaire nichts Entsprechendes.',
+    version: 'Formancy Health kennt diese Version des Formularformats nicht.',
+    unmapped: 'Im Questionnaire gibt es dafür nichts Entsprechendes.',
     required: 'Die Frage ist Pflicht und hat keine Antwort.',
     bound: 'Die Antwort liegt ausserhalb dessen, was die Frage zulässt.',
     grammar: 'Die Angabe hat nicht die Form, die ihr Typ verlangt.',
@@ -103,10 +150,29 @@ export const de = {
     option: 'Die Antwort ist keine der Optionen, die die Frage bietet.',
     'answer-type': 'Die Antwort ist nicht von der Art, die die Frage verlangt.',
     'language-tag': 'Das ist kein Sprachkürzel, wie es hier geschrieben wird, zum Beispiel fr oder de-CH.',
-    'check-digit': 'Die Prüfziffer passt nicht zu den übrigen Ziffern.',
-    mismatch: 'Das PDF sagt von sich etwas anderes, als von ihm erklärt wird.',
-    other: 'Das Paket lehnt diese Stelle ab.',
+    'check-digit': 'Die Prüfziffer einer Nummer stimmt nicht.',
+    mismatch: 'Die Anwendung nennt den Brief PDF/A-2b, in der Datei selbst steht das aber nicht.',
+    other: 'Formancy Health lehnt diese Stelle ab.',
   },
+  wrongDigit: { ahvn13: 'Die Prüfziffer der AHV-Nummer stimmt nicht.', gln: 'Die Prüfziffer der GLN stimmt nicht.' },
+  formRule: { why: 'Eine Regel des Formulars lässt sich nicht genau übertragen.', todo: 'Vereinfachen Sie die Regel im Formular, oder nehmen Sie sie heraus.' },
+  todo: {
+    version: (first, last) => `Formancy Health liest die Versionen ${first} bis ${last}. Speichern Sie das Formular in einer davon.`,
+    unmapped: 'Ändern Sie diese Stelle im Formular, oder nehmen Sie sie heraus.',
+    required: 'Beantworten Sie die Frage unter „Ausfüllen“.',
+    bound: 'Ändern Sie die Antwort unter „Ausfüllen“.',
+    grammar: 'Schreiben Sie die Antwort so, wie sie verlangt ist: eine ganze Zahl ohne Komma, ein Jahr mit vier Ziffern.',
+    range: 'Ändern Sie den Wert: Er ist zu gross oder zu klein.',
+    invalid: 'Korrigieren Sie das Formular und öffnen Sie es noch einmal.',
+    missing: 'Ergänzen Sie den Text im Formular, oder verlangen Sie die Sprache unter „Angaben ändern“ nicht.',
+    option: 'Wählen Sie unter „Ausfüllen“ eine der Optionen.',
+    'answer-type': 'Beantworten Sie die Frage unter „Ausfüllen“ neu.',
+    'language-tag': 'Korrigieren Sie das Kürzel im Formular oder unter „Angaben ändern“.',
+    'check-digit': 'Prüfen Sie die Nummer in der Praxissoftware auf einen Tippfehler.',
+    mismatch: 'Geben Sie den Brief in Ihrer Anwendung als gewöhnliches PDF an, oder erstellen Sie ihn mit Formancy Report als PDF/A-2b.',
+    other: 'Den Grund nennt die technische Meldung.',
+  },
+  wrongDetail: 'Prüfen Sie die Schreibweise unter „Angaben ändern“: Die Version ist eine ganze Zahl ab 1, und die Basis hat kein Leerzeichen.',
   missingIn: (tag) => `Ein Text fehlt in einer verlangten Sprache: ${languageName(tag, 'de-CH')}.`,
   compare: {
     heading: 'Zwei Versionen',
@@ -155,7 +221,7 @@ export const de = {
     earlier: (count) => (count === 1 ? '1 Zeile davor' : `${String(count)} Zeilen davor`),
     later: (count) => (count === 1 ? '1 Zeile danach' : `${String(count)} Zeilen danach`),
     more: (count) => (count === 1 ? 'Und eine weitere Ablehnung.' : `Und ${String(count)} weitere Ablehnungen.`),
-    placeInForm: 'Die Stelle im Formular',
+    placeInForm: 'So steht es im Formular',
     translations: (count) => (count === 1 ? '1 Übersetzung' : `${String(count)} Übersetzungen`),
     long: (letters) => `ganz zeigen (${letters} Zeichen)`,
     copy: 'JSON kopieren',
@@ -178,8 +244,9 @@ export const de = {
     asJson: (resource) => `${resource} als JSON`,
     download: (file) => `${file} herunterladen`,
     madeBy: (maker) => `Erstellt von ${maker}.`,
-    corpus: (file) => `Es ist der Korpuseintrag ${file}, Byte für Byte.`,
-    refusedBy: (maker) => `Abgelehnt von ${maker}:`,
+    corpus: (file) => `Der Validator prüft genau diese Datei: ${file}.`,
+    refusedBy: (maker) => `Wortlaut von ${maker}, auf Englisch:`,
+    technical: (count) => (count === 1 ? 'Technische Meldung' : 'Technische Meldungen'),
     failed: 'Das Paket ist mit einem Fehler gescheitert, mit dem es nicht ablehnt, und nichts wurde erstellt.',
   },
   questionnaire: { heading: 'Der Questionnaire' },
@@ -294,38 +361,21 @@ export const de = {
   },
   letter: {
     heading: 'Der Brief als Dokument',
-    intro: (report) =>
-      `Der erfundene Brief des Korpus, den Formancy Report ${report} beim Erstellen dieser Seite als PDF/A-2b gerendert hat. Er ändert sich nicht mit Ihren Antworten; das Dokument-Bundle darum wird hier in Ihrem Browser erstellt.`,
+    is: {
+      pdf: (report) =>
+        `Ein erfundener Brief, den Formancy Report ${report} für diese Seite als PDF/A-2b erstellt hat. Er ändert sich nicht mit Ihren Antworten. Das Austauschdokument, das ihn enthält, entsteht hier in Ihrem Browser.`,
+      plain: (report) =>
+        `Ein erfundener Brief, den Formancy Report ${report} für diese Seite erstellt hat, hier mit Absicht als gewöhnliches PDF und nicht als PDF/A-2b.`,
+    },
     placement: 'Wohin die Bytes des PDF gehen',
     data: 'In den Anhang der DocumentReference',
     binary: 'In ein Binary daneben',
-  },
-  refused: {
-    cases: {
-      version: {
-        heading: 'Ein Formular in einer Spec-Version, die hier nichts liest',
-        what: 'Das Formular sagt, es sei in Version 8 von formancys Spec geschrieben.',
-      },
-      unmapped: {
-        heading: 'Eine Regel, die die Abbildung nicht sagen kann',
-        what: 'Das Formular zeigt die Sprache für das Dolmetschen nur, wenn Dolmetschen nötig ist und die Sprache der Patientin oder des Patienten nicht Deutsch ist: ein != unter &&, das ein enableWhen von SDC für eine unbeantwortete Frage nicht sagen kann.',
-      },
-      ahv: {
-        heading: 'Eine AHV-Nummer mit falscher Prüfziffer',
-        what: 'Die Patientin trägt eine AHV-Nummer, deren letzte Ziffer nicht die ist, die ihre übrigen Ziffern ergeben.',
-      },
-      gln: { heading: 'Eine GLN mit falscher Prüfziffer', what: 'Die GLN des Arztes endet auf einer Ziffer, die ihre übrigen Ziffern nicht ergeben.' },
-      'not-pdfa': {
-        heading: 'Der einfache Brief als PDF/A-2b erklärt',
-        what: 'Das PDF des Briefs, ohne die PDF/A-Option von Report gezeichnet, wird als PDF/A-2b erklärt und nennt Formancy Report als Erzeuger; seine eigenen Metadaten sagen nicht PDF/A-2b.',
-      },
-    },
   },
   about: {
     heading: 'Über diese Demo',
     evaluation: 'Die Demo dient der Erprobung der Software, nicht der Versorgung von Patientinnen und Patienten.',
     making: (formancy) =>
-      `Die Formulare sind erfunden, eine Zuweisung und Messwerte, gezeichnet von formancys React-Renderer ${formancy}. Aus dem Formular wird der Questionnaire: jedes Feld ein Item, sein Schlüssel dessen linkId. Jede Ressource wird hier in Ihrem Browser erstellt, von dem Paket, das bei ihr steht. Ein Paket, das ablehnt, sagt auf Englisch, warum: Diese Seite zeigt seine Ablehnung so, wie sie ist, und davor, was sie heisst.`,
+      `Die Formulare sind erfunden, eine Zuweisung und Messwerte, gezeichnet von formancys React-Renderer ${formancy}. Aus dem Formular wird der Questionnaire: jedes Feld ein Item, sein Schlüssel dessen linkId. Jede Ressource wird hier in Ihrem Browser erstellt, von dem Paket, das bei ihr steht. Lehnt ein Paket etwas ab, sagt diese Seite, was es heisst und was zu tun ist. Die Worte des Pakets, auf Englisch und unverändert, stehen unter „Technische Meldung“.`,
     reading:
       'Die Felder sind aus dem JSON daneben gelesen, der Ressource, die health-questionnaire geschrieben hat, nicht aus dem Formular: jedes Item in seiner Reihenfolge und Verschachtelung, sein Text in der Sprache dieser Seite, sein Typ, ob es Pflicht ist oder sich wiederholt, seine Optionen, wann es gezeigt wird und, bei einer Messung, ihr Code, ihre Einheit und was aus der Antwort wird. Der Rest steht nur im JSON, darunter, ob ein Item schreibgeschützt oder verborgen ist, seine Länge und Grenzen und wie oft es beantwortet werden darf. Nur wo das Paket das Formular ablehnt, zeigt die Liste dessen eigene Felder. Das ist kein FHIR-Renderer und validiert nichts: Formancy Health macht aus formancy-Formularen Questionnaires und zeichnet keinen.',
     questionnaire:
