@@ -229,12 +229,21 @@
   border-color: var(--client);
 }
 
+/* Why nothing was made, what to do, and the package's own words folded under it: no more than half the pane, so that the place in the form stays beside it. */
+.refused {
+  max-block-size: 50%;
+  padding: 0.75rem 1rem;
+  overflow-y: auto;
+}
+
+.refused:last-child {
+  max-block-size: none;
+}
+
 .refusals {
   display: grid;
   gap: 0.75rem;
-  max-block-size: 50%;
-  padding: 0.5rem 1rem;
-  overflow-y: auto;
+  padding: 0;
   list-style: none;
 }
 
@@ -248,10 +257,37 @@
   margin-block-start: 2px;
 }
 
-.refusals [lang='en'] {
+/* What to do stands under what is wrong, past its icon, and so does what a developer opens. */
+.refusals p + p,
+.refused .technical {
   padding-inline-start: 1.5rem;
+}
+
+.refused .technical {
+  margin-block-start: 0.5rem;
+}
+
+.technical {
   color: var(--muted);
+}
+
+.technical summary {
+  inline-size: fit-content;
+  padding-block: 0.25rem;
+  cursor: pointer;
+}
+
+.technical summary:hover {
+  color: var(--text);
+}
+
+.technical ul {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin-block-start: 0.25rem;
   overflow-wrap: anywhere;
+  list-style: none;
 }
 
 /* What goes with a result, over it: the letter's PDF and where it stands, or the form a program reads. */

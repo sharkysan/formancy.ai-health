@@ -13,9 +13,55 @@ export const en = {
   formancy: { 'form.submit': 'To the resources' },
   home: 'To formancy.ai',
   views: { label: 'View', fields: 'Fields', fill: 'Fill in', compare: 'Compare' },
-  example: { label: 'Example', sample: 'Referral', vitals: 'Measurements', own: (title) => `Your form: ${title}` },
+  example: {
+    label: 'Example',
+    works: 'Works',
+    onPurpose: 'Wrong on purpose',
+    own: (title) => `Your form: ${title}`,
+    each: {
+      sample: {
+        name: 'Referral',
+        shows: 'A practice refers a patient to a specialist and fills in this form for it.',
+        makes:
+          'Formancy Health turns it into data in the HL7® FHIR® standard, which other systems can read: the form itself as a Questionnaire, the answers, and the referral as CH ORF asks for it, the Swiss guide for referrals. A synthetic letter comes with it, as a PDF in an exchange document of its own.',
+        look: 'Choose a field to see what becomes of it. The form with its answers is under “Fill in”.',
+      },
+      vitals: {
+        name: 'Measurements',
+        shows: 'A practice records body weight, height and blood pressure.',
+        makes:
+          'Each measurement becomes an Observation, which is what the HL7® FHIR® standard calls a measured value with its unit and a code that says what was measured. The blood pressure makes a single Observation with two numbers.',
+        look: 'Choose the weight, the height or the blood pressure to see its Observation. Enter other numbers under “Fill in”.',
+      },
+      version: {
+        name: 'Unknown form version',
+        shows:
+          'This form is written in version 8 of formancy’s format, a version Formancy Health does not know. Rather than guess what it might mean, Formancy Health refuses the whole form, and nothing is made of it.',
+      },
+      unmapped: {
+        name: 'Rule that cannot be carried over',
+        shows:
+          'This form shows the “Language to interpret” when an interpreter is needed and the patient’s language is not German. While her language is not given yet, the form shows the field too. With the simple conditions of a Questionnaire it would stay hidden. Rather than carry the rule over inexactly, Formancy Health refuses the form, and nothing is made of it.',
+      },
+      ahv: {
+        name: 'AHV number with a typo',
+        shows:
+          'The last digit of an AHV number, the Swiss social security number, is a check digit: it follows from the others. In this patient’s number it is wrong, as after a typo. Formancy Health therefore makes everything but the CH ORF document, which is the referral itself. You do not see the number here: it is not in the form. In real use, the practice’s software supplies it.',
+      },
+      gln: {
+        name: 'GLN with a typo',
+        shows:
+          'A GLN identifies a professional or a practice in health care. Its last digit is a check digit, which follows from the others. In the referring doctor’s GLN it is wrong, and Formancy Health therefore makes everything but the CH ORF document, which is the referral itself. You do not see the GLN here: it is not in the form. In real use, the practice’s software supplies it.',
+      },
+      'not-pdfa': {
+        name: 'Letter wrongly called PDF/A',
+        shows:
+          'PDF/A-2b is a kind of PDF for archiving. The application that hands this letter over calls it PDF/A-2b, but it is an ordinary PDF. Formancy Health looks into the file, notices the contradiction and makes everything but the exchange document with the letter.',
+      },
+    },
+  },
   open: {
-    button: 'Open a form',
+    button: 'Your own form',
     heading: 'Open your form',
     file: 'Choose a JSON file',
     orLetGo: 'or drop it anywhere on the page',
@@ -47,10 +93,10 @@ export const en = {
   },
   form: {
     heading: 'The form',
-    sample: 'The sample, unchanged: CI’s validator gate judges these very resources, byte for byte.',
+    sample: 'The example, unchanged: a validator checks exactly this data at every change to Formancy Health.',
     changed: 'Changed by you, and not validated: the QuestionnaireResponse and the CH ORF document.',
     remeasured: 'Changed by you, and not validated: the QuestionnaireResponse, and each Observation that changed.',
-    broken: 'This example is wrong in one place, on purpose.',
+    broken: 'This example is made so on purpose: something in it is refused.',
     own: 'Your form. No validator checks here what is made of it.',
     undrawn: 'formancy cannot draw this form here.',
     reset: 'Reset',
@@ -62,13 +108,14 @@ export const en = {
         ? 'Everything is made: the Questionnaire, the answers and one Observation.'
         : `Everything is made: the Questionnaire, the answers and ${String(count)} Observations.`,
     refused: {
-      questionnaire: (count) => (count === 1 ? 'No Questionnaire: one place is refused.' : `No Questionnaire: ${String(count)} places are refused.`),
-      response: (count) =>
-        count === 1 ? 'No QuestionnaireResponse: one answer is refused.' : `No QuestionnaireResponse: ${String(count)} answers are refused.`,
-      observations: (count) => (count === 1 ? 'No Observations: one detail is refused.' : `No Observations: ${String(count)} details are refused.`),
-      document: (count) => (count === 1 ? 'No CH ORF document: one detail is refused.' : `No CH ORF document: ${String(count)} details are refused.`),
-      letter: (count) =>
-        count === 1 ? 'No document of the letter: one detail is refused.' : `No document of the letter: ${String(count)} details are refused.`,
+      questionnaire: { one: (why) => `No Questionnaire: ${why}`, several: (count) => `No Questionnaire: ${String(count)} places are refused.` },
+      response: { one: (why) => `No QuestionnaireResponse: ${why}`, several: (count) => `No QuestionnaireResponse: ${String(count)} answers are refused.` },
+      observations: { one: (why) => `No Observations: ${why}`, several: (count) => `No Observations: ${String(count)} details are refused.` },
+      document: { one: (why) => `No CH ORF document: ${why}`, several: (count) => `No CH ORF document: ${String(count)} details are refused.` },
+      letter: {
+        one: (why) => `No exchange document with the letter: ${why}`,
+        several: (count) => `No exchange document with the letter: ${String(count)} details are refused.`,
+      },
     },
     own: {
       made: 'Made: the Questionnaire and the answers.',
@@ -80,16 +127,16 @@ export const en = {
     toPlace: 'To the place',
     toNextPlace: 'To the next place',
   },
-  places: { form: 'The form as a whole', details: 'Details of the Questionnaire', context: 'Details of the referral', letter: 'The letter' },
+  places: { form: 'The form as a whole', details: 'Details of the Questionnaire', context: 'Details from the practice’s software', letter: 'The letter' },
   list: {
     heading: 'The fields',
     field: 'Field',
-    fromForm: 'There is no Questionnaire, so the list shows the form’s own fields.',
+    fromForm: 'Since there is no Questionnaire, the list shows the fields as they stand in the form.',
     find: 'Find a field',
     none: 'No field is called that.',
   },
   why: {
-    version: 'Nothing here reads this version of the form spec.',
+    version: 'Formancy Health does not know this version of the form format.',
     unmapped: 'The Questionnaire has nothing that says this.',
     required: 'The question is required and has no answer.',
     bound: 'The answer is outside what the question allows.',
@@ -100,10 +147,29 @@ export const en = {
     option: 'The answer is none of the options the question offers.',
     'answer-type': 'The answer is not of the kind the question asks for.',
     'language-tag': 'This is no language tag as one is written here, such as fr or de-CH.',
-    'check-digit': 'The check digit does not fit the other digits.',
-    mismatch: 'The PDF says something else of itself than is declared of it.',
-    other: 'The package refuses this place.',
+    'check-digit': 'The check digit of a number is wrong.',
+    mismatch: 'The application calls the letter PDF/A-2b, but the file itself does not say so.',
+    other: 'Formancy Health refuses this place.',
   },
+  wrongDigit: { ahvn13: 'The check digit of the AHV number is wrong.', gln: 'The check digit of the GLN is wrong.' },
+  formRule: { why: 'A rule of the form cannot be carried over exactly.', todo: 'Simplify the rule in the form, or take it out.' },
+  todo: {
+    version: (first, last) => `Formancy Health reads versions ${first} to ${last}. Save the form in one of them.`,
+    unmapped: 'Change this place in the form, or take it out.',
+    required: 'Answer the question under “Fill in”.',
+    bound: 'Change the answer under “Fill in”.',
+    grammar: 'Write the answer as it is asked for: a whole number without decimals, a year of four digits.',
+    range: 'Change the value: it is too large or too small.',
+    invalid: 'Correct the form and open it again.',
+    missing: 'Add the text to the form, or do not ask for the language under “Change the details”.',
+    option: 'Choose one of the options under “Fill in”.',
+    'answer-type': 'Answer the question again under “Fill in”.',
+    'language-tag': 'Correct the tag in the form or under “Change the details”.',
+    'check-digit': 'Check the number for a typo in the practice’s software.',
+    mismatch: 'Declare the letter an ordinary PDF in your application, or make it as PDF/A-2b with Formancy Report.',
+    other: 'The technical message gives the reason.',
+  },
+  wrongDetail: 'Check how it is written under “Change the details”: the version is a whole number from 1, and the base has no space.',
   missingIn: (tag) => `A text is missing in a language asked for: ${languageName(tag, 'en')}.`,
   compare: {
     heading: 'Two versions',
@@ -151,7 +217,7 @@ export const en = {
     earlier: (count) => (count === 1 ? '1 line before' : `${String(count)} lines before`),
     later: (count) => (count === 1 ? '1 line after' : `${String(count)} lines after`),
     more: (count) => (count === 1 ? 'And one more refusal.' : `And ${String(count)} more refusals.`),
-    placeInForm: 'The place in the form',
+    placeInForm: 'As it stands in the form',
     translations: (count) => (count === 1 ? '1 translation' : `${String(count)} translations`),
     long: (letters) => `show all of it (${letters} characters)`,
     copy: 'Copy the JSON',
@@ -174,8 +240,9 @@ export const en = {
     asJson: (resource) => `${resource} as JSON`,
     download: (file) => `Download ${file}`,
     madeBy: (maker) => `Made by ${maker}.`,
-    corpus: (file) => `It is the corpus entry ${file}, byte for byte.`,
-    refusedBy: (maker) => `Refused by ${maker}:`,
+    corpus: (file) => `The validator checks exactly this file: ${file}.`,
+    refusedBy: (maker) => `In the words of ${maker}:`,
+    technical: (count) => (count === 1 ? 'Technical message' : 'Technical messages'),
     failed: 'The package failed with an error it does not refuse with, and nothing was made.',
   },
   questionnaire: { heading: 'The Questionnaire' },
@@ -289,35 +356,20 @@ export const en = {
   },
   letter: {
     heading: 'The letter, as a document',
-    intro: (report) =>
-      `The corpus’s synthetic letter, which Formancy Report ${report} rendered as PDF/A-2b when this page was built. It does not change with your answers; the document Bundle around it is made here, in your browser.`,
+    is: {
+      pdf: (report) =>
+        `A synthetic letter, which Formancy Report ${report} made for this page as PDF/A-2b. It does not change with your answers. The exchange document that holds it is made here, in your browser.`,
+      plain: (report) => `A synthetic letter, which Formancy Report ${report} made for this page, here on purpose as an ordinary PDF and not as PDF/A-2b.`,
+    },
     placement: 'Where the PDF’s bytes go',
     data: 'In the DocumentReference’s attachment',
     binary: 'In a Binary beside it',
-  },
-  refused: {
-    cases: {
-      version: { heading: 'A form in a spec version nothing here reads', what: 'The form says it is written in version 8 of formancy’s spec.' },
-      unmapped: {
-        heading: 'A rule the mapping cannot say',
-        what: 'The form shows the language to interpret only when an interpreter is needed and the patient’s language is not German: a != under &&, which an SDC enableWhen cannot say for a question left unanswered.',
-      },
-      ahv: {
-        heading: 'An AHV number whose check digit is wrong',
-        what: 'The patient carries an AHV number whose last digit is not the one its other digits give.',
-      },
-      gln: { heading: 'A GLN whose check digit is wrong', what: 'The practitioner’s GLN ends in a digit its other digits do not give.' },
-      'not-pdfa': {
-        heading: 'The plain letter declared PDF/A-2b',
-        what: 'The letter’s PDF, drawn without Report’s PDF/A option, is declared PDF/A-2b and names Formancy Report as its producer; its own metadata does not say PDF/A-2b.',
-      },
-    },
   },
   about: {
     heading: 'About this demo',
     evaluation: 'This demo is for evaluating the software, not for patient care.',
     making: (formancy) =>
-      `The forms are synthetic, a referral and measurements, drawn by formancy’s React renderer ${formancy}. The form is what becomes the Questionnaire: each field an item, its key the item’s linkId. Each resource is made here, in your browser, by the package named with it. A package that refuses says why in English: this page shows its refusal as it is, and before it, what it means.`,
+      `The forms are synthetic, a referral and measurements, drawn by formancy’s React renderer ${formancy}. The form is what becomes the Questionnaire: each field an item, its key the item’s linkId. Each resource is made here, in your browser, by the package named with it. Where a package refuses, this page says what that means and what to do. The package’s own words, in English and unchanged, stand under “Technical message”.`,
     reading:
       'The fields are read from the JSON beside them, the resource health-questionnaire wrote, not from the form: each item in its order and nesting, its text in this page’s language, its type, whether it is required or repeats, its options, when it is shown and, of a measurement, its code, its unit and what becomes of the answer. The rest is in the JSON alone, among it whether an item is read-only or hidden, its length and bounds, and how often it may be answered. Only where the package refuses the form does the list show the form’s own fields. This is no FHIR renderer and validates nothing: Formancy Health makes Questionnaires of formancy forms, and draws none.',
     questionnaire:

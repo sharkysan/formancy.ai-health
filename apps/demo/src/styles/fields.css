@@ -103,14 +103,16 @@ td:first-child {
   white-space: nowrap;
 }
 
-/* The condition takes what is left, and is cut there: whole, it stands beside the list. */
+/* The condition takes what is left, and wraps: cut there, it lost the answer it waits for, which stands last. */
 th.when,
 td.when {
   inline-size: 100%;
   max-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+td.when {
+  padding-block: 0.375rem;
+  overflow-wrap: anywhere;
 }
 
 /* The two columns with words in them share what is left. */
@@ -193,11 +195,19 @@ tr.bad td:first-child {
   border-block-start: 0;
 }
 
-/* As wide as the paper under it, and off the edge where there is less room than that. */
-.pane > .banner {
+/* As wide as the paper under them, and off the edge where there is less room than that. */
+.pane > .banner,
+.pane > .note:has(+ .banner) {
   max-inline-size: min(38rem, 100% - 2rem);
   padding: 1rem 0 0;
   margin-inline: auto;
+}
+
+.pane > .note + .banner {
+  padding-block-start: 0.5rem;
+}
+
+.pane > .banner {
   color: var(--muted);
 }
 

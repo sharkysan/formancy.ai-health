@@ -172,19 +172,6 @@ label.field {
   font-weight: 400;
 }
 
-/* What the package says of what it refuses, in its own words. */
-.theirs ul {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0;
-  margin-block-start: 0.25rem;
-  list-style: none;
-}
-
-.theirs li {
-  overflow-wrap: anywhere;
-}
-
 .does {
   display: flex;
   flex-wrap: wrap;

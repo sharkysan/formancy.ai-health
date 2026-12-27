@@ -14,6 +14,7 @@ import { CompareList, placeOfRow } from './compare-list.js'
 import { comparing as comparingOf, useComparing } from './comparing.js'
 import { Detail } from './detail.js'
 import { isShown } from './engine.js'
+import { ExampleNote } from './example-note.js'
 import type { Letters, Opened } from './examples.js'
 import type { Sample } from './exports.js'
 import type { Facts } from './facts.js'
@@ -27,6 +28,7 @@ import { takenOf } from './program.js'
 import { samePlace, type Place } from './rows.js'
 import { VerdictLine } from './verdict-line.js'
 import { useWays } from './ways.js'
+import { whyOf } from './why.js'
 import { titleOf, useWork } from './work.js'
 import type { Language, Words } from './words/index.js'
 
@@ -74,6 +76,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
     const label = rowOf(key)?.label
     return label === undefined ? key : <Said wording={label} />
   }
+  const [only, ...others] = made.refused
   const onPress = (place: Place) => {
     show({ chosen: place })
     if (narrow) ways.toResult()
@@ -103,6 +106,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
         <div className="work">
           <VerdictLine
             verdict={made.verdict}
+            why={only === undefined || others.length > 0 ? undefined : whyOf(only.refusal, only.named, words)}
             answers={made.answers}
             observed={made.observed}
             changed={made.changed}
@@ -134,6 +138,7 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 />
               ) : view === 'fields' ? (
                 <>
+                  <ExampleNote example={opened.id} over="fields" words={words} />
                   <FieldList
                     {...made}
                     title={titleOf(opened) || words.form.heading}
@@ -142,7 +147,6 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                     chosen={chosen}
                     onChoose={(place) => show({ chosen: place })}
                     onPress={onPress}
-                    example={opened.id}
                     gone={work.gone}
                     words={words}
                   />
@@ -152,7 +156,10 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                   </div>
                 </>
               ) : (
-                <Fill engine={work.engine} generation={work.generation} onField={ways.toTyped} onComplete={ways.toSubmitted} words={words} />
+                <>
+                  <ExampleNote example={opened.id} over="form" words={words} />
+                  <Fill engine={work.engine} generation={work.generation} onField={ways.toTyped} onComplete={ways.toSubmitted} words={words} />
+                </>
               )}
             </section>
             {view === 'compare' ? (
@@ -186,7 +193,13 @@ export function Workbench({ sample, letters, facts, language, onLanguage, covere
                 observationFile={made.observationFile}
                 taken={taken}
                 typed={work.answers}
-                letter={{ pdf: opened.letter, report: facts.report, placement, onPlacement: setPlacement }}
+                letter={{
+                  is: opened.letter === letters.plain ? 'plain' : 'pdf',
+                  pdf: opened.letter,
+                  report: facts.report,
+                  placement,
+                  onPlacement: setPlacement,
+                }}
                 isCorpus={made.isCorpus}
               />
             )}

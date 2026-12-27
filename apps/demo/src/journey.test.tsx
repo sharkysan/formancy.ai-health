@@ -10,10 +10,10 @@ import { Demo } from './demo.js'
 import { EXAMPLES, isOnPurpose, type ExampleId, type OnPurpose } from './examples.js'
 import { byFile, FILES, firstOf, PDF_FILE } from './exports.js'
 import { LINKS } from './links.js'
-import { OF_REFERRAL, type ResultId } from './results.js'
+import { MAKERS, OF_REFERRAL, type ResultId } from './results.js'
 import { unnamed, violations } from './test-accessible.js'
 import { blobAt, scrolled } from './test-setup.js'
-import { LANGUAGES, WORDS, type Language } from './words/index.js'
+import { LANGUAGES, WORDS, type Language, type Words } from './words/index.js'
 
 /**
  * A visitor's way through the page, by role and accessible name, in jsdom,
@@ -327,7 +327,7 @@ describe('a visitor changing the answers', () => {
   // The refusal a visitor can make by hand, said once, politely, to a
   // screen reader; where the response stands; and the document that would
   // carry the refused answers is not made.
-  test('clearing a required answer is refused, once in the page’s words and once in the package’s, and the document is not made', async () => {
+  test('clearing a required answer is refused in the page’s words, with what to do and the package’s own folded under them, and the document is not made', async () => {
     const user = userEvent.setup()
     open()
     await fill(user)
@@ -335,9 +335,10 @@ describe('a visitor changing the answers', () => {
     // formancy 0.15.0's renderer keeps status regions of its own in the
     // form, silent here; the page's says the refusal, and is the only one
     // that speaks.
-    expect(verdict()).toEqual([en.verdict.refused.response(1)])
+    expect(verdict()).toEqual([en.verdict.refused.response.one(en.why.required)])
     const response = within(screen.getByRole('region', { name: en.response.heading }))
     expect(response.getByText(en.why.required)).toBeDefined()
+    expect(response.getByText(en.todo.required)).toBeDefined()
     expect(response.getByText('required').tagName).toBe('CODE')
     expect(
       response
@@ -375,7 +376,7 @@ describe('a visitor changing the answers', () => {
     open()
     await fill(user)
     fireEvent.change(screen.getByLabelText(label('en', 'available_from')), { target: { value: '12026-01-01' } })
-    expect(verdict()).toEqual([en.verdict.refused.response(1)])
+    expect(verdict()).toEqual([en.verdict.refused.response.one(en.why.grammar)])
     const response = within(screen.getByRole('region', { name: en.response.heading }))
     expect(response.getByText('grammar').tagName).toBe('CODE')
     expect(response.queryByText(en.why.other)).toBeNull()
@@ -433,34 +434,101 @@ describe('a visitor changing the answers', () => {
   })
 })
 
+describe('an example', () => {
+  // Seven names in one list say nothing of which of them are meant to fail:
+  // a visitor who opens one that is wrong on purpose takes the page for
+  // broken, or the product.
+  test.each(LANGUAGES)('is chosen among those that work, or among those wrong on purpose, in %s', (language) => {
+    open(language)
+    const { example } = WORDS[language]
+    const chooser = screen.getByRole('combobox', { name: example.label })
+    const offered = within(chooser)
+      .getAllByRole('group')
+      .map((group) => [
+        group.getAttribute('label'),
+        within(group)
+          .getAllByRole('option')
+          .map(({ textContent }) => textContent),
+      ])
+    expect(offered).toEqual([
+      [example.works, EXAMPLES.filter((id) => !isOnPurpose(id)).map((id) => example.each[id].name)],
+      [example.onPurpose, EXAMPLES.filter(isOnPurpose).map((id) => example.each[id].name)],
+    ])
+  })
+
+  // What is open says nothing by its fields: over the list and over the
+  // form stands what it shows, and nothing of the one before it. What is made
+  // of it and what to look at stand over the fields alone: over the form they
+  // would push it out of a phone's window.
+  test.each([
+    ['fields', EXAMPLES],
+    ['fill', ['sample', 'vitals', 'version'] as const],
+  ] as const)('says what it shows, in the view %s', async (view, examples) => {
+    const user = userEvent.setup()
+    open()
+    for (const id of examples) {
+      await choose(user, id)
+      // One opened starts at its fields, wherever the one before was left.
+      await user.click(screen.getByRole('button', { name: en.views[view] }))
+      const notes = [...document.querySelectorAll('.note:not(.undrawn)')]
+      const { shows, makes, look }: Words['example']['each'][ExampleId] = en.example.each[id]
+      const said = [shows, ...(view === 'fields' ? [makes, look].filter((text) => text !== undefined) : [])]
+      // What the list says of itself comes after it.
+      expect(
+        notes.slice(0, said.length).map(({ textContent }) => textContent),
+        id,
+      ).toEqual(said)
+      expect(
+        notes.slice(said.length).map(({ textContent }) => textContent),
+        id,
+      ).toEqual(view === 'fields' && (id === 'version' || id === 'unmapped') ? [en.list.fromForm] : [])
+      const under = screen.queryByRole('table') ?? document.querySelector('.paper') ?? screen.getByText(en.form.undrawn)
+      expect((notes[0]?.compareDocumentPosition(under) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING, id).not.toBe(0)
+    }
+  })
+})
+
 describe('an example broken on purpose', () => {
-  /** Where each is refused: its result, its rule, and the row its reason stands at. */
-  const REFUSED: Readonly<Record<OnPurpose, { readonly result: ResultId; readonly rule: string; readonly at: string }>> = {
-    version: { result: 'questionnaire', rule: 'version', at: en.places.form },
-    unmapped: { result: 'questionnaire', rule: 'unmapped', at: label('en', 'interpreter_language') },
-    ahv: { result: 'document', rule: 'check-digit', at: en.places.context },
-    gln: { result: 'document', rule: 'check-digit', at: en.places.context },
-    'not-pdfa': { result: 'letter', rule: 'mismatch', at: en.places.letter },
+  /** Where each is refused: its result, its rule, the row its reason stands at, the reason, and what to do. */
+  const REFUSED: Readonly<
+    Record<OnPurpose, { readonly result: ResultId; readonly rule: string; readonly at: string; readonly why: string; readonly todo: string }>
+  > = {
+    version: { result: 'questionnaire', rule: 'version', at: en.places.form, why: en.why.version, todo: en.todo.version('1', '7') },
+    // Of the rule, and not of the field it shows, which has nothing wrong with it.
+    unmapped: { result: 'questionnaire', rule: 'unmapped', at: label('en', 'interpreter_language'), why: en.formRule.why, todo: en.formRule.todo },
+    // Two numbers go wrong by one rule: said alike, neither says which.
+    ahv: { result: 'document', rule: 'check-digit', at: en.places.context, why: en.wrongDigit.ahvn13, todo: en.todo['check-digit'] },
+    gln: { result: 'document', rule: 'check-digit', at: en.places.context, why: en.wrongDigit.gln, todo: en.todo['check-digit'] },
+    'not-pdfa': { result: 'letter', rule: 'mismatch', at: en.places.letter, why: en.why.mismatch, todo: en.todo.mismatch },
   }
 
   // A visitor sees a refusal without breaking anything of their own: what
-  // is wrong, that nothing is made of it, the package's own words, and the
-  // row it stands at, chosen.
-  test.each(Object.entries(REFUSED))('%s: opens at its refusal, says what is wrong, and stands at its row', async (id, { result, rule, at }) => {
+  // is wrong, what to do, that nothing is made of it, the package's own
+  // words for who asks for them, and the row it stands at, chosen.
+  test.each(Object.entries(REFUSED))('%s: opens at its refusal, says what is wrong, and stands at its row', async (id, { result, rule, at, why, todo }) => {
     const user = userEvent.setup()
     open()
     await choose(user, id as OnPurpose)
-    expect(verdict()).toEqual([en.verdict.refused[result](1)])
-    expect(screen.getByText(en.refused.cases[id as OnPurpose].what)).toBeDefined()
+    expect(verdict()).toEqual([en.verdict.refused[result].one(why)])
     expect(screen.getByText(en.form.broken)).toBeDefined()
     const shown = within(screen.getByRole('region', { name: en[result].heading }))
-    expect(shown.getByText(rule).tagName).toBe('CODE')
     expect(shown.getByRole('heading', { name: at })).toBeDefined()
+    // What is wrong, and what to do about it, and nothing else in sight: the package's own words are there for who opens them.
+    expect(shown.getByText(why, { selector: 'strong' })).toBeDefined()
+    expect(shown.getByText(todo)).toBeDefined()
+    const technical = shown.getByText(en.resources.technical(1))
+    const its = shown.getByText(rule, { selector: 'code' })
+    expect(its.closest('details')?.open).toBe(false)
+    await user.click(technical)
+    expect(its.closest('details')?.open).toBe(true)
+    expect(its.closest('details')?.textContent).toContain(en.resources.refusedBy(MAKERS[result]))
+    // Whole: the place, which the page's words do not name, and what is wrong with it.
+    expect(its.closest('li')?.textContent).toMatch(new RegExp(`^${rule} (?:form|context|pdf)\\.\\S+: .{20}`))
     const row = within(screen.getByRole('table')).getByRole('button', { name: at })
     expect(row.getAttribute('aria-current')).toBe('true')
     // The reason stands in the row under it: a screen reader the verdict led here hears it with the field's name.
-    expect(screen.getByRole('button', { name: at, description: en.why[rule as 'version'] })).toBe(row)
-    expect(row.closest('tr')?.nextElementSibling?.textContent).toBe(en.why[rule as 'version'])
+    expect(screen.getByRole('button', { name: at, description: why })).toBe(row)
+    expect(row.closest('tr')?.nextElementSibling?.textContent).toBe(why)
     expect(await audited()).toEqual([])
   })
 
@@ -472,6 +540,10 @@ describe('an example broken on purpose', () => {
     await choose(user, 'unmapped')
     const form = screen.getByRole('region', { name: en.results.placeInForm })
     expect([...form.querySelectorAll('.chosen')].map(({ textContent }) => textContent.trim())).toEqual([`"cel": "interpreter == true && language != 'de'"`])
+    // Under a control that says Questionnaire, the form's own text would pass for one: it is said to be the form's, and its fields are known by their key.
+    expect(screen.getByText(en.results.placeInForm)).toBeDefined()
+    expect(screen.getByRole('columnheader', { name: 'key' })).toBeDefined()
+    expect(screen.queryByRole('columnheader', { name: 'linkId' })).toBeNull()
     await show(user, 'response')
     expect(screen.getByText(en.response.notMade)).toBeDefined()
   })
@@ -487,13 +559,17 @@ describe('an example broken on purpose', () => {
       { target: 'contact_phone', kind: 'visible' as const, cel },
     ]
     open('en', { of: { ...sample, form: { ...sample.form, logic: { rules } } } })
-    expect(verdict()).toEqual([en.verdict.refused.questionnaire(3)])
+    expect(verdict()).toEqual([en.verdict.refused.questionnaire.several(3)])
+    // What to do is said once of what is refused for one reason, and the package's words in one fold, which stays as a person left it.
+    expect(screen.getAllByText(en.formRule.todo)).toHaveLength(1)
+    await user.click(screen.getByText(en.resources.technical(3)))
     const visited: (string | null | undefined)[] = []
     for (let press = 0; press < 3; press += 1) {
       await user.click(screen.getByRole('button', { name: en.verdict.toNextPlace }))
       visited.push(document.activeElement?.textContent)
     }
     expect(visited).toEqual(['interpreter_language', 'contact_phone', 'interpreter_language'].map((key) => label('en', key)))
+    expect(screen.getByText(en.resources.technical(3)).closest('details')?.open).toBe(true)
   })
 
   // Every package's own words stand in English on a page in another
@@ -506,6 +582,22 @@ describe('an example broken on purpose', () => {
       const rule = REFUSED[id].rule
       expect(screen.getByText(rule, { selector: 'code' }).closest('[lang]')?.getAttribute('lang'), id).toBe('en')
     }
+  })
+
+  // The plain letter was said to be drawn as PDF/A-2b, right over the refusal
+  // that it is not: whoever read both understood neither.
+  test('says of the letter what the PDF is that goes with it', async () => {
+    const user = userEvent.setup()
+    open()
+    await show(user, 'letter')
+    expect(screen.getByText(en.letter.is.pdf(facts.report))).toBeDefined()
+    expect(await downloaded(en.resources.download(PDF_FILE))).toEqual(new Uint8Array(pdf))
+    await choose(user, 'not-pdfa')
+    expect(screen.queryByText(en.letter.is.pdf(facts.report))).toBeNull()
+    expect(screen.getByText(en.letter.is.plain(facts.report))).toBeDefined()
+    // Where no document is made, where its bytes would go is nothing to choose, and looks like what is wrong.
+    expect(screen.queryByRole('group', { name: en.letter.placement })).toBeNull()
+    expect(await downloaded(en.resources.download(PDF_FILE))).toEqual(new Uint8Array(plain))
   })
 
   // What was typed into one example is not another's, and the referral

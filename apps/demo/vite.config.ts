@@ -74,9 +74,10 @@ export default defineConfig({
     // health-questionnaire takes out (0043, 0045, 0046), and 1021.56 kB with
     // the measurements that show them, their form and their words in four
     // languages (0047); formancy 0.17.0 (0042) makes it 1026.18 kB, and a
-    // visitor's own form said to have observations (0048) 1053.82 kB. The
-    // limit leaves about 5 kB over the last measurement, so a dependency that
-    // grows still warns.
-    chunkSizeWarningLimit: 1059,
+    // visitor's own form said to have observations (0048) 1053.82 kB. On
+    // 2026-12-27 what the examples show and what a refusal asks for, in four
+    // languages (0050), make it 1070.41 kB. The limit leaves about 5 kB over
+    // the last measurement, so a dependency that grows still warns.
+    chunkSizeWarningLimit: 1075,
   },
 })

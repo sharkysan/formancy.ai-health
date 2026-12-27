@@ -54,7 +54,7 @@ const pane = ({ observations, ...results }: Partial<DetailProps['results']>, res
     missing={0}
     naming={undefined}
     observationFile={() => ''}
-    letter={{ pdf: new Uint8Array(), report: '0.3.0', placement: 'data', onPlacement: () => undefined }}
+    letter={{ is: 'pdf', pdf: new Uint8Array(), report: '0.3.0', placement: 'data', onPlacement: () => undefined }}
     isCorpus={() => false}
     headingRef={null}
     covering={false}
@@ -150,6 +150,7 @@ describe('a failure the page did not expect', () => {
     render(
       <VerdictLine
         verdict={{ kind: 'failed', result: 'document' }}
+        why={undefined}
         answers="changed"
         observed={undefined}
         changed
@@ -185,7 +186,6 @@ describe('a failure the page did not expect', () => {
         find=""
         onFind={() => undefined}
         gone={[]}
-        example="sample"
         words={en}
       />,
     )

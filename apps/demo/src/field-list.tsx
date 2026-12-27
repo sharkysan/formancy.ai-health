@@ -9,12 +9,12 @@ import type { Refusal } from '@formancy/health-core'
 import { foldForMatch } from '@formancy/spec'
 import { useId, useMemo } from 'react'
 import { Choice, listed, type Chooses } from './choice.js'
-import { isOnPurpose, type OpenedId } from './examples.js'
 import { Icon } from './icons.js'
 import { Condition, Said, Untranslated } from './item-facts.js'
 import type { ReadOut } from './read-out.js'
 import { eachOnce, placeId, type Place, type Row } from './rows.js'
-import type { Reached, Words } from './words/index.js'
+import { whyOf } from './why.js'
+import type { Words } from './words/index.js'
 
 /** A refusal and what it is about. */
 export interface Placed {
@@ -22,28 +22,6 @@ export interface Placed {
   readonly place: Place
   /** Whether the field it is about is said to be an observation. */
   readonly named: boolean
-}
-
-/** What of an observation is missing at `path`. */
-const neededAt = (path: string): 'components' | 'unit' | 'category' | 'code' =>
-  path.endsWith('.components') ? 'components' : /\.unit(?:\.code)?$/.test(path) ? 'unit' : path.endsWith('.category') ? 'category' : 'code'
-
-/**
- * What a refusal means, in the page's words, or that the package refuses: by
- * its rule, and of what is said to be an observation (0048) by where it is
- * too, since what is missing or does not fit there is a detail somebody can
- * put right, and not the form. `named` is whether the field it is about is
- * said to be one: the answer it starts with is then what is in the way.
- */
-export function whyOf({ rule, language, path }: Pick<Refusal, 'rule' | 'language' | 'path'>, named: boolean, words: Words): string {
-  if (path.startsWith('context.observations')) {
-    if (rule === 'unmapped') return words.naming[path.endsWith(']') ? 'twice' : 'unfit']
-    if (path.endsWith('.system')) return words.naming.needs.system
-    if (rule === 'absent') return words.naming.needs[neededAt(path)]
-  }
-  if (named && rule === 'unmapped' && path.endsWith('.default')) return words.observations.cannot.default
-  if (rule === 'missing' && language !== undefined) return words.missingIn(language)
-  return Object.hasOwn(words.why, rule) ? words.why[rule as Reached] : words.why.other
 }
 
 interface FieldListProps {
@@ -61,7 +39,6 @@ interface FieldListProps {
   /** What is looked for in it, where it is long enough to have a search. */
   readonly find: string
   readonly onFind: (find: string) => void
-  readonly example: OpenedId
   /** The fields something was said of in the version before, and nothing is in this one. */
   readonly gone: readonly string[]
   readonly words: Words
@@ -83,7 +60,7 @@ function byPlace(refused: readonly Placed[]): ReadonlyMap<string, readonly Place
   return found
 }
 
-export function FieldList({ rows: all, read, title, refused, chosen, onChoose, onPress, find, onFind, example, gone, words }: FieldListProps) {
+export function FieldList({ rows: all, read, title, refused, chosen, onChoose, onPress, find, onFind, gone, words }: FieldListProps) {
   // As formancy matches a list's options: whatever its case and its accents.
   const wanted = foldForMatch(find.trim())
   const rows = wanted === '' ? all : all.filter(({ label, name }) => foldForMatch(`${label?.text ?? ''} ${name ?? ''}`).includes(wanted))
@@ -99,7 +76,6 @@ export function FieldList({ rows: all, read, title, refused, chosen, onChoose, o
   const columns = { conditions: all.some(({ item }) => (item?.conditions.length ?? 0) > 0), codes: all.some(({ item }) => (item?.codes.length ?? 0) > 0) }
   return (
     <>
-      {isOnPurpose(example) ? <p className="note">{words.refused.cases[example].what}</p> : null}
       {read?.ok === true ? null : <p className="note">{read === undefined ? words.list.fromForm : words.readOut.unread}</p>}
       {gone.length === 0 ? null : <p className="note">{words.naming.gone(gone.join(', '))}</p>}
       {all.length <= SEARCHED ? null : (
@@ -114,7 +90,8 @@ export function FieldList({ rows: all, read, title, refused, chosen, onChoose, o
           <tr>
             <th scope="col">{words.list.field}</th>
             <th scope="col" className="key">
-              <code>linkId</code>
+              {/* The form's own fields are known by their key, which only becomes an item's linkId. */}
+              <code>{read === undefined ? 'key' : 'linkId'}</code>
             </th>
             <th scope="col">{words.readOut.type}</th>
             <th scope="col" className="required">

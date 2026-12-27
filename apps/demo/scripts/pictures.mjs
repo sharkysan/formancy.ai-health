@@ -96,6 +96,9 @@ const acts = {
     // The question it is refused for, beside the form: leaving the field chose the one after it.
     await press(page, 'Previous field')
     await until(page, 'To the field in the form: Question for the specialist', 'the question chosen beside the form')
+    // The package's own words, which stand folded until a person asks for them (0050).
+    await page.getByText('Technical message', { exact: true }).click()
+    await until(page, 'answers.question', 'the package’s own words opened')
     return { parts: parts(page) }
   },
 

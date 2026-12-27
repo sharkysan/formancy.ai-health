@@ -346,8 +346,10 @@ a visitor opens formancy.ai/health/
    │     document or the Observations, made again from engine.value(), and the lines that are new
    │     marked beside the form; or refused, the verdict saying so and leading
    │     to the place
-   ├─ 7. an example broken on purpose opened ─▶ the same page over it: where the
-   │     form is refused, the list is of the form's own fields, and says so
+   ├─ 7. an example broken on purpose opened ─▶ the same page over it, saying
+   │     what it shows: why it is refused and what to do, the package's own
+   │     words folded under that (why.ts, technical.tsx); where the form is
+   │     refused, the list is of the form's own fields, and says so
    ├─ 8. a form of the visitor's own opened ─▶ its text read here, bounded, and
    │     steps 4 to 7 over it, for the Questionnaire and the response alone;
    │     what is said beside it, theirs to change       (own.ts, open-form.tsx)

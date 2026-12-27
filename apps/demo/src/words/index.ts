@@ -16,7 +16,7 @@
  * reads before they ship.
  */
 import type { FormWords } from '@formancy/core/words'
-import type { OnPurpose } from '../examples.js'
+import type { ExampleId, Letters } from '../examples.js'
 import type { Unfit } from '../naming.js'
 import type { Unopened } from '../own.js'
 import type { ItemType } from '../read-out.js'
@@ -85,8 +85,15 @@ export interface Words {
   readonly home: string
   /** What the page's main part shows: the list of fields, or the form to fill in. */
   readonly views: { readonly label: string; readonly fields: string; readonly fill: string; readonly compare: string }
-  /** The choice of what is open; the referral broken on purpose is named by `refused`. */
-  readonly example: { readonly label: string; readonly sample: string; readonly vitals: string; readonly own: (title: string) => string }
+  /** The choice of what is open, in two parts: the examples that are whole, and those broken on purpose (0050). */
+  readonly example: {
+    readonly label: string
+    readonly works: string
+    readonly onPurpose: string
+    readonly own: (title: string) => string
+    /** Each by its name, and what it shows, for somebody who knows neither the standard nor the product; and, of one that works, what is made of it and what to look at, said over its fields alone. */
+    readonly each: { readonly [Example in ExampleId]: { readonly name: string; readonly shows: string; readonly makes?: string; readonly look?: string } }
+  }
   /** Opening a form of the visitor's own (0039). */
   readonly open: {
     readonly button: string
@@ -136,7 +143,8 @@ export interface Words {
     readonly made: string
     /** Of the measurements, and how many Observations are made of them. */
     readonly observed: Counted
-    readonly refused: Readonly<Record<ResultId, Counted>>
+    /** What there is none of, and why: of the one place that is refused, or how many are (0050). */
+    readonly refused: Readonly<Record<ResultId, { readonly one: (why: string) => string; readonly several: Counted }>>
     /** Of a form of the visitor's own, of which two results are made; `missing` while required answers are. */
     readonly own: { readonly made: string; readonly missing: Counted }
     readonly toPlace: string
@@ -159,6 +167,14 @@ export interface Words {
    * other, that the package refuses.
    */
   readonly why: Readonly<Record<Reached, string>>
+  /** The same of a wrong check digit, where the page knows whose: of an AHV number, or a GLN. */
+  readonly wrongDigit: { readonly ahvn13: string; readonly gln: string }
+  /** The same of a rule of the form, which is not to be read as one of the field it is about; and what to do. */
+  readonly formRule: { readonly why: string; readonly todo: string }
+  /** What somebody can do about it (0050): of a version, use one of those that are read, the first to the last. */
+  readonly todo: Readonly<Record<Exclude<Reached, 'version'>, string>> & { readonly version: (first: string, last: string) => string }
+  /** The same of what is said beside a form of the visitor's own, in a dialog and not in an answer. */
+  readonly wrongDetail: string
   /** That a text is missing in a language asked for, by its tag: the refusal names it, and so does the page. */
   readonly missingIn: (tag: string) => string
   /** Two versions of a form, compared as their Questionnaires (0040). */
@@ -217,6 +233,7 @@ export interface Words {
     readonly earlier: Counted
     readonly later: Counted
     readonly more: Counted
+    /** Over the form's own text, which stands where a resource would: whose it is. */
     readonly placeInForm: string
     readonly translations: Counted
     readonly long: (letters: string) => string
@@ -230,7 +247,9 @@ export interface Words {
     readonly download: (file: string) => string
     readonly madeBy: (maker: string) => string
     readonly corpus: (file: string) => string
+    /** Before the package's own words, which stand folded under the page's. */
     readonly refusedBy: (maker: string) => string
+    readonly technical: Counted
     readonly failed: string
   }
   readonly questionnaire: { readonly heading: string }
@@ -339,14 +358,11 @@ export interface Words {
   readonly document: { readonly heading: string; readonly notMade: string }
   readonly letter: {
     readonly heading: string
-    readonly intro: (report: string) => string
+    /** What the PDF is: the PDF/A-2b render, or the plain one, which an example declares PDF/A-2b on purpose. */
+    readonly is: { readonly [Render in keyof Letters]: (report: string) => string }
     readonly placement: string
     readonly data: string
     readonly binary: string
-  }
-  /** Each way the referral is broken on purpose: its name, as it is chosen, and what is wrong in it. */
-  readonly refused: {
-    readonly cases: { readonly [Case in OnPurpose]: { readonly heading: string; readonly what: string } }
   }
   readonly about: {
     readonly heading: string

@@ -1,8 +1,9 @@
 /**
  * What the packages made, beside the list or the form: one result at a
- * time, at the lines of the field chosen; or its refusals, each in the
- * page's words and then the package's, with the place in the form it is
- * about; and the bytes to copy or to keep (0038).
+ * time, at the lines of the field chosen; or its refusals, each by what it
+ * means and what to do about it, with the package's own words folded under
+ * them and the place in the form it is about; and the bytes to copy or to
+ * keep (0038, 0050).
  */
 import type { Refusal } from '@formancy/health-core'
 import type { Placement } from '@formancy/health-corpus/documents'
@@ -11,8 +12,8 @@ import type { FormSchema } from '@formancy/spec'
 import { useMemo, type ReactNode } from 'react'
 import { Download } from './download.js'
 import type { FieldTarget } from './engine.js'
+import type { Letters } from './examples.js'
 import { PDF_FILE, type Observed, type Outcome } from './exports.js'
-import { whyOf } from './field-list.js'
 import { Icon } from './icons.js'
 import { ItemFacts, Said, Untranslated } from './item-facts.js'
 import { JsonView } from './json-view.js'
@@ -24,6 +25,8 @@ import { ProgramView, type ProgramViewProps } from './program-view.js'
 import { MAKERS, RESULTS, type ResultId, type Results, type Shown, type Single } from './results.js'
 import { placeOf, samePlace, type Place, type Row } from './rows.js'
 import { Take } from './take.js'
+import { Technical } from './technical.js'
+import { meaningOf } from './why.js'
 import type { Words } from './words/index.js'
 
 export interface DetailProps extends PaneProps, Pick<ObservedViewProps, 'missing' | 'naming' | 'observationFile'>, Pick<ProgramViewProps, 'taken' | 'typed'> {
@@ -55,7 +58,14 @@ export interface DetailProps extends PaneProps, Pick<ObservedViewProps, 'missing
   readonly form: FormSchema
   /** What is said beside the form, which the program that makes its Questionnaire says too. */
   readonly context: QuestionnaireContext
-  readonly letter: { readonly pdf: Uint8Array; readonly report: string; readonly placement: Placement; readonly onPlacement: (placement: Placement) => void }
+  /** The letter's PDF, and which of its renders that is. */
+  readonly letter: {
+    readonly is: keyof Letters
+    readonly pdf: Uint8Array
+    readonly report: string
+    readonly placement: Placement
+    readonly onPlacement: (placement: Placement) => void
+  }
   readonly isCorpus: (file: string, outcome: Outcome) => boolean
 }
 
@@ -91,7 +101,7 @@ function Result(props: ResultProps) {
   const { results, result, letter, words } = props
   return (
     <>
-      {result === 'letter' ? <Letter {...letter} words={words} /> : null}
+      {result === 'letter' ? <Letter {...letter} made={results.letter?.kind === 'made'} words={words} /> : null}
       <Body {...props} outcome={results[result]} />
     </>
   )
@@ -217,33 +227,38 @@ function Refused({ result, refusals, chosen, form, context, nameOf, onPlace, cov
   const at = useMemo(() => (path.startsWith('form.') ? nearest(linesOf(json), path.slice('form.'.length)) : undefined), [json, path])
   return (
     <>
-      <p className="made">{words.resources.refusedBy(MAKERS[result])}</p>
-      <ul className="refusals">
-        {listed.map((refusal, index) => (
-          // A package lists its refusals in the order it found them, and a refusal has no identity of its own but its place in that list.
-          <li key={index}>
-            <p>
-              <Icon name="refused" />
-              <span>
-                {/* Under the name of the field chosen, one of another field would be read as this one's. */}
-                {isHere(refusal) ? null : <Elsewhere place={placeOf(refusal.path, form, result)} nameOf={nameOf} onPlace={onPlace} />}
-                <strong>{whyOf(refusal, isNamed(refusal), words)}</strong>
-              </span>
-            </p>
-            {/* The package's own words, unchanged: in English, its rule and its message, which names a path and never a value (health-core's `Refusal`). */}
-            <p lang="en">
-              <code>{refusal.rule}</code> {refusal.message}
-            </p>
-          </li>
-        ))}
-        {ordered.length === listed.length ? null : (
-          <li>
-            <p>{words.results.more(ordered.length - listed.length)}</p>
-          </li>
-        )}
-      </ul>
+      <div className="refused">
+        <ul className="refusals">
+          {listed.map((refusal, index) => {
+            const { why, todo } = meaningOf(refusal, isNamed(refusal), words)
+            return (
+              // A package lists its refusals in the order it found them, and a refusal has no identity of its own but its place in that list.
+              <li key={index}>
+                <p>
+                  <Icon name="refused" />
+                  <span>
+                    {/* Under the name of the field chosen, one of another field would be read as this one's. */}
+                    {isHere(refusal) ? null : <Elsewhere place={placeOf(refusal.path, form, result)} nameOf={nameOf} onPlace={onPlace} />}
+                    <strong>{why}</strong>
+                  </span>
+                </p>
+                {todo === undefined || listed.findIndex((each) => meaningOf(each, isNamed(each), words).todo === todo) < index ? null : <p>{todo}</p>}
+              </li>
+            )
+          })}
+          {ordered.length === listed.length ? null : (
+            <li>
+              <p>{words.results.more(ordered.length - listed.length)}</p>
+            </li>
+          )}
+        </ul>
+        <Technical maker={MAKERS[result]} refusals={listed} words={words} />
+      </div>
       {at === undefined || at === '' ? null : (
-        <JsonView key="form" json={json} name={words.results.placeInForm} focus={at} asked={chosen} up={covering} words={words} />
+        <>
+          <p className="made">{words.results.placeInForm}</p>
+          <JsonView key="form" json={json} name={words.results.placeInForm} focus={at} asked={chosen} up={covering} words={words} />
+        </>
       )}
     </>
   )
@@ -263,23 +278,33 @@ function Elsewhere({ place, nameOf, onPlace }: { readonly place: Place } & Pick<
 
 const PLACEMENTS: readonly Placement[] = ['data', 'binary']
 
-/** The letter the page carries, and where its bytes go in the document made of it. */
-function Letter({ pdf, report, placement, onPlacement, words }: DetailProps['letter'] & { readonly words: Words }): ReactNode {
+/** The letter the page carries, and where its bytes go in the document made of it: where none is, the choice would look like what is wrong. */
+function Letter({
+  is,
+  pdf,
+  report,
+  placement,
+  onPlacement,
+  made,
+  words,
+}: DetailProps['letter'] & { readonly made: boolean; readonly words: Words }): ReactNode {
   return (
     <div className="with">
-      <p>{words.letter.intro(report)}</p>
+      <p>{words.letter.is[is](report)}</p>
       <Download file={PDF_FILE} bytes={pdf} type="application/pdf">
         {words.resources.download(PDF_FILE)}
       </Download>
-      <fieldset>
-        <legend>{words.letter.placement}</legend>
-        {PLACEMENTS.map((each) => (
-          <label key={each}>
-            <input type="radio" name="placement" value={each} checked={placement === each} onChange={() => onPlacement(each)} />
-            {words.letter[each]}
-          </label>
-        ))}
-      </fieldset>
+      {made ? (
+        <fieldset>
+          <legend>{words.letter.placement}</legend>
+          {PLACEMENTS.map((each) => (
+            <label key={each}>
+              <input type="radio" name="placement" value={each} checked={placement === each} onChange={() => onPlacement(each)} />
+              {words.letter[each]}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
     </div>
   )
 }

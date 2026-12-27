@@ -165,7 +165,7 @@ describe('a field of one’s own form', () => {
     await user.click(button(en.results.tabs.observations))
     type(screen.getByLabelText('A'), '9')
     await user.click(screen.getByLabelText('B'))
-    expect(verdict()).toEqual([en.verdict.refused.response(1)])
+    expect(verdict()).toEqual([en.verdict.refused.response.one(en.why.bound)])
     expect(pane().getByText((text) => text.startsWith(en.observations.unnamed))).toBeDefined()
     await user.click(button(en.form.reset))
     await user.click(button(en.naming.start))
@@ -467,9 +467,13 @@ describe('what the package refuses of it', () => {
     expect(document.activeElement).toBe(unit)
     expect(dialog().getByRole('textbox', { name: en.naming.unit, description: (said) => said.startsWith(en.naming.needs.unit) })).toBe(unit)
     expect(box(en.naming.code).getAttribute('aria-invalid')).toBeNull()
-    // In the package's own words too, once, which name where and nothing typed.
-    expect(dialog().getByRole('alert').textContent).toContain('context.observations.weight.unit')
-    expect(dialog().getByRole('alert').textContent).not.toContain('29463-7')
+    // In the package's own words too, folded, which name where and nothing typed.
+    const technical = dialog().getByText(en.resources.technical(1)).closest('details')
+    expect(technical?.open).toBe(false)
+    expect(technical?.textContent).toContain('context.observations.weight.unit')
+    expect(technical?.textContent).not.toContain('29463-7')
+    // It is said at the input the keyboard is at, and not a second time over it.
+    expect(dialog().queryByRole('alert')).toBeNull()
     expect([...(await violations()), ...unnamed()]).toEqual([])
     expect(verdict()).toEqual([en.verdict.own.missing(1)])
     type(unit, 'kg')
@@ -544,7 +548,7 @@ describe('what was said of a field', () => {
     const { min: _min, max: _max, ...typeless } = weight as unknown as Record<string, unknown>
     const asText = { ...mine, model: { fields: [{ ...typeless, type: 'text' }, ...rest] } } as unknown as FormSchema
     await paste(user, asText)
-    expect(verdict()).toEqual([en.verdict.refused.questionnaire(1)])
+    expect(verdict()).toEqual([en.verdict.refused.questionnaire.one(en.naming.unfit)])
     expect(document.activeElement).toBe(screen.getByRole('button', { name: label('weight'), description: en.naming.unfit }))
     await user.click(button(en.results.tabs.observations))
     expect(screen.getByText(en.response.notMade)).toBeDefined()

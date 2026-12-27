@@ -10,6 +10,14 @@ later.
 
 ## Unreleased
 
+- **The demo says what each example shows, and what a refusal asks of you.** The
+  examples stand in two groups, those that work and those wrong on purpose, and
+  each says in a few sentences what it is there for: their names alone told
+  nobody who does not know the standard. A refusal says what is wrong and what to
+  do, in the page's language; the package's own rule and message, which stood
+  over everything in English, are one press away. The letter wrongly declared
+  PDF/A-2b is no longer said to have been made as one.
+  ([0050](docs/decisions/0050-an-example-says-what-it-shows-and-a-refusal-what-is-wrong-and-what-to-do-with-the-packages-own-words-folded-under-it.md))
 - **The demo shows the Observations of your own form.** Open a form of your own,
   choose a field and say what it measures: a code and, for a number, its unit; or
   of a group, such as a blood pressure, a code for each of its fields. The page
