@@ -152,6 +152,15 @@ describe('the demo on formancy.ai (0012)', () => {
     expect(indexProblems('<link rel="modulepreload" crossorigin href="/health/assets/c.js">')).toEqual(['href="/health/assets/c.js"'])
   })
 
+  // The tab was the blank one in a row of formancy.ai's. The policy allows
+  // images as data: alone, so an icon that named a file would be refused,
+  // and the tab blank again with nothing said.
+  test('carries its icon, a drawing, in the page itself', () => {
+    const icon = /<link rel="icon"[^>]* href="([^"]*)"/.exec(readFileSync(new URL('../apps/demo/index.html', import.meta.url), 'utf8'))?.[1] ?? ''
+    expect(icon).toMatch(/^data:image\/svg\+xml,/)
+    expect(decodeURIComponent(icon.slice(icon.indexOf(',') + 1))).toMatch(/^<svg .*<rect .*<\/svg>$/)
+  })
+
   // The deploy is the root's script, after the same build `pnpm demo` makes,
   // and with the Wrangler the script names, never whatever npx finds newest.
   test('is deployed by the root script, after the build, with a pinned Wrangler', () => {

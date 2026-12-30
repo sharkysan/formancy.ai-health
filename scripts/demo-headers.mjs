@@ -34,7 +34,7 @@
 // is refused there.
 //
 // `img-src data:` is for two things the page draws from no file: the
-// `data:,` icon index.html names so that no load asks for /favicon.ico, and
+// icon in index.html, formancy's mark, so that no load asks for a file, and
 // the calendar @formancy/themes' blueprint.css draws in a date field on iOS
 // as a `data:` SVG. No image comes from a file of the build, or from the
 // origin: an image is a request, and its address can carry what was typed.
