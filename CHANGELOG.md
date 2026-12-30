@@ -10,6 +10,9 @@ later.
 
 ## Unreleased
 
+- **The demo has formancy's mark in the browser's tab**, which was empty. It is in
+  the page itself, so nothing more is asked for and the page's policy stays as
+  it is.
 - **The demo says what each example shows, and what a refusal asks of you.** The
   examples stand in two groups, those that work and those wrong on purpose, and
   each says in a few sentences what it is there for: their names alone told

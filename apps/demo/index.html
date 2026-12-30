@@ -11,8 +11,8 @@
     <!-- The one address the demo is served at, its Worker's route (apps/demo/wrangler.json), which scripts/demo.test.mjs holds this to. -->
     <link rel="canonical" href="https://formancy.ai/health/" />
     <!-- No robots meta, and no X-Robots-Tag among the headers: the demo is meant to be found (0018). -->
-    <!-- No icon, said rather than requested: otherwise every load is a 404. -->
-    <link rel="icon" href="data:," />
+    <!-- formancy's mark, in the page itself: img-src allows data: alone, and an icon that named a file would be asked for and refused. -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2310141c'/%3E%3Crect x='14' y='14' width='12' height='36' rx='6' fill='%238b7bff'/%3E%3Crect x='30' y='14' width='20' height='12' rx='6' fill='%233fe0d5'/%3E%3Crect x='30' y='30' width='14' height='12' rx='6' fill='%233fe0d5'/%3E%3C/svg%3E" />
     <!-- The faces are the build's own (src/styles/fonts.css): the page asks no other site for anything. -->
     <!-- No theme-color: its value would be a colour typed here, which no theme declares and nothing holds. -->
   </head>

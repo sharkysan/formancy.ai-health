@@ -8,7 +8,7 @@
 // A request is heard by Playwright, from the browser, and a `blob:` or
 // `data:` address is left out of every set below: neither leaves the
 // browser -- the downloads are blobs of bytes the page holds, the icon is
-// `data:,`. A connection hint opens a connection with no request to hear,
+// an SVG in the page. A connection hint opens a connection with no request to hear,
 // and a connection gives the host the address all the same
 // (formancy.ai 0154), so the page's hints are read from the page.
 //
