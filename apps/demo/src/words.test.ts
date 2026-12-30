@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { sampleOf } from './build/plugin.js'
 import { RESULTS } from './results.js'
-import { firstLanguage, LANGUAGES, WORDS, type Language, type Versions } from './words/index.js'
+import { firstLanguage, LANGUAGES, languagesAsked, WORDS, type Language, type Versions } from './words/index.js'
 
 /**
  * The page's words in its four languages, read as the page renders them:
@@ -350,5 +350,17 @@ describe('the language the page opens in', () => {
     expect(firstLanguage(['en-GB', 'de'])).toBe('en')
     expect(firstLanguage(['es'])).toBe('en')
     expect(firstLanguage([])).toBe('en')
+  })
+
+  // A visitor who came from an English page with a German browser read a German one: formancy.ai is in
+  // English alone, and its link could not say so. One the page does not have is passed over, never an error.
+  test('is the one the link asks for before the browser is asked, where the page has it', () => {
+    const at = (search: string): Language => firstLanguage(languagesAsked(search, ['de-CH', 'fr']))
+    expect(at('?lang=en')).toBe('en')
+    expect(at('?example=letter&lang=IT-ch')).toBe('it')
+    expect(at('?lang=es')).toBe('de-CH')
+    expect(at('?lang=')).toBe('de-CH')
+    expect(at('?lang=%F0')).toBe('de-CH')
+    expect(at('')).toBe('de-CH')
   })
 })

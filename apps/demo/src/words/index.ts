@@ -400,6 +400,13 @@ export interface Words {
 export const WORDS: Readonly<Record<Language, Words>> = { 'de-CH': de, fr, it, en }
 
 /**
+ * What `firstLanguage` is asked with: the language the address asks for, as
+ * `?lang=en` in `search`, before what the browser prefers. A page that links
+ * the demo is in a language of its own, which the browser does not know.
+ */
+export const languagesAsked = (search: string, preferred: readonly string[]): readonly string[] => [...new URLSearchParams(search).getAll('lang'), ...preferred]
+
+/**
  * The page's language for a browser that prefers `preferred`, in its
  * order: the first whose language is one of the page's, by its primary
  * subtag, so `de-AT` reads the Swiss German page and `fr-CH` the French;
