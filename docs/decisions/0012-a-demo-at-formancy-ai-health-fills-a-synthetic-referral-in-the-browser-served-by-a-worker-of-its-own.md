@@ -298,8 +298,9 @@
   Cloudflare's settings, which nothing here reads, and the page says only
   what it does with what is typed. It links the repository, the licence
   and the register of accepted warnings, and nothing else.
-- **Four languages**, de-CH, fr, it and en, the page's and the form's, the
-  first the browser prefers, English otherwise. The page gives formancy's
+- **Four languages**, de-CH, fr, it and en, the page's and the form's: the
+  one the link asks for, as `?lang=en`, since 2026-12-30, else the first the
+  browser prefers, English otherwise. The page gives formancy's
   renderer the submit control's word in every language, and in Italian,
   which 0.5.0 ships none of, the required hint too.
 - **Served as Report's Studio is** (formancy.ai-report 0018): a Worker

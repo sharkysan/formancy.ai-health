@@ -1,5 +1,5 @@
 // The page's composition root: the stylesheets in their order, the build's
-// modules, the language the browser prefers, and the page.
+// modules, the language the link asks for or the browser prefers, and the page.
 //
 // formancy's workbench first, the panes and controls formancy's tools are
 // drawn with, light as it ships; then formancy.ai's room, the admin's dark
@@ -27,7 +27,7 @@ import letter from 'virtual:formancy-health-demo/letter'
 import sample from 'virtual:formancy-health-demo/sample'
 import { Demo } from './demo.js'
 import { askForEveryFace } from './faces.js'
-import { firstLanguage } from './words/index.js'
+import { firstLanguage, languagesAsked } from './words/index.js'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('index.html has no #root to render into')
@@ -44,7 +44,7 @@ createRoot(root, { onCaughtError: () => undefined }).render(
       pdf={fromBase64Binary(letter.pdfa2b, 'letter')}
       plain={fromBase64Binary(letter.plain, 'plain letter')}
       facts={facts}
-      language={firstLanguage(navigator.languages)}
+      language={firstLanguage(languagesAsked(window.location.search, navigator.languages))}
     />
   </StrictMode>,
 )

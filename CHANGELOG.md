@@ -10,6 +10,10 @@ later.
 
 ## Unreleased
 
+- **The demo takes its language from the link**, as `?lang=en`, before the
+  browser's. formancy.ai is in English alone, and whoever followed its link with
+  a German browser read a German page. A language the demo does not have is
+  passed over, and an address that asks for none opens as it did.
 - **The demo has formancy's mark in the browser's tab**, which was empty. It is in
   the page itself, so nothing more is asked for and the page's policy stays as
   it is.

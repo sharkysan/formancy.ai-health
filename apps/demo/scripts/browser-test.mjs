@@ -233,6 +233,20 @@ async function keyboard(gate, page, w) {
   check('and the next Tab reaches the first control in it', into ? null : `the focus is on ${await describeFocus(page)}`)
 }
 
+/** What is wrong with the language the page opens in for a German browser that followed a link with `?lang=en`; null when it is English. */
+async function openedByLink(browser, url) {
+  const context = await browser.newContext({ locale: 'de-CH' })
+  try {
+    const page = await context.newPage()
+    await page.goto(`${url}?lang=en`, { waitUntil: 'load' })
+    await page.getByRole('heading', { level: 1 }).waitFor({ timeout: WITHIN })
+    const lang = await page.evaluate(() => document.documentElement.lang)
+    return lang === 'en' ? null : `<html lang="${lang}">`
+  } finally {
+    await context.close()
+  }
+}
+
 /**
  * One pass: the whole journey at one viewport, in one language, from a
  * context of its own, so nothing one pass left reaches the next, in the
@@ -373,6 +387,7 @@ async function inBrowser(name, { modules, list, url, headers }) {
     // What 0021's rule for a select's drawn arrow rests on, in this browser, on a page of its own: before the first pass,
     // since the rule decides no select in a browser until its probe has held there.
     gate.check('a select draws its chosen text inside its content box, as 0021’s rule for its arrow takes it', await selectTextClipped(browser))
+    gate.check('the page opens in the language its link asks for, in a browser that prefers another', await openedByLink(browser, url))
     for (const each of list) await pass(gate, { browser, name }, { url, headers }, each, modules)
     const failures = gate.failures()
     if (failures.length > 0) return `${String(failures.length)} check(s) failed in ${browserName(name)}:\n  ${failures.join('\n  ')}`
