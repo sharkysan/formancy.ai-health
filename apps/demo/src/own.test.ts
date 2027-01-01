@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { intake } from '../../../scripts/validator/forms.mjs'
 import { sampleOf } from './build/plugin.js'
 import { answeredOwnOf, questionnaireOf, type Outcome } from './exports.js'
@@ -34,6 +34,26 @@ describe('a form read', () => {
     expect(readForm(nested(DEEPEST + 1))).toEqual({ ok: false, why: 'long' })
     expect(readForm(nested(DEEPEST - 2)).ok).toBe(true)
     expect(readForm(`{"model":{"fields":[]},"title":"${'[{'.repeat(DEEPEST)}\\"["}`).ok).toBe(true)
+  })
+
+  // Parsed first, a text past the depth or the parts the page takes is
+  // built by JSON.parse; where that throws a RangeError, readForm says it
+  // is no JSON, or the throw leaves readForm and the page's fallback
+  // stands. The letters stay bounded first: a text longer than that is
+  // refused without counting its brackets.
+  test('is refused as too deep or of too many parts before JSON.parse builds it, not by a RangeError', () => {
+    const parse = vi.spyOn(JSON, 'parse').mockImplementation(() => {
+      throw new RangeError('Maximum call stack size exceeded')
+    })
+    try {
+      const nested = (deep: number) => `{"model":{"fields":${'['.repeat(deep)}${']'.repeat(deep)}}}`
+      expect(readForm(nested(DEEPEST + 1))).toEqual({ ok: false, why: 'long' })
+      const options = `{"model":{"fields":[{"options":[${'{},'.repeat(PARTS - 5)}{}]}]}}`
+      expect(readForm(options)).toEqual({ ok: false, why: 'long' })
+      expect(readForm(' '.repeat(LARGEST) + text)).toEqual({ ok: false, why: 'long' })
+    } finally {
+      parse.mockRestore()
+    }
   })
 
   // formancy's validator goes through every field for each it does not know

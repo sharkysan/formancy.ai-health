@@ -139,6 +139,10 @@ even when an administrator wrote them
   An answer is walked the same way. formancy's validator is not, so a form
   whose objects and lists stand more than a hundred deep is refused before
   it reads one ([0049](../decisions/0049-a-form-past-a-hundred-levels-and-an-attachment-that-carries-one-pdf-and-names-another-are-refused.md)).
+  The demo reads a form of a visitor's own with `JSON.parse`, after it has
+  counted the letters, the depth and the parts of the text, so a text past
+  those bounds is refused before the parser builds it
+  ([0039](../decisions/0039-the-demo-opens-a-form-of-the-visitors-own-read-in-the-page-and-kept-nowhere.md)).
 - **What an export answers with is the host's**, and shares no object with
   another export, so a host that changes one changes no other (0049).
 - **What the host hands over is copied.** A PDF's bytes are copied once,
