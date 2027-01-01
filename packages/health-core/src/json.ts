@@ -40,7 +40,7 @@ const PLAIN_NAME = /^[A-Za-z_$][A-Za-z0-9_$]*$/
  * written after a dot; any other name, quoted, in brackets. FHIR JSON's
  * names are its elements'. Text that is not FHIR JSON may use anything as
  * a name, so a caller of such text does not pass an unknown name here:
- * it writes the index, or refuses at the object that holds it (0051).
+ * it writes the index, or refuses at the object that holds it (0053).
  */
 export function member(path: string, name: string): string {
   return PLAIN_NAME.test(name) ? `${path}.${name}` : `${path}[${JSON.stringify(name)}]`

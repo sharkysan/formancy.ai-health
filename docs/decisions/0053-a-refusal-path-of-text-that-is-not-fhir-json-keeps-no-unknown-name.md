@@ -1,4 +1,4 @@
-# 0051 — Keep no unknown name in a refusal path of text that is not FHIR JSON
+# 0053 — Keep no unknown name in a refusal path of text that is not FHIR JSON
 
 - **Status:** accepted; narrows
   [0004](0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)

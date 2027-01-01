@@ -108,7 +108,7 @@ and copies another cannot pass as one response and arrive as another. A
 refusal never quotes a value. A name below the response's own members
 that is not an element's of a QuestionnaireResponse is refused at the
 object that holds it, without the name, before the copy
-([0051](../../docs/decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
+([0053](../../docs/decisions/0053-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
 One inside the answers that the copy then finds carries health-core's
 path, whose names are FHIR's, where `toQuestionnaireResponse` wrote them.
 

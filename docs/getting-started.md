@@ -199,7 +199,7 @@ the whole export, every refusal at once, each a `rule` and a `path` and
 never a value. A path of a form keeps a name the schema or the form gives,
 and replaces an unknown one by the index it stands at
 ([the mapping](../packages/health-questionnaire/README.md#the-mapping),
-[0051](./decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
+[0053](./decisions/0053-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
 
 ## 3. A QuestionnaireResponse from a submission
 
@@ -503,7 +503,7 @@ records as a cost. Nor does it carry the PDF of section 4: a CH ORF
 document holds the answers and not the letter. A name below the answers'
 own members that is not an element's of a QuestionnaireResponse is refused
 at the object that holds it, without the name
-([0051](./decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
+([0053](./decisions/0053-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
 What else it refuses, and what CH ORF asks of a document that this one
 does not write, is
 [health-ch's README](../packages/health-ch/README.md#what-is-refused).

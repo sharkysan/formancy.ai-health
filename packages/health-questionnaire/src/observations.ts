@@ -167,7 +167,7 @@ function holdApart(components: ReadonlyMap<string, CheckedObservation>, refusals
 /**
  * The field keys `form` gives, walked without trusting it to be a form: a
  * key the form does not have is a name the host chose, and a path of an
- * observation is not FHIR JSON (0051).
+ * observation is not FHIR JSON (0053).
  */
 export function keysOf(form: unknown): ReadonlySet<string> {
   const keys = new Set<string>()
@@ -298,7 +298,7 @@ export function holdToFields(
   for (const [key, observation] of observations) if (!observation.component) hold(key, observation)
 }
 
-/** A key the form does not have, refused at the object that holds it, without the name (0051). */
+/** A key the form does not have, refused at the object that holds it, without the name (0053). */
 export function holdUnnamed(unnamed: readonly string[], refusals: Refusals): void {
   for (const at of unnamed) refusals.add('unmapped', at)
 }

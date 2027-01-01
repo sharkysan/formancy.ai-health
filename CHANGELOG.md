@@ -17,7 +17,7 @@ later.
   found it in a diagnostic. The path now gives the index the name stands
   at, or refuses at the object that holds it, without the name, as an
   unknown answer name already did. FHIR JSON paths keep element names.
-  ([0051](docs/decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md))
+  ([0053](docs/decisions/0053-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md))
 - **`readJson` and `writeJson` refuse a lone surrogate and a string past
   R4's 1 MB.** A lone surrogate is no Unicode character, and FHIR JSON is
   UTF-8; host texts already refused one, and FHIR JSON did not. R4 counts

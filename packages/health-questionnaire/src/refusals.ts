@@ -12,7 +12,7 @@
  * JSON: a property its schema does not name, a locale, a message id, may
  * be a person's, so a path replaces such a name by the index it stands at
  * among the object's own names, and a field's key is not repeated in it
- * (0051).
+ * (0053).
  */
 import { item, member } from '@formancy/health-core'
 

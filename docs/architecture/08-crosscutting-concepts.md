@@ -92,7 +92,7 @@ the form gives and replaces an unknown name by the index it stands at, or
 refuses at the object that holds it, without the name: a form's unknown
 property, a locale, a message id, an observation key the form does not
 have, a member below a CH ORF response's own
-([0051](../decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md);
+([0053](../decisions/0053-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md);
 [`questionnaire.test.ts`](../../packages/health-questionnaire/src/questionnaire.test.ts),
 [`observations.test.ts`](../../packages/health-questionnaire/src/observations.test.ts),
 health-ch's [`response.test.ts`](../../packages/health-ch/src/response.test.ts)).

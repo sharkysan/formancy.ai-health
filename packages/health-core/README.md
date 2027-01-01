@@ -239,7 +239,7 @@ A path of FHIR JSON repeats the element's names. Text that is not FHIR
 JSON may use anything as a name: a path of such text keeps a name its
 format or its form gives, and replaces an unknown one by the index or
 refuses at the object that holds it, without the name
-([0051](../../docs/decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
+([0053](../../docs/decisions/0053-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
 
 `Refusals` collects the refusals of one export, so that every package
 answers with all of them at once or with the resource: `add(rule, path)`

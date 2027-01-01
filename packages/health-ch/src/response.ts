@@ -44,7 +44,7 @@
  * name that is not an element's of a QuestionnaireResponse is refused at
  * the object that holds it, without the name, before the copy: the host's
  * answers are FHIR JSON only where they keep those names, and a name the
- * host chose there may be a person's (0051). A refusal of what the copy
+ * host chose there may be a person's (0053). A refusal of what the copy
  * then finds gives the path health-core gives, whose names are FHIR's
  * (0004).
  */
@@ -78,7 +78,7 @@ const RESPONSE_MEMBERS: readonly string[] = ['resourceType', 'meta', 'questionna
 /**
  * Element names of R4's QuestionnaireResponse and of the datatypes its
  * tree holds, which a path below the response may repeat. A name that is
- * none of these is the host's, and is not repeated (0051).
+ * none of these is the host's, and is not repeated (0053).
  */
 const RESPONSE_TREE: readonly string[] = [
   'resourceType',
