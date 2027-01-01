@@ -41,6 +41,10 @@ const SEXTETS: ReadonlyMap<number, number> = new Map([...ALPHABET].map((characte
  * backtracks on a stack that grows with the text, and the base64 of a
  * PDF of four megabytes ran V8's out (17 October 2026).
  */
+export function canonicalBase64(text: string): boolean {
+  return isCanonical(text)
+}
+
 function isCanonical(text: string): boolean {
   if (text.length === 0 || text.length % 4 !== 0) return false
   const padding = text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0

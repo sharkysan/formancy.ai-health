@@ -65,7 +65,7 @@
       ]
     },
     "0004": {
-      "reviewed": "sha256:57ebda1fbda19455618f565db327b32342e8787a21ef337d9b690c2ccc2bd032",
+      "reviewed": "sha256:8cf4cfb3bfb358010418af808bdc6d2e84eb00f7c4c9623429450f4e881b35cd",
       "limitations": [
         {
           "area": "json",
@@ -88,7 +88,7 @@
         },
         {
           "area": "json",
-          "says": "Not checked in FHIR JSON yet: a lone surrogate, a string past R4's 1 MB, a null in an array that lines nothing up, and a uri beyond R4's permissive pattern."
+          "says": "Not checked in FHIR JSON yet: a null in an array that lines nothing up, and a uri beyond R4's permissive pattern."
         },
         {
           "area": "json",

@@ -124,10 +124,13 @@ is review's. This section names the larger costs without restating them.
 - **Not judged by the gate for a Swiss host**: the codes it sends at a
   Composition's type and category, and an AHV number it should accept
   ([§10.3](10-verification.md#103-what-a-conformance-claim-covers)).
-- **Not checked in FHIR JSON yet**: a lone surrogate, a string past R4's
-  1 MB, a null in an array that lines nothing up, and a uri beyond its
-  permissive regex
+- **Not checked in FHIR JSON yet**: a null in an array that lines nothing
+  up, and a uri beyond its permissive regex
   ([0004](../decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)).
+  A lone surrogate and a string past R4's 1 MB are refused; a value past
+  that length that is canonical base64Binary is kept, since without the
+  element's type it cannot be told from a PDF's bytes
+  ([0051](../decisions/0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
 - **The demo's browser gate runs Chromium, Firefox and WebKit**, WebKit as
   its Linux port, not Safari, and no screen reader; a browser added to
   [`scripts/browsers.mjs`](../../scripts/browsers.mjs) is a leg of the

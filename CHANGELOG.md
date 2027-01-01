@@ -10,6 +10,14 @@ later.
 
 ## Unreleased
 
+- **`readJson` and `writeJson` refuse a lone surrogate and a string past
+  R4's 1 MB.** A lone surrogate is no Unicode character, and FHIR JSON is
+  UTF-8; host texts already refused one, and FHIR JSON did not. R4 counts
+  a string in characters, 1024*1024 of them. A value past that length is
+  kept when it is canonical base64Binary, which is how a PDF's bytes
+  travel and which R4 gives no upper limit. A host whose JSON held either
+  break is refused now, as `surrogate` or `too-long`.
+  ([0051](docs/decisions/0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md))
 - **Every action in the workflows is pinned to a commit**, GitHub's own and
   `security.yml`'s among them, with the tag kept as a comment. A tag is a
   pointer its owner can move, and `release.yml`'s `sign` and `publish` jobs

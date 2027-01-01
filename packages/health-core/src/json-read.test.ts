@@ -101,4 +101,58 @@ describe('readJson', () => {
     for (let level = 0; level < 100_000; level++) read = (read as readonly unknown[])[0] as never
     expect(read).toBe('x')
   })
+
+  // A lone surrogate is no Unicode character, and FHIR JSON is UTF-8, which
+  // cannot encode one. Host texts already refuse it through carried(); a
+  // reader that decoded \ud800 and handed the string on would give a host
+  // a value no UTF-8 file can hold, and writeJson would write it back.
+  test.each([
+    ['a high surrogate from a \\u escape', '{"a":"\\ud800"}', '$.a'],
+    ['a low surrogate from a \\u escape', '{"a":"\\udc00"}', '$.a'],
+    ['a high surrogate in the text', `{"a":"${'\ud800'}"}`, '$.a'],
+    ['a low surrogate in the text', `{"a":"${'\udc00'}"}`, '$.a'],
+    ['a high surrogate in a name', '{"\\ud800":"x"}', '$'],
+    ['a pair whose second half is missing', '{"a":"\\ud83d\\u0041"}', '$.a'],
+  ])('refuses %s', (_, text, path) => {
+    expect(refusalOf(() => readJson(text))).toMatchObject({ rule: 'surrogate', path })
+  })
+
+  // A pair is one character, as the emoji already read above is: refusing
+  // every surrogate code unit would refuse every character outside the BMP.
+  test('reads a surrogate pair, in a value and in a name', () => {
+    expect(readJson('{"a":"\\ud83d\\ude00","\\ud83d\\ude00":"x"}')).toEqual({ a: '😀', '😀': 'x' })
+  })
+
+  // R4: strings SHALL NOT exceed 1 MB (1024*1024 characters). A reader
+  // that counted UTF-16 units would refuse 524,289 emoji, which are that
+  // many characters and twice as many units; one that counted nothing
+  // would hand a host a string R4's string type cannot carry.
+  test("refuses a string past R4's 1 MB of characters", () => {
+    const over = 'a'.repeat(1024 * 1024 + 1)
+    expect(refusalOf(() => readJson(`{"a":"${over}"}`))).toMatchObject({ rule: 'too-long', path: '$.a' })
+    const emoji = '😀'.repeat(1024 * 1024 + 1)
+    expect(refusalOf(() => readJson(`{"a":"${emoji}"}`))).toMatchObject({ rule: 'too-long', path: '$.a' })
+  })
+
+  test("reads a string of R4's 1 MB of characters, counted as characters", () => {
+    const limit = 'a'.repeat(1024 * 1024)
+    expect(readJson(`{"a":"${limit}"}`)).toEqual({ a: limit })
+    const emoji = '😀'.repeat(1024 * 1024)
+    expect(readJson(`{"a":"${emoji}"}`)).toEqual({ a: emoji })
+  })
+
+  // R4's 1 MB is the string type's. base64Binary has no upper limit, and a
+  // PDF's bytes travel as one: a reader that held every JSON string to
+  // 1 MB would refuse a document 0008 sets no size bound on.
+  test('reads canonical base64Binary past 1 MB of characters', () => {
+    const data = 'A'.repeat(1024 * 1024 + 4)
+    expect(readJson(`{"data":"${data}"}`)).toEqual({ data })
+  })
+
+  // A name is never a base64Binary: one past 1 MB is refused even when
+  // its characters are the base64 alphabet.
+  test("refuses a name past R4's 1 MB of characters", () => {
+    const name = 'A'.repeat(1024 * 1024 + 4)
+    expect(refusalOf(() => readJson(`{"${name}":"x"}`))).toMatchObject({ rule: 'too-long', path: '$' })
+  })
 })

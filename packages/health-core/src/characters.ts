@@ -32,3 +32,34 @@ export function carried(value: string): boolean {
   for (const character of value) if (!isXmlChar(character.codePointAt(0) as number)) return false
   return true
 }
+
+/**
+ * Whether every surrogate in `value` is paired. A pair is one character;
+ * one alone is no character, and UTF-8 cannot encode it. FHIR JSON holds
+ * this of every string, names included, where `carried` holds a host's
+ * text to XML 1.0's wider rule.
+ */
+export function paired(value: string): boolean {
+  for (const character of value) {
+    const point = character.codePointAt(0) as number
+    if (point >= 0xd800 && point <= 0xdfff) return false
+  }
+  return true
+}
+
+/**
+ * Whether `value` holds more than `limit` Unicode characters. A pair of
+ * surrogates is one character, as R4 counts them: "1MB (1024*1024
+ * characters)". Stops as soon as the limit is passed.
+ */
+export function longerThan(value: string, limit: number): boolean {
+  let count = 0
+  let at = 0
+  while (at < value.length) {
+    const point = value.codePointAt(at) as number
+    at += point > 0xffff ? 2 : 1
+    count++
+    if (count > limit) return true
+  }
+  return false
+}
