@@ -73,7 +73,15 @@ export function OpenForm({ heading, why, onTaken, onFile, onClose, words }: Open
             autoComplete="off"
             value={pasted}
             aria-describedby={why === undefined ? undefined : said}
-            onChange={(event) => setPasted(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value
+              // A file larger than any form the page takes is not read: a paste that long is not kept either.
+              if (next.length > LARGEST) {
+                onTaken({ ok: false, why: 'long' })
+                return
+              }
+              setPasted(next)
+            }}
           />
         </label>
         {why === undefined ? null : (
