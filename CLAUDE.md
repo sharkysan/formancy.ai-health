@@ -622,9 +622,9 @@ exactly what CI does:
 and `security.yml` runs CodeQL and dependency review.
 
 `scripts/workflows.test.mjs` holds the workflows to their shape:
-- every third-party action in `gates.yml` and `release.yml` is pinned to a
-  commit (`security.yml`'s CodeQL actions are not, and no release runs
-  them);
+- every action in `gates.yml`, `release.yml`, `ci.yml`, `cla.yml` and
+  `security.yml` is pinned to a commit, GitHub's own and CodeQL's among
+  them, with the tag kept as a comment (0051);
 - no `${{ }}` appears inside a script;
 - a release restores no cache;
 - `verify` runs `pnpm lint` and `pnpm format:check` after the typecheck and

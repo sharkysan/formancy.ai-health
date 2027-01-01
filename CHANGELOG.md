@@ -10,6 +10,12 @@ later.
 
 ## Unreleased
 
+- **Every action in the workflows is pinned to a commit**, GitHub's own and
+  `security.yml`'s among them, with the tag kept as a comment. A tag is a
+  pointer its owner can move, and `release.yml`'s `sign` and `publish` jobs
+  run with an identity that can sign and publish. Updating one now means
+  reading what changed and writing a new hash.
+  ([0051](docs/decisions/0051-every-workflow-action-is-pinned-to-a-commit.md))
 - **The demo refuses a pasted form as soon as it is longer than the page
   takes.** A file that large is not read at all; a paste that long sat in the
   field until Open, and the tab held it.

@@ -94,12 +94,6 @@ is review's. This section names the larger costs without restating them.
   [`upstream-deps.mjs`](../../scripts/upstream-deps.mjs) holds the root
   manifest
   ([0017](../decisions/0017-every-typescript-and-javascript-file-is-linted-by-the-recommended-type-aware-rules-and-formatted-by-prettier.md)).
-- **Actions taken by tag, not by commit**: `security.yml`'s, CodeQL's among
-  them, and GitHub's own, of its `actions` organisation, in `gates.yml` and
-  `release.yml`, but for the validator job's `setup-java`.
-  [`workflows.test.mjs`](../../scripts/workflows.test.mjs) holds the
-  third-party pins of `gates.yml` and `release.yml` alone, since no release
-  runs `security.yml` ([`CLAUDE.md`](../../CLAUDE.md#checks-before-pushing)).
 - **Settings nothing in the repository can read**: that a merged branch is
   deleted by the merge, `main`'s ruleset, the `npm` environment's policy of
   `v*` tags alone, which keeps npm's trust from any other ref, and the one

@@ -87,6 +87,23 @@ function continuing(workflows) {
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
 
+/** The workflows whose every action is held to a commit: CI, the release, the CLA check and security. */
+const PINNED_WORKFLOWS = ['gates.yml', 'release.yml', 'ci.yml', 'cla.yml', 'security.yml']
+
+/**
+ * Every `uses:` of `text` that is not a commit, with the tag kept as a comment
+ * on the same line. A local reusable workflow, `./.github/workflows/gates.yml`,
+ * is this repository at the commit the run already checked out.
+ */
+function looseActions(file, text = readFileSync(join(repo, '.github', 'workflows', file), 'utf8')) {
+  return text.split('\n').flatMap((line, index) => {
+    const uses = /^\s*(?:-\s+)?uses:\s+(\S+)/.exec(line)?.[1]
+    if (uses === undefined || uses.startsWith('./')) return []
+    if (/@[0-9a-f]{40}$/.test(uses) && /#\s+\S/.test(line)) return []
+    return [`${file}:${index + 1}: ${uses}`]
+  })
+}
+
 /** What a module imports by name, statically or with a literal `import()`, outside the files of the repository: `node:` built-ins and packages. */
 function foreignImports(file, seen = new Set()) {
   if (seen.has(file)) return []
@@ -803,18 +820,6 @@ describe('gates.yml', () => {
     }
   })
 
-  // gates.yml is code a release runs with its permissions, and a tag is a
-  // pointer whoever owns the action can move.
-  test('pins every third-party action to a commit, here and in the release', () => {
-    for (const workflow of [gates, release]) {
-      const loose = steps(workflow)
-        .map(({ step }) => step.uses)
-        .filter((uses) => typeof uses === 'string' && !uses.startsWith('actions/') && !uses.startsWith('./'))
-        .filter((uses) => !/@[0-9a-f]{40}$/.test(uses))
-      expect(loose).toEqual([])
-    }
-  })
-
   // A tag's run may restore a cache a main-branch run saved, and a cache is
   // what any code that ran in that job left in the store: a dependency the
   // tests execute could reach the dist/ npm receives through it. CI keeps
@@ -841,6 +846,22 @@ describe('gates.yml', () => {
       'if-no-files-found': 'error',
       overwrite: true,
     })
+  })
+})
+
+describe('every workflow’s actions', () => {
+  // A tag or a branch is whatever its owner last moved it to. The check
+  // reads the five files a pull request and a release run, GitHub's own
+  // actions and security.yml's among them, and a local reusable workflow
+  // is left as it is: it is this repository at the commit already checked out.
+  test('are pinned to a commit, with the tag as a comment, in each of the five files', () => {
+    expect(PINNED_WORKFLOWS.flatMap((file) => looseActions(file))).toEqual([])
+    expect(looseActions('example.yml', '      - uses: actions/checkout@v7\n')).toEqual(['example.yml:1: actions/checkout@v7'])
+    expect(looseActions('example.yml', '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n')).toEqual([
+      'example.yml:1: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
+    ])
+    expect(looseActions('example.yml', '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n')).toEqual([])
+    expect(looseActions('example.yml', '    uses: ./.github/workflows/gates.yml\n')).toEqual([])
   })
 })
 
