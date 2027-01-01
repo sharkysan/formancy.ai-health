@@ -5,7 +5,7 @@
  * is made here (CLAUDE.md, "Identity comes from the host").
  */
 import { code, item, known, language, member, positiveInt, uri, type FhirCode, type FhirPositiveInt, type FhirUri, type Refusals } from '@formancy/health-core'
-import { checkObservations, type CheckedObservation, type ObservationDefinition } from './observations.js'
+import { checkObservations, keysOf, type CheckedObservation, type ObservationDefinition } from './observations.js'
 import { CONTEXT } from './refusals.js'
 
 /** R4's PublicationStatus, the codes `Questionnaire.status` is bound to, required. */
@@ -54,6 +54,8 @@ export interface CheckedContext {
   readonly status: FhirCode
   readonly languages: readonly FhirCode[]
   readonly observations: ReadonlyMap<string, CheckedObservation>
+  /** Objects of `observations` that named a key the form does not have, refused once the form is read. */
+  readonly unnamed: readonly string[]
 }
 
 const KNOWN_STATUS: ReadonlySet<string> = new Set(STATUSES)
@@ -67,7 +69,7 @@ const MEMBERS = ['base', 'version', 'status', 'languages', 'observations']
  * holds it. A member it does not name is refused as `unmapped`, and a
  * context that is no object as `absent` (health-core's `known`).
  */
-export function checkContext(context: QuestionnaireContext, refusals: Refusals, at: string = CONTEXT): CheckedContext | undefined {
+export function checkContext(context: QuestionnaireContext, refusals: Refusals, at: string = CONTEXT, form: unknown = undefined): CheckedContext | undefined {
   const before = refusals.count
   if (!known(context, MEMBERS, at, refusals)) return undefined
   const base = refusals.take(() => uri(context.base, member(at, 'base')))
@@ -84,7 +86,7 @@ export function checkContext(context: QuestionnaireContext, refusals: Refusals, 
     // would be two answers to which text a reader of it sees.
     if (tag !== undefined && !languages.includes(tag)) languages.push(tag)
   }
-  const observations = checkObservations(context.observations, member(at, 'observations'), refusals)
+  const { observations, unnamed } = checkObservations(context.observations, member(at, 'observations'), refusals, keysOf(form))
   if (refusals.count > before || base === undefined || status === undefined) return undefined
-  return { base, version, status, languages, observations }
+  return { base, version, status, languages, observations, unnamed }
 }

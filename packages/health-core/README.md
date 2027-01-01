@@ -235,9 +235,11 @@ canonical without the version it was answered against
 ([0009](../../docs/decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
 `reference` covers a type the guide a resource is written for does not
 allow, as well as R4.
-A path repeats the names of the
-document it passed through, element names in FHIR JSON; text that is not
-FHIR JSON may use anything as a name, and the path carries it.
+A path of FHIR JSON repeats the element's names. Text that is not FHIR
+JSON may use anything as a name: a path of such text keeps a name its
+format or its form gives, and replaces an unknown one by the index or
+refuses at the object that holds it, without the name
+([0051](../../docs/decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
 
 `Refusals` collects the refusals of one export, so that every package
 answers with all of them at once or with the resource: `add(rule, path)`

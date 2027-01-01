@@ -232,7 +232,7 @@ export interface Answered {
  */
 export function answeredOf(form: FormSchema, answers: unknown, context: ResponseContext, refusals: Refusals): Answered {
   const before = refusals.count
-  const checked = checkResponseContext(context, refusals)
+  const checked = checkResponseContext(context, refusals, form)
   const questionnaire = checked.questionnaire
   const asked = new Set<string>()
   const said = { elements: checked.elements, observations: questionnaire?.observations, asked }

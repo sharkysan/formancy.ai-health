@@ -105,9 +105,12 @@ once:
 The answers are copied once, by health-core's writer and reader, and the
 copy is what is checked and carried: a host's object that reads one way
 and copies another cannot pass as one response and arrive as another. A
-refusal never quotes a value. One inside the answers, below their own
-members, carries health-core's path, which repeats the names it passed
-through (0004): FHIR's, where `toQuestionnaireResponse` wrote them.
+refusal never quotes a value. A name below the response's own members
+that is not an element's of a QuestionnaireResponse is refused at the
+object that holds it, without the name, before the copy
+([0051](../../docs/decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
+One inside the answers that the copy then finds carries health-core's
+path, whose names are FHIR's, where `toQuestionnaireResponse` wrote them.
 
 What health-document decides of a Composition -- its status, type, date,
 titles and narrative -- and of the timestamp, it refuses, and its refusals

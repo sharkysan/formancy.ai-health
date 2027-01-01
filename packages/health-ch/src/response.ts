@@ -40,12 +40,28 @@
  * Each is refused where it stands in the host's context, and the subject,
  * the author and the source are checked here, though the validator would
  * check them against the claim, so that the refusal names the cause
- * rather than a cascade of slices. A refusal of what the copy found below
- * the response's own members gives the path health-core gives, and that
- * path repeats the names the answers hold, which are FHIR's where
- * toQuestionnaireResponse wrote them (0004).
+ * rather than a cascade of slices. Below the response's own members a
+ * name that is not an element's of a QuestionnaireResponse is refused at
+ * the object that holds it, without the name, before the copy: the host's
+ * answers are FHIR JSON only where they keep those names, and a name the
+ * host chose there may be a person's (0051). A refusal of what the copy
+ * then finds gives the path health-core gives, whose names are FHIR's
+ * (0004).
  */
-import { known, member, needed, readJson, Refusals, uuid, valueAt, writeJson, type FhirJson, type FhirJsonObject } from '@formancy/health-core'
+import {
+  isFhirNumber,
+  item,
+  known,
+  member,
+  needed,
+  readJson,
+  Refusals,
+  uuid,
+  valueAt,
+  writeJson,
+  type FhirJson,
+  type FhirJsonObject,
+} from '@formancy/health-core'
 import { CONTEXT } from './context.js'
 import type { Written } from './people.js'
 import { PROFILES } from './profiles.js'
@@ -58,6 +74,113 @@ export const RESPONSE_RESOURCE = member(RESPONSE, 'questionnaireResponse')
 
 /** The members toQuestionnaireResponse writes of a response (health-questionnaire's response.ts), and the only ones a document here carries. */
 const RESPONSE_MEMBERS: readonly string[] = ['resourceType', 'meta', 'questionnaire', 'status', 'subject', 'authored', 'author', 'source', 'item']
+
+/**
+ * Element names of R4's QuestionnaireResponse and of the datatypes its
+ * tree holds, which a path below the response may repeat. A name that is
+ * none of these is the host's, and is not repeated (0051).
+ */
+const RESPONSE_TREE: readonly string[] = [
+  'resourceType',
+  'id',
+  'meta',
+  'implicitRules',
+  'language',
+  'text',
+  'contained',
+  'extension',
+  'modifierExtension',
+  'identifier',
+  'basedOn',
+  'partOf',
+  'questionnaire',
+  'status',
+  'subject',
+  'encounter',
+  'authored',
+  'author',
+  'source',
+  'item',
+  'versionId',
+  'lastUpdated',
+  'profile',
+  'security',
+  'tag',
+  'reference',
+  'type',
+  'display',
+  'linkId',
+  'definition',
+  'answer',
+  'valueBoolean',
+  'valueDecimal',
+  'valueInteger',
+  'valueDate',
+  'valueDateTime',
+  'valueTime',
+  'valueString',
+  'valueUri',
+  'valueAttachment',
+  'valueCoding',
+  'valueQuantity',
+  'valueReference',
+  'system',
+  'version',
+  'code',
+  'userSelected',
+  'use',
+  'period',
+  'assigner',
+  'value',
+  'start',
+  'end',
+  'contentType',
+  'data',
+  'url',
+  'size',
+  'hash',
+  'title',
+  'creation',
+  'comparator',
+  'unit',
+  'coding',
+  'valueBase64Binary',
+  'valueCanonical',
+  'valueCode',
+  'valueId',
+  'valueMarkdown',
+  'valueOid',
+  'valuePositiveInt',
+  'valueUnsignedInt',
+  'valueUuid',
+  'valueAddress',
+  'valueAge',
+  'valueAnnotation',
+  'valueCodeableConcept',
+  'valueContactPoint',
+  'valueCount',
+  'valueDistance',
+  'valueDuration',
+  'valueHumanName',
+  'valueIdentifier',
+  'valueMoney',
+  'valuePeriod',
+  'valueRange',
+  'valueRatio',
+  'valueSampledData',
+  'valueSignature',
+  'valueTiming',
+  'valueContactDetail',
+  'valueContributor',
+  'valueDataRequirement',
+  'valueExpression',
+  'valueParameterDefinition',
+  'valueRelatedArtifact',
+  'valueTriggerDefinition',
+  'valueUsageContext',
+  'valueDosage',
+  'valueMeta',
+]
 
 /** The types ch-orf-questionnaireresponse allows its author, of those a document here holds. */
 const AUTHORS: readonly string[] = ['Patient', 'PractitionerRole', 'Practitioner', 'Organization']
@@ -100,6 +223,21 @@ function copyOf(response: object, refusals: Refusals): FhirJsonObject | undefine
   return copy
 }
 
+/**
+ * Names below `value` that RESPONSE_TREE does not hold, refused at the
+ * object that holds them, without the name. A FhirNumber is a value, not
+ * an object of members.
+ */
+function unnamedBelow(value: unknown, path: string, refusals: Refusals): void {
+  if (value === null || typeof value !== 'object' || isFhirNumber(value)) return
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) unnamedBelow(value[index], item(path, index), refusals)
+    return
+  }
+  known(value, RESPONSE_TREE, path, refusals)
+  for (const name of RESPONSE_TREE) if (Object.hasOwn(value, name)) unnamedBelow(valueAt(value, name), member(path, name), refusals)
+}
+
 /** What CH ORF asks of the copied response, each refused where it stands. */
 function checkResponse(response: FhirJsonObject, entries: ReadonlyMap<string, string>, refusals: Refusals): void {
   if (valueAt(response, 'resourceType') !== 'QuestionnaireResponse') refusals.add('profile', member(RESPONSE_RESOURCE, 'resourceType'))
@@ -132,6 +270,8 @@ export function responseOf(holder: unknown, entries: ReadonlyMap<string, string>
   const members = refusals.count
   const response = valueAt(given, 'questionnaireResponse')
   if (!known(response, RESPONSE_MEMBERS, RESPONSE_RESOURCE, refusals) || refusals.count > members) return undefined
+  unnamedBelow(response, RESPONSE_RESOURCE, refusals)
+  if (refusals.count > members) return undefined
   const copy = copyOf(response, refusals)
   if (copy === undefined || !known(copy, RESPONSE_MEMBERS, RESPONSE_RESOURCE, refusals)) return undefined
   checkResponse(copy, entries, refusals)

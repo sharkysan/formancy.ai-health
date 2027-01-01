@@ -87,6 +87,16 @@ A refusal of a GLN or an AHV number says what is wrong with its form or its
 check digit, and never a digit. A submission's name its form does not have
 is refused at the object that holds it, without the name
 ([0007](../decisions/0007-a-formancy-submission-is-a-questionnaireresponse-of-the-same-mapping-refused-whole-where-an-answer-cannot-be-one.md)).
+Where the text read is not FHIR JSON, a path keeps a name the format or
+the form gives and replaces an unknown name by the index it stands at, or
+refuses at the object that holds it, without the name: a form's unknown
+property, a locale, a message id, an observation key the form does not
+have, a member below a CH ORF response's own
+([0051](../decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md);
+[`questionnaire.test.ts`](../../packages/health-questionnaire/src/questionnaire.test.ts),
+[`observations.test.ts`](../../packages/health-questionnaire/src/observations.test.ts),
+health-ch's [`response.test.ts`](../../packages/health-ch/src/response.test.ts)).
+FHIR JSON paths keep element names.
 
 No package logs: `console` is no name a published package compiles against
 ([§2](02-constraints.md#technical-constraints)). Fixtures and the corpus are
@@ -102,11 +112,6 @@ fails on an AHV number that passes its check in any file git holds or would
 add, however its digits are separated, and on a corpus GLN under another
 prefix that passes its check; a number a test computes, and a GLN written
 outside the corpus, are review's ([0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
-What leaks anyway, and is accepted: a path repeats the names of the text it
-passed through, and text that is not FHIR JSON may use anything as a name
-([0004](../decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md));
-so a refusal inside the host's answers to a CH ORF document, below their
-own members, spells a name the host chose there ([0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
 
 The demo is the one place a person types into anything of this
 repository's, so it holds the same line from the other side

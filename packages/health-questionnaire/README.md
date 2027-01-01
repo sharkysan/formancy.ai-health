@@ -33,7 +33,9 @@ a spec version this package does not map (it maps the 1 to 7 that
 release reads, and formancy's admin writes 7 into every form it makes)
 is refused first and alone; so is one whose objects and lists stand more than a
 hundred deep, a field in more than forty-eight groups, as `depth`; and a form
-formancy's own validator refuses is refused at each of its errors' paths. How
+formancy's own validator refuses is refused at each of its errors' paths,
+an unknown name replaced by the index it stands at
+([0051](../../docs/decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)). How
 many fields a form has is not bounded: a host that takes forms from strangers
 bounds their size before it exports one
 ([0049](../../docs/decisions/0049-a-form-past-a-hundred-levels-and-an-attachment-that-carries-one-pdf-and-names-another-are-refused.md)).
@@ -262,7 +264,10 @@ without a unit, whole or not (`absent`); a unit on what is no number; a field
 with a default, at the default, since a submission does not say whether anybody
 answered it; and a group or a page without components, a static text, a field
 in a repeater and one the form does not have, all `unmapped` at the
-definition. Definitions that name no field are refused as `absent`, and so is
+definition -- a key the form does not have, at the object that holds it,
+without the name
+([0051](../../docs/decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)).
+Definitions that name no field are refused as `absent`, and so is
 a context without any, by `toObservations` alone: ask it only of a form that
 has observations. The response has to be completed, of a subject, and authored
 on a day.

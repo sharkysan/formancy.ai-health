@@ -359,6 +359,6 @@ describe('what is taken out of no response', () => {
   // What refuses the response refuses what is taken out of it, in its words.
   test('one that is refused itself, for the same reasons', () => {
     expect(refusals(form([weight]), { weight: 'heavy' }, given)).toEqual(['answer-type answers.weight'])
-    expect(refusals(form([weight]), answers, context({ wieght: KG }))).toEqual(['unmapped context.questionnaire.observations.wieght'])
+    expect(refusals(form([weight]), answers, context({ wieght: KG }))).toEqual(['unmapped context.questionnaire.observations'])
   })
 })

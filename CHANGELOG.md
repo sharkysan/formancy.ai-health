@@ -10,6 +10,14 @@ later.
 
 ## Unreleased
 
+- **A refusal path of text that is not FHIR JSON keeps no unknown name.** A
+  form's unknown property, a locale, a message id, an observation key the
+  form does not have, and a member below a CH ORF response's own members
+  used to stand in the path, and a host that chose a person's name there
+  found it in a diagnostic. The path now gives the index the name stands
+  at, or refuses at the object that holds it, without the name, as an
+  unknown answer name already did. FHIR JSON paths keep element names.
+  ([0051](docs/decisions/0051-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md))
 - **`readJson` and `writeJson` refuse a lone surrogate and a string past
   R4's 1 MB.** A lone surrogate is no Unicode character, and FHIR JSON is
   UTF-8; host texts already refused one, and FHIR JSON did not. R4 counts

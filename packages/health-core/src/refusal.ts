@@ -9,9 +9,9 @@
  * text, an offset, and from no value a document held. A path is made of
  * the names a document gives and indices: in FHIR JSON every name is an
  * element's, which FHIR defines and a person does not write. Text that is
- * not FHIR JSON may use anything as a name, and a path repeats the names
- * it passed through; nothing here can tell an element's name from another
- * without the element's definition.
+ * not FHIR JSON may use anything as a name; a path of such text keeps a
+ * name its format or its form gives, and replaces an unknown one by the
+ * index or refuses at the object that holds it, without the name (0051).
  */
 
 /**

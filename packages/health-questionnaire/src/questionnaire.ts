@@ -23,7 +23,7 @@ import { validateSchema } from '@formancy/spec/validate'
 import { checkContext, type CheckedContext, type QuestionnaireContext } from './context.js'
 import { itemTypeOf } from './item-types.js'
 import { helpLinkId, itemsOf } from './items.js'
-import { holdToFields } from './observations.js'
+import { holdToFields, holdUnnamed } from './observations.js'
 import { placesOf, type Place } from './places.js'
 import { deeperThan } from './plain.js'
 import {
@@ -35,7 +35,7 @@ import {
   type Questionnaire,
   type QuestionnaireItem,
 } from './resource.js'
-import { FORM, fromPointer } from './refusals.js'
+import { CONTEXT, FORM, fromPointer } from './refusals.js'
 import { ruleEffects } from './rules.js'
 import { Texts } from './texts.js'
 
@@ -75,7 +75,7 @@ function readForm(form: unknown, refusals: Refusals): FormSchema | undefined {
   if (deeperThan(form, DEEPEST)) return refusals.add('depth', FORM)
   const result = validateSchema(form)
   if (result.valid) return result.schema
-  for (const error of result.errors) refusals.add('invalid', fromPointer(error.path))
+  for (const error of result.errors) refusals.add('invalid', fromPointer(error.path, form))
   return undefined
 }
 
@@ -157,7 +157,9 @@ export function mapForm(form: FormSchema, context: CheckedContext | undefined, r
     places.all,
     { typeOf: ({ field }) => itemTypeOf(field), asks: ({ field }) => field.type !== 'hidden' && !effects.readOnly.has(field) },
     refusals,
+    context.unnamed,
   )
+  holdUnnamed(context.unnamed, refusals)
   const items = itemsOf(places.roots, { places, effects, texts, base: context.base, url, observations: context.observations, refusals })
   if (refusals.count > before) return undefined
   return { questionnaire: questionnaireOf(read, context, url, texts, items), pairs: pairsOf(places.roots, items) }
@@ -170,6 +172,6 @@ export function mapForm(form: FormSchema, context: CheckedContext | undefined, r
  */
 export function toQuestionnaire(form: FormSchema, context: QuestionnaireContext): QuestionnaireExport {
   const refusals = new Refusals()
-  const mapped = mapForm(form, checkContext(context, refusals), refusals)
+  const mapped = mapForm(form, checkContext(context, refusals, CONTEXT, form), refusals)
   return mapped === undefined ? { ok: false, refusals: refusals.list } : { ok: true, questionnaire: mapped.questionnaire }
 }

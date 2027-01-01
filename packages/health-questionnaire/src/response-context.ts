@@ -121,9 +121,9 @@ function profilesAt(context: ResponseContext, refusals: Refusals): FhirUri[] {
  * does not write -- as `unmapped`, and a context that is no object as
  * `absent` (health-core's `known`).
  */
-export function checkResponseContext(context: ResponseContext, refusals: Refusals): CheckedResponseContext {
+export function checkResponseContext(context: ResponseContext, refusals: Refusals, form: unknown): CheckedResponseContext {
   if (!known(context, MEMBERS, CONTEXT, refusals)) return { questionnaire: undefined, complete: false, elements: undefined }
-  const questionnaire = checkContext(context.questionnaire, refusals, member(CONTEXT, 'questionnaire'))
+  const questionnaire = checkContext(context.questionnaire, refusals, member(CONTEXT, 'questionnaire'), form)
   const given = refusals.take(() => code(context.status, member(CONTEXT, 'status')))
   const status = given !== undefined && KNOWN_STATUS.has(given) ? given : undefined
   if (given !== undefined && status === undefined) refusals.add('unmapped', member(CONTEXT, 'status'))

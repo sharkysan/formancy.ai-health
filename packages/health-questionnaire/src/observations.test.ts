@@ -237,7 +237,7 @@ describe('what cannot be an observation is refused, naming where', () => {
     expect(ofPressure([pressure], { systolic: { code: coded('systolic') } })).toEqual([`absent ${at}.pressure.components.systolic.unit`])
     expect(ofPressure([pressure], { systolic: { ...one, category: 'exam' } })).toEqual([`unmapped ${at}.pressure.components.systolic`])
     expect(ofPressure([pressure], { systolic: { ...one, components: { diastolic: one } } })).toEqual([`unmapped ${at}.pressure.components.systolic`])
-    expect(ofPressure([pressure], { sistolic: one })).toEqual([`unmapped ${at}.pressure.components.sistolic`])
+    expect(ofPressure([pressure], { sistolic: one })).toEqual([`unmapped ${at}.pressure.components`])
     expect(ofPressure([pressure, weight], { weight: one })).toEqual([`unmapped ${at}.pressure.components.weight`])
     const ticks: FieldDef = { key: 'ticks', type: 'selectboxes', label: 'Ticks', options: [{ value: 'a', label: 'A' }] }
     expect(ofPressure([{ ...pressure, fields: [systolic, ticks] }], { systolic: one, ticks: { code: coded('ticks') } })).toEqual([
@@ -319,18 +319,27 @@ describe('what cannot be an observation is refused, naming where', () => {
     expect(refused(form([pressure]), having({ pressure: wrong }))).toEqual([
       `unmapped ${at}.pressure.unit`,
       `absent ${at}.pressure.components.systolic.unit`,
-      `unmapped ${at}.pressure.components.diastolc`,
+      `unmapped ${at}.pressure.components`,
     ])
     expect(refused(form([weight]), having({ weight: { code: coded('w'), components: { systolic: PRESSURE.components?.['systolic'] } } }))).toEqual([
-      `unmapped ${at}.weight.components`,
       `absent ${at}.weight.unit`,
+      `unmapped ${at}.weight.components`,
     ])
   })
 
   // A definition of a field the form does not have extracts nothing, and
   // nobody would hear of it: a renamed key, most often.
   test('a field the form does not have', () => {
-    expect(refused(form([weight]), having({ wieght: WEIGHT }))).toEqual([`unmapped ${at}.wieght`])
+    expect(refused(form([weight]), having({ wieght: WEIGHT }))).toEqual([`unmapped ${at}`])
+  })
+
+  // An observation's key is a form key, not a FHIR element: one the form
+  // does not have may be a person's, and a path that repeated it would
+  // carry it. Refused at the object that holds it, without the name.
+  test('refuses an unknown observation name without repeating it', () => {
+    const refusals = refused(form([weight]), having({ ErikaMuster: WEIGHT }))
+    expect(refusals.join('\n')).not.toContain('ErikaMuster')
+    expect(refusals).toEqual([`unmapped ${at}`])
   })
 
   // Definitions that name no field. Read as none, the Questionnaire would go out without a

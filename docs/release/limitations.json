@@ -92,7 +92,7 @@
         },
         {
           "area": "json",
-          "says": "A refusal names a rule and a path and never a value, but the path repeats the document's names, so text that is not FHIR JSON can put a name of its own into a refusal."
+          "says": "A refusal of FHIR JSON names a rule and a path of the element's names, never a value."
         }
       ]
     },
@@ -271,7 +271,7 @@
       ]
     },
     "0009": {
-      "reviewed": "sha256:828aca5b3e9ad7d7a72bcf5d93c2a21024ccc50211995f31861d2dd474537fbd",
+      "reviewed": "sha256:1417771abd412bd32f3f68506cfa742a1561e2b69c309c752c423b1d91bc90df",
       "limitations": [
         {
           "area": "switzerland",
@@ -317,7 +317,8 @@
         },
         {
           "area": "switzerland",
-          "says": "A refusal inside a host's answers can carry, in its path, a name the host chose for a member below the response's own."
+          "says": "A name below a host's answers' own members that is not an element's of a QuestionnaireResponse is refused at the object that holds it, without the name.",
+          "heldBy": "packages/health-ch/src/response.test.ts"
         },
         {
           "area": "conformance",
@@ -1016,6 +1017,21 @@
         {
           "area": "json",
           "says": "Control characters, U+FFFE and U+FFFF stay unchecked in FHIR JSON: host texts refuse them, and JSON still carries a \\u0001 a host wrote."
+        }
+      ]
+    },
+    "0053": {
+      "reviewed": "sha256:90de017cf3e14b4875e566ec3485fd08311d69d615f9aea632de7fee2f523628",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A refusal of an unknown name of a form gives the index that name stands at among the object's own names, not the name, so a host counting those names sees which property formancy refused.",
+          "heldBy": "packages/health-questionnaire/src/questionnaire.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "Two unknown observation keys, or two unknown members of one item of a host's answers, are refused once at the object that holds them, and the path does not say which.",
+          "heldBy": "packages/health-questionnaire/src/observations.test.ts"
         }
       ]
     }
