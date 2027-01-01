@@ -10,6 +10,15 @@ later.
 
 ## Unreleased
 
+- **The getting-started guide and health-document's README say whose the
+  PDF/A claim is.** A host that declares PDF/A-2b makes that claim; a
+  recipient checks the bytes; whoever promises PDF/A to a customer runs
+  veraPDF on the producer they actually use, and the corpus letter's
+  verdict covers that letter. The packages still open no PDF parser on
+  those bytes unless a decision says otherwise, because parsing untrusted
+  PDFs is attack surface they do not take
+  ([0008](docs/decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md),
+  [0019](docs/decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 - **The demo takes its language from the link**, as `?lang=en`, before the
   browser's. formancy.ai is in English alone, and whoever followed its link with
   a German browser read a German page. A language the demo does not have is
