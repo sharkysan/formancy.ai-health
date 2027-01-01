@@ -350,7 +350,8 @@ a visitor opens formancy.ai/health/
    │     what it shows: why it is refused and what to do, the package's own
    │     words folded under that (why.ts, technical.tsx); where the form is
    │     refused, the list is of the form's own fields, and says so
-   ├─ 8. a form of the visitor's own opened ─▶ its text read here, bounded, and
+   ├─ 8. a form of the visitor's own opened ─▶ its text read here, bounded in
+   │     letters, depth and parts before it is parsed, and
    │     steps 4 to 7 over it, for the Questionnaire and the response alone;
    │     what is said beside it, theirs to change       (own.ts, open-form.tsx)
    ├─ 9. two versions compared ─▶ their Questionnaires read, item by item; a form

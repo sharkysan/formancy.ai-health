@@ -10,6 +10,11 @@ later.
 
 ## Unreleased
 
+- **The demo refuses a form that is too deep or of too many parts before it
+  parses it.** A text within the letters the page takes was parsed first, and
+  only then counted for brackets; where the parser threw a RangeError, the
+  page said the text was no JSON, or showed its fallback. The letters stay
+  bounded first.
 - **The getting-started guide and health-document's README say whose the
   PDF/A claim is.** A host that declares PDF/A-2b makes that claim; a
   recipient checks the bytes; whoever promises PDF/A to a customer runs

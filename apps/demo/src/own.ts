@@ -81,15 +81,17 @@ const countOf = (fields: unknown): number =>
 /** The form `text` holds, as formancy's own tools read one, or why there is none. What is wrong with a form is the packages' to say. */
 export function readForm(text: string): { readonly ok: true; readonly form: FormSchema } | { readonly ok: false; readonly why: Unopened } {
   if (text.length > LARGEST) return { ok: false, why: 'long' }
+  // Before JSON.parse builds it: a text past the depth or the parts the page
+  // takes is refused as too large, and a RangeError from the parser is not
+  // how that refusal is made.
+  const { deepest, parts } = bracketsOf(text)
+  if (deepest > DEEPEST || parts > PARTS) return { ok: false, why: 'long' }
   let form: unknown
   try {
     form = JSON.parse(text)
   } catch {
     return { ok: false, why: 'json' }
   }
-  // Before anything walks down it.
-  const { deepest, parts } = bracketsOf(text)
-  if (deepest > DEEPEST || parts > PARTS) return { ok: false, why: 'long' }
   if (!isObject(form) || !isObject(form['model'])) return { ok: false, why: 'form' }
   const { i18n } = form
   const languages = isObject(i18n) && isObject(i18n['messages']) ? Object.keys(i18n['messages']).length : 1
