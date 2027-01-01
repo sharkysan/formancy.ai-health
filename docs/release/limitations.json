@@ -759,11 +759,11 @@
       "none": "Which Node this repository's own jobs run: a host's floor, and what a published package holds, are as before."
     },
     "0035": {
-      "reviewed": "sha256:5af271e742a813846619361246ac6b0760bedddba78a385d4794edf478e6ef4a",
+      "reviewed": "sha256:cb1bea9711da730abe0999b0a5ee43ff91cfa39fb54d40e47d3b98c11f203423",
       "none": "How this repository's release shows npm who it is: the packages npm serves, their integrity and their provenance are as before."
     },
     "0036": {
-      "reviewed": "sha256:ff91b037164fa67d12074f4f82f66e59fae65d6631b72c512b4ed31187c361e8",
+      "reviewed": "sha256:f4b2243abc4f1b07d8e97105aa00a75e137d6487219a0eaf151874c83f5fdb0b",
       "none": "Which job of this repository's release does what: the files a release carries, their signatures and whose they are, and the packages on npm are as before."
     },
     "0037": {
@@ -987,6 +987,16 @@
           "area": "demo",
           "says": "Three of the demo's examples that are wrong on purpose cannot be put right in the page: their numbers and the letter come from the application it plays, and it does not show the numbers.",
           "heldBy": "apps/demo/src/examples.test.ts"
+        }
+      ]
+    },
+    "0051": {
+      "reviewed": "sha256:e933b48a363abf8b938cc40e25e9cf58643d4def874fb6d0ef23147a522a1f7e",
+      "limitations": [
+        {
+          "area": "release",
+          "says": "Updating a workflow's action means reading what changed between two commits and writing a new hash; a tag is no longer enough.",
+          "heldBy": "scripts/workflows.test.mjs"
         }
       ]
     }

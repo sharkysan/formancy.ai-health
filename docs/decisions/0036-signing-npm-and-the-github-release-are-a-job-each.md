@@ -1,6 +1,6 @@
 # 0036 — Signing, npm and the GitHub release are a job each, with the one permission each needs
 
-- **Status:** accepted; narrows [0035](0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md), and splits the `publish` job of [0011](0011-a-release-report-is-derived-from-the-run-that-gated-it.md) in three
+- **Status:** accepted; narrows [0035](0035-a-release-publishes-to-npm-by-its-own-identity-and-stores-no-token.md), and splits the `publish` job of [0011](0011-a-release-report-is-derived-from-the-run-that-gated-it.md) in three; GitHub's own actions pinned to a commit by [0051](0051-every-workflow-action-is-pinned-to-a-commit.md)
 - **Date:** 2026-12-23
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/workflows.test.mjs`, in `pnpm test:repo`: what each
@@ -64,8 +64,9 @@ nobody pinned; and what the release attaches is named in full, not by a pattern.
   and the first use of cosign 3. The next release runs all of it first.
 - **`sign` can still sign anything as this workflow**, and so could a changed
   cosign action. Its commit is pinned, and a person reads what changed.
-- **GitHub's own actions are taken by tag**, in `publish` too, as they are
-  everywhere here.
+- **GitHub's own actions are pinned to a commit**, in `publish` too, as
+  they are everywhere here
+  ([0051](0051-every-workflow-action-is-pinned-to-a-commit.md)).
 
 ## Alternatives considered
 

@@ -29,11 +29,11 @@ jobs:
       # The full history, because the check reads the commits between the fork
       # point and the head. A shallow clone has neither end of that range, and
       # the script refuses a range it cannot see rather than passing it.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .github/node-version
 

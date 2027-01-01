@@ -1,6 +1,6 @@
 # 0035 — A release publishes to npm by its own identity and stores no token, and asks npm for every package before anything is signed
 
-- **Status:** accepted; the release of [0011](0011-a-release-report-is-derived-from-the-run-that-gated-it.md) holds no npm token, and its `npm-token` job is `npm-identity`; narrowed by [0036](0036-signing-npm-and-the-github-release-are-a-job-each.md): `publish` signs nothing and makes no GitHub release, and runs no action but GitHub's
+- **Status:** accepted; the release of [0011](0011-a-release-report-is-derived-from-the-run-that-gated-it.md) holds no npm token, and its `npm-token` job is `npm-identity`; narrowed by [0036](0036-signing-npm-and-the-github-release-are-a-job-each.md): `publish` signs nothing and makes no GitHub release, and runs no action but GitHub's; GitHub's own actions pinned to a commit by [0051](0051-every-workflow-action-is-pinned-to-a-commit.md)
 - **Date:** 2026-12-23
 - **Deciders:** Daniel Bacher
 - **Verified by:** `scripts/workflows.test.mjs`, in `pnpm test:repo`: the
@@ -59,7 +59,8 @@ the name of each package npm refuses and npm's answer. `publish` waits for it.
 - **Every step of `publish` can now ask for the identity**, where the token was
   handed to the npm step alone: the action that installs cosign and the one
   that makes the GitHub release among them. Both are pinned to a commit, and
-  GitHub's own actions are not. `npm-identity` runs no action but GitHub's.
+  GitHub's own actions are too ([0051](0051-every-workflow-action-is-pinned-to-a-commit.md)).
+  `npm-identity` runs no action but GitHub's.
 - **The first release this way must follow the trust within two days**, and a
   person sets it for each package on npm.
 - **npm's exchange is called by this repository too**, and not by npm alone. If

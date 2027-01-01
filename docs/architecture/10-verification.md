@@ -49,9 +49,10 @@ request's commit authors against the CLA record, and
 dependency review. A release runs `gates.yml` again, then checks and pins
 what it would publish ([§6.6](06-runtime-view.md#66-a-release)).
 [`workflows.test.mjs`](../../scripts/workflows.test.mjs) holds the
-workflows to the shape that depends on: every third-party action pinned to
-a commit, and the validator job's `setup-java` too, while GitHub's own,
-those of its `actions` organisation, are taken by tag; no `${{ }}` in a script; no cache in a
+workflows to the shape that depends on: every action in `gates.yml`,
+`release.yml`, `ci.yml`, `cla.yml` and `security.yml` pinned to a commit,
+GitHub's own and CodeQL's among them, with the tag kept as a comment
+([0051](../decisions/0051-every-workflow-action-is-pinned-to-a-commit.md)); no `${{ }}` in a script; no cache in a
 release; `verify`'s lint and format check, after the typecheck and before
 the guards; the validator job's order and uploads; the browser job's
 legs, one per browser, each installing its browser -- WebKit's alone its
