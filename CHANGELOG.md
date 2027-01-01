@@ -10,6 +10,9 @@ later.
 
 ## Unreleased
 
+- **The demo refuses a pasted form as soon as it is longer than the page
+  takes.** A file that large is not read at all; a paste that long sat in the
+  field until Open, and the tab held it.
 - **The demo refuses a form that is too deep or of too many parts before it
   parses it.** A text within the letters the page takes was parsed first, and
   only then counted for brackets; where the parser threw a RangeError, the

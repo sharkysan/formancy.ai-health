@@ -8,6 +8,7 @@ import letter from 'virtual:formancy-health-demo/letter'
 import sample from 'virtual:formancy-health-demo/sample'
 import { intake } from '../../../scripts/validator/forms.mjs'
 import { Demo } from './demo.js'
+import { LARGEST } from './own.js'
 import { unnamed, violations } from './test-accessible.js'
 import { WORDS } from './words/index.js'
 
@@ -113,6 +114,22 @@ describe('a form of one’s own', () => {
     open()
     expect(fireEvent.dragOver(document.body, { dataTransfer: { types: ['text/plain'], files: [] } })).toBe(true)
     expect(screen.queryByText(en.open.letGo)).toBeNull()
+  })
+
+  // A file larger than any form the page takes is not read at all. A paste
+  // that long sat in the field until Open, and the tab held it meanwhile.
+  test('pasted past the largest the page takes, is refused at once, and does not sit in the field', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.click(button(en.open.button))
+    const field = screen.getByRole<HTMLTextAreaElement>('textbox', { name: en.open.paste })
+    fireEvent.change(field, { target: { value: 'x'.repeat(LARGEST) } })
+    expect(field.value).toHaveLength(LARGEST)
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.change(field, { target: { value: 'x'.repeat(LARGEST + 1) } })
+    expect(field.value).toHaveLength(LARGEST)
+    expect(screen.getByRole('alert').textContent).toBe(en.open.why.long)
+    expect(screen.getByRole('dialog')).toBeDefined()
   })
 
   // Any file a person has may be let go here. What was open stays, and what
