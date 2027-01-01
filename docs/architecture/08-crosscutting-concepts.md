@@ -169,6 +169,10 @@ even when an administrator wrote them
   held to too ([`characters.ts`](../../packages/health-core/src/characters.ts)).
   A form's texts and a person's answers are held to it by `string`, and
   refused at their field ([0045](../decisions/0045-a-forms-texts-and-a-persons-answers-hold-only-characters-a-resource-can-carry.md)).
+  FHIR JSON holds a lone surrogate in every string, names included, and a
+  string past R4's 1 MB of characters; a value past that length is kept
+  when it is canonical base64Binary
+  ([0052](../decisions/0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
   The Composition's narrative is made here, never taken from a host, its
   titles escaped, since a host's XHTML would need a reader of R4's allowed
   markup; a narrative in a resource the host hands over as an entry is
@@ -176,8 +180,11 @@ even when an administrator wrote them
   none ([0009](../decisions/0009-a-ch-orf-document-is-the-hosts-referral-in-ch-core-and-ch-orf-the-questionnaire-by-canonical-and-swiss-identifiers-checked-here.md)).
 - **What is not bounded**: how many fields a form has, so a host that takes
   forms from strangers bounds their size first (0049); a PDF's size, which nothing
-  has measured a bound for ([0008](../decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)),
-  and the length of a text, which is the only bound on reading it.
+  has measured a bound for ([0008](../decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md));
+  and the length of a document, which is the only bound on reading it. A
+  JSON string past R4's 1 MB of characters is refused unless it is
+  canonical base64Binary
+  ([0052](../decisions/0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
 - **The gate's downloads are untrusted too.** Each is refused unless its
   hash is the registered one, and a package's tarball is unpacked by a
   reader that writes regular files and directories under its destination

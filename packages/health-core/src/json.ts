@@ -6,11 +6,18 @@
  * names SHALL be unique", "Objects are never empty", "String property values
  * can never be empty", and "JSON objects and arrays are never empty, and
  * properties never have null values" except for the nulls that line a
- * repeating primitive's extensions up with its values. readJson and
- * writeJson each refuse what breaks them, and exactness.test.ts holds the
- * two to the same rules.
+ * repeating primitive's extensions up with its values. A lone surrogate is
+ * no character, and FHIR JSON is UTF-8. R4's string "SHALL NOT exceed 1MB
+ * (1024*1024 characters)" (datatypes.html, read on 1 January 2027); that
+ * limit is the string type's, and base64Binary has none, so a JSON string
+ * past it is kept only when it is canonical base64, which is how a PDF's
+ * bytes travel (0008). readJson and writeJson each refuse what breaks
+ * them, and exactness.test.ts holds the two to the same rules.
  */
+import { canonicalBase64 } from './base64.js'
+import { longerThan, paired } from './characters.js'
 import type { FhirNumber } from './numbers.js'
+import { Refusal } from './refusal.js'
 
 /**
  * A FHIR JSON value. A number is a FhirNumber, made from its text, never a
@@ -49,4 +56,25 @@ export function item(path: string, index: number): string {
  */
 export function isIndexName(name: string): boolean {
   return /^(?:0|[1-9][0-9]*)$/.test(name)
+}
+
+/**
+ * R4's limit on a string: 1 MB, counted as 1024*1024 Unicode characters
+ * (https://hl7.org/fhir/R4/datatypes.html, and maxLength 1048576 on
+ * string.profile.json, read on 1 January 2027).
+ */
+export const STRING_CHARACTERS = 1024 * 1024
+
+/**
+ * A JSON string FHIR JSON can carry, or the refusal of one it cannot. A
+ * name is never a base64Binary, so the length limit holds of every name.
+ * A value past the limit is kept only when it is canonical base64: a PDF
+ * attachment would otherwise be refused, since its bytes travel as that
+ * spelling and R4 gives base64Binary no upper bound (0052).
+ */
+export function holdJsonString(value: string, path: string, name = false): void {
+  if (!paired(value)) throw new Refusal('surrogate', path)
+  if (!longerThan(value, STRING_CHARACTERS)) return
+  if (!name && canonicalBase64(value)) return
+  throw new Refusal('too-long', path)
 }

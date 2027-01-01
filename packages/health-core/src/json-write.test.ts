@@ -177,4 +177,47 @@ describe('writeJson', () => {
     for (let level = 0; level < 100_000; level++) deep = [deep]
     expect(writeJson(untyped(deep))).toBe(`${'['.repeat(100_000)}"x"${']'.repeat(100_000)}`)
   })
+
+  // A lone surrogate is no Unicode character, and FHIR JSON is UTF-8.
+  // JSON.stringify writes one as a \u escape, so a writer that trusted it
+  // would emit JSON a UTF-8 reader cannot hold as the character it was.
+  test.each([
+    ['a high surrogate in a value', { a: '\ud800' }, '$.a'],
+    ['a low surrogate in a value', { a: '\udc00' }, '$.a'],
+    ['a high surrogate in a name', { ['\ud800']: 'x' }, '$'],
+    ['a pair whose second half is missing', { a: '\ud83dA' }, '$.a'],
+  ] as const)('refuses %s', (_, value, path) => {
+    expect(refusalOf(() => writeJson(untyped(value)))).toMatchObject({ rule: 'surrogate', path })
+  })
+
+  test('writes a surrogate pair, in a value and in a name', () => {
+    expect(writeJson({ a: '😀', '😀': 'x' })).toBe('{"a":"😀","😀":"x"}')
+  })
+
+  // R4: strings SHALL NOT exceed 1 MB (1024*1024 characters). Counting
+  // UTF-16 units would refuse 1 MB of emoji, which are that many
+  // characters; counting nothing would write a string R4 cannot carry.
+  test("refuses a string past R4's 1 MB of characters", () => {
+    expect(refusalOf(() => writeJson({ a: 'a'.repeat(1024 * 1024 + 1) }))).toMatchObject({ rule: 'too-long', path: '$.a' })
+    expect(refusalOf(() => writeJson({ a: '😀'.repeat(1024 * 1024 + 1) }))).toMatchObject({ rule: 'too-long', path: '$.a' })
+  })
+
+  test("writes a string of R4's 1 MB of characters, counted as characters", () => {
+    const limit = 'a'.repeat(1024 * 1024)
+    expect(writeJson({ a: limit })).toBe(`{"a":"${limit}"}`)
+    const emoji = '😀'.repeat(1024 * 1024)
+    expect(writeJson({ a: emoji })).toBe(`{"a":"${emoji}"}`)
+  })
+
+  // R4's 1 MB is the string type's. base64Binary has no upper limit, and a
+  // PDF's bytes travel as one (0008).
+  test('writes canonical base64Binary past 1 MB of characters', () => {
+    const data = 'A'.repeat(1024 * 1024 + 4)
+    expect(writeJson({ data })).toBe(`{"data":"${data}"}`)
+  })
+
+  test("refuses a name past R4's 1 MB of characters", () => {
+    const name = 'A'.repeat(1024 * 1024 + 4)
+    expect(refusalOf(() => writeJson({ [name]: 'x' }))).toMatchObject({ rule: 'too-long', path: '$' })
+  })
 })

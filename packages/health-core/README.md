@@ -172,7 +172,13 @@ bytes. It refuses, naming the path from `$`:
   hole in an array, a proxy that throws;
 - what FHIR JSON forbids: an empty object, array or string, a null except
   as an array's item, and a name that is a whole number, which JavaScript
-  would move to the front of the object.
+  would move to the front of the object;
+- a lone surrogate, in a value or a name, as `surrogate`; a pair is one
+  character and is kept;
+- a string past R4's 1 MB (1024*1024 characters), as `too-long`, counted
+  as characters. A value past that length is kept when it is canonical
+  base64Binary, which R4 gives no upper limit and a PDF's bytes travel as
+  ([0052](../../docs/decisions/0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
 
 `readJson(text)` reads FHIR JSON with a parser of its own, not
 `JSON.parse`, which reads every number into a double and keeps the last of
@@ -187,8 +193,8 @@ never throws a RangeError.
 
 Every refusal is a `Refusal`, an `Error` with a `rule` to branch on
 (`grammar`, `range`, `calendar`, `zone`, `javascript-number`, `not-json`,
-`not-data`, `empty`, `null`, `digit-name`, `duplicate-name`, `cycle`,
-`syntax`, `language-tag`), the `path`, the FHIR `type` for a primitive, and the `offset`
+`not-data`, `empty`, `null`, `digit-name`, `duplicate-name`, `surrogate`,
+`too-long`, `cycle`, `syntax`, `language-tag`), the `path`, the FHIR `type` for a primitive, and the `offset`
 for text. Its message is made of those and nothing else: it never quotes
 the value, which may be a person's.
 
@@ -245,9 +251,12 @@ brackets -- so that every package's refusals name where in one form.
 
 It does not hold XML Schema's limits, which R4 applies to a JSON decimal:
 a thirty-digit value and `1E+400` are kept as written. It does not refuse a
-lone surrogate in a string, a string past R4's 1 MB, or a null in an array
-where it lines nothing up, an array of resources or datatypes included. It
-types no resource yet. Decision
+null in an array where it lines nothing up, an array of resources or
+datatypes included. Without an element's type, a string past R4's 1 MB
+that is canonical base64Binary is kept, even when the element is a FHIR
+string
+([0052](../../docs/decisions/0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
+It types no resource yet. Decision
 [0004](../../docs/decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)
 says why, and what each costs.
 

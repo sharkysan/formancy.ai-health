@@ -21,8 +21,9 @@
  *
  * So this is RFC 8259's grammar, read once, left to right, holding FHIR
  * JSON's rules as it goes (json.ts): a name given twice, an empty object,
- * array or string, a null outside an array and a name JavaScript would
- * reorder are refused. A number is lexed with R4's decimal grammar, which
+ * array or string, a null outside an array, a name JavaScript would
+ * reorder, a lone surrogate and a string past R4's 1 MB are refused. A
+ * number is lexed with R4's decimal grammar, which
  * is JSON's, and made with decimal(): every number read is a decimal,
  * since which FHIR type an element is cannot be known without its
  * definition. integer() narrows one, from its text.
@@ -32,7 +33,7 @@
  * grow with the text's length and nothing else, and the host decides how
  * much text it reads.
  */
-import { isIndexName, item, member, ROOT, type FhirJson } from './json.js'
+import { holdJsonString, isIndexName, item, member, ROOT, type FhirJson } from './json.js'
 import { decimal, DECIMAL } from './numbers.js'
 import { Refusal } from './refusal.js'
 
@@ -147,7 +148,7 @@ class Reader {
   #name(object: OpenObject): string {
     this.#space()
     if (this.#text[this.#at] !== '"') throw this.#syntax(object.path)
-    const name = this.#string(object.path)
+    const name = this.#string(object.path, true)
     const path = member(object.path, name)
     if (isIndexName(name)) throw new Refusal('digit-name', path)
     if (Object.hasOwn(object.members, name)) throw new Refusal('duplicate-name', path)
@@ -179,7 +180,7 @@ class Reader {
   }
 
   /** A JSON string, from its opening quote, decoded. */
-  #string(path: string): string {
+  #string(path: string, name = false): string {
     let decoded = ''
     let from = ++this.#at
     for (;;) {
@@ -187,6 +188,7 @@ class Reader {
       const unit = this.#text.charCodeAt(this.#at)
       if (unit === 0x22) {
         decoded += this.#text.slice(from, this.#at++)
+        holdJsonString(decoded, path, name)
         return decoded
       }
       if (unit === 0x5c) {

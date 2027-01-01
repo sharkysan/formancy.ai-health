@@ -21,6 +21,8 @@ describe('a refusal', () => {
     ['a JavaScript number', () => writeJson({ valueQuantity: { value: 73.25 } } as never), '73.25'],
     ['an empty string', () => readJson('{"name":[{"family":"Muster","given":[""]}]}'), 'Muster'],
     ['text that is not JSON', () => readJson('{"family":"Muster" "given":"Erika"}'), 'Erika'],
+    ['a lone surrogate', () => readJson('{"family":"Muster\\ud800"}'), 'Muster'],
+    ['a string past 1 MB', () => writeJson({ family: `Muster${'a'.repeat(1024 * 1024)}` }), 'Muster'],
   ])('about %s names its path and never the value', (_, act, value) => {
     const refusal = refusalOf(act)
     expect(refusal.message).not.toContain(value)

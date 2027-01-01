@@ -11,7 +11,8 @@
  * refused, with the path: a JavaScript number, whose digits may already be lost;
  * undefined, a function, a symbol, a bigint with no FHIR type yet, a Date
  * or any object that is not plain data; and what FHIR JSON forbids (see
- * json.ts). A host's objects are read through their property descriptors,
+ * json.ts), a lone surrogate and a string past R4's 1 MB among them. A
+ * host's objects are read through their property descriptors,
  * each property once, so a getter is refused unrun and what was checked is
  * what is written.
  *
@@ -19,7 +20,7 @@
  * memory and not the call stack: no depth throws a RangeError, and no bound
  * on depth had to be chosen.
  */
-import { isIndexName, item, member, ROOT, type FhirJson } from './json.js'
+import { holdJsonString, isIndexName, item, member, ROOT, type FhirJson } from './json.js'
 import { isFhirNumber } from './numbers.js'
 import { Refusal } from './refusal.js'
 
@@ -70,6 +71,7 @@ function writeScalar({ value, path, inArray }: Next, out: string[]): object | un
   switch (typeof value) {
     case 'string':
       if (value === '') throw new Refusal('empty', path)
+      holdJsonString(value, path)
       out.push(JSON.stringify(value))
       return undefined
     case 'boolean':
@@ -101,7 +103,10 @@ function advance(open: Open[], opened: Set<object>, out: string[]): Next | undef
     if (entry !== undefined) {
       const [name, value] = entry
       if (top.written > 0) out.push(',')
-      if (name !== undefined) out.push(JSON.stringify(name), ':')
+      if (name !== undefined) {
+        holdJsonString(name, top.path, true)
+        out.push(JSON.stringify(name), ':')
+      }
       const path = name === undefined ? item(top.path, top.written) : member(top.path, name)
       top.written++
       return { value, path, inArray: top.array }

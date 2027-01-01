@@ -81,8 +81,18 @@ describe('the reader and the writer', () => {
     ['{"a":""}', { a: '' }, 'empty'],
     ['{"a":null}', { a: null }, 'null'],
     ['{"1":"x"}', { 1: 'x' }, 'digit-name'],
+    ['{"a":"\\ud800"}', { a: '\ud800' }, 'surrogate'],
   ])('both refuse %s', (text, value, rule) => {
     expect(refusalOf(() => readJson(text)).rule).toBe(rule)
     expect(refusalOf(() => writeJson(value)).rule).toBe(rule)
+  })
+
+  // The 1 MB string is not in the table above: its text would be the
+  // test's name. Both sides refuse it, or a host's own output would fail
+  // to read back.
+  test('both refuse a string past 1 MB of characters', () => {
+    const over = 'a'.repeat(1024 * 1024 + 1)
+    expect(refusalOf(() => readJson(`{"a":"${over}"}`)).rule).toBe('too-long')
+    expect(refusalOf(() => writeJson({ a: over })).rule).toBe('too-long')
   })
 })

@@ -32,6 +32,8 @@ const RULES = {
   'digit-name':
     'its name is a whole number, which JavaScript orders before every other name, so the order read would not be the order written; no FHIR element has one',
   'duplicate-name': 'its name is given twice in one object, and FHIR JSON names each property once',
+  surrogate: 'it holds a surrogate alone, which is no Unicode character, and FHIR JSON is exchanged as UTF-8, which cannot encode one',
+  'too-long': 'it is longer than 1 MB (1024*1024 characters), which R4 gives a string',
   cycle: 'it contains itself',
   syntax: 'not JSON',
   'language-tag':
