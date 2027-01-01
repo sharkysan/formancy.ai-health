@@ -1,6 +1,6 @@
 # 0004 — Write and read FHIR JSON exactly, with primitive types of this package's own, held as checked text
 
-- **Status:** accepted; a lone surrogate and a string past R4's 1 MB held in FHIR JSON by [0052](0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)
+- **Status:** accepted; a lone surrogate and a string past R4's 1 MB held in FHIR JSON by [0052](0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md); a path of text that is not FHIR JSON keeps no unknown name, by [0053](0053-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)
 - **Date:** 2026-10-17
 - **Deciders:** Daniel Bacher
 - **Verified by:** the tests of `@formancy/health-core`, run by its

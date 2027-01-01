@@ -1,6 +1,6 @@
 # 0009 — Build a CH ORF document of the host's referral in CH Core's and CH ORF's profiles, the Questionnaire by its canonical; hold the GLN and the AHV number to their systems here, since the validator only warns of them; and send nothing
 
-- **Status:** accepted
+- **Status:** accepted; a refusal inside the host's answers no longer spells a name the host chose below the response's own members, by [0053](0053-a-refusal-path-of-text-that-is-not-fhir-json-keeps-no-unknown-name.md)
 - **Date:** 2026-10-17
 - **Deciders:** Daniel Bacher
 - **Verified by:** the tests of `@formancy/health-ch`,

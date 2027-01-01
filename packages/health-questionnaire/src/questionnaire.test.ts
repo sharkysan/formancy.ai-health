@@ -140,6 +140,15 @@ describe('toQuestionnaire', () => {
     expect(refused(form([name, { ...name, label: 'Again' }]))).toEqual(['invalid form.model.fields[1].key'])
   })
 
+  // A form is not FHIR JSON: an unknown property, a message id, a name
+  // the host chose, may be a person's. formancy's validator puts that
+  // name in its pointer, and a path that repeated it would carry it.
+  test('refuses an unknown name of a form without repeating it', () => {
+    const refusals = refused({ ...form([name]), ErikaMuster: true })
+    expect(refusals.join('\n')).not.toContain('ErikaMuster')
+    expect(refusals).toEqual(['invalid form[4]'])
+  })
+
   // An export is whole or nothing: the resource is never answered with a
   // field left out, and every reason is given at once, so an author
   // fixes the form in one pass.

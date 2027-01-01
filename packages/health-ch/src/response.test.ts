@@ -147,6 +147,17 @@ describe("the host's response", () => {
     expect(result.refused).toEqual([`unmapped ${AT}`])
   })
 
+  // Below the response's own members the copy used to keep every name
+  // writeJson found, so a host that wrote a person's name there saw it in
+  // the path. An unknown name is refused at the object that holds it,
+  // without the name, as a submission's unknown answer already is.
+  test('refuses an unknown name below the response without repeating it', () => {
+    const item = { ...(answers().item?.[0] as object), ErikaMuster: 7 }
+    const result = reading(changed({ item: [item] }))
+    expect(result.refused.join('\n')).not.toContain('ErikaMuster')
+    expect(result.refused).toEqual([`unmapped ${AT}.item[0]`])
+  })
+
   // What is checked is what is carried: a host's object that answers one
   // subject when read and another when copied -- a getter, a Proxy -- was
   // checked as the patient's and carried as the practitioner's. The

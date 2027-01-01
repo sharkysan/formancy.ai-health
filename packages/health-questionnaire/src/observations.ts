@@ -119,7 +119,14 @@ const COMPONENT = ['code', 'unit']
 const OBSERVATION = [...COMPONENT, 'category', 'components']
 
 /** The definition at `at`, checked, a component's or an observation's with its components in it. */
-function definitionAt(given: unknown, at: string, component: boolean, refusals: Refusals): CheckedObservation | undefined {
+function definitionAt(
+  given: unknown,
+  at: string,
+  component: boolean,
+  refusals: Refusals,
+  keys: ReadonlySet<string>,
+  unnamed: string[],
+): CheckedObservation | undefined {
   const before = refusals.count
   if (!read(given, component ? COMPONENT : OBSERVATION, at, refusals)) return undefined
   const codings: unknown = valueAt(given, 'code')
@@ -136,7 +143,11 @@ function definitionAt(given: unknown, at: string, component: boolean, refusals: 
     if (units !== undefined && words !== undefined) unit = { code: units, text: words }
   }
   const parts: unknown = component ? undefined : valueAt(given, 'components')
-  const components = parts === undefined ? new Map<string, CheckedObservation>() : definitionsAt(parts, member(at, 'components'), true, refusals)
+  const named =
+    parts === undefined
+      ? { checked: new Map<string, CheckedObservation>(), unnamed: false }
+      : definitionsAt(parts, member(at, 'components'), true, refusals, keys, unnamed)
+  const components = named.checked
   holdApart(components, refusals)
   if (refusals.count > before) return undefined
   return { at, component, components, code: codes.filter((coding) => coding !== undefined), category, unit }
@@ -153,26 +164,71 @@ function holdApart(components: ReadonlyMap<string, CheckedObservation>, refusals
     }
 }
 
-/** The definitions `given` names at `at`, by key, each checked. */
-function definitionsAt(given: unknown, at: string, component: boolean, refusals: Refusals): Map<string, CheckedObservation> {
+/**
+ * The field keys `form` gives, walked without trusting it to be a form: a
+ * key the form does not have is a name the host chose, and a path of an
+ * observation is not FHIR JSON (0053).
+ */
+export function keysOf(form: unknown): ReadonlySet<string> {
+  const keys = new Set<string>()
+  const seen = new Set<unknown>()
+  const stack: unknown[] = []
+  if (typeof form === 'object' && form !== null) stack.push((form as { readonly model?: { readonly fields?: unknown } }).model?.fields)
+  while (stack.length > 0) {
+    const fields = stack.pop()
+    if (!Array.isArray(fields) || seen.has(fields)) continue
+    seen.add(fields)
+    for (const field of fields) {
+      if (typeof field !== 'object' || field === null || seen.has(field)) continue
+      seen.add(field)
+      const key = (field as { readonly key?: unknown }).key
+      if (typeof key === 'string') keys.add(key)
+      stack.push((field as { readonly fields?: unknown }).fields)
+    }
+  }
+  return keys
+}
+
+/** What `definitionsAt` found: the definitions of keys the form has, and whether a name it does not have stood among them. */
+interface Named {
+  readonly checked: Map<string, CheckedObservation>
+  readonly unnamed: boolean
+}
+
+/** The definitions `given` names at `at`, by key, each checked. A key `keys` does not hold is left unread: its name is not a path's. */
+function definitionsAt(given: unknown, at: string, component: boolean, refusals: Refusals, keys: ReadonlySet<string>, unnamed: string[]): Named {
   const checked = new Map<string, CheckedObservation>()
+  let found = false
   for (const [key, definition] of namedIn(given, at, refusals)) {
-    const each = definitionAt(definition, member(at, key), component, refusals)
+    if (!keys.has(key)) {
+      found = true
+      continue
+    }
+    const each = definitionAt(definition, member(at, key), component, refusals, keys, unnamed)
     if (each !== undefined) checked.set(key, each)
   }
-  return checked
+  if (found) unnamed.push(at)
+  return { checked, unnamed: found }
 }
 
 /**
  * The definitions `given` at `at`, by field key, the components' among
- * them, each checked as the host's words are; which fields they name is the
- * form's to say (`holdToFields`). What names none is refused, and not read
- * as none given; and so is a field named twice, which would be two things,
+ * them, each checked as the host's words are; which fields they name is
+ * `keys`, read off the form. What names none is refused, and not read as
+ * none given; a key the form does not have is left for `holdToFields`,
+ * which refuses it at the object that holds it, without the name, beside
+ * the form's other refusals; and a field named twice would be two things,
  * in both its places.
  */
-export function checkObservations(given: unknown, at: string, refusals: Refusals): ReadonlyMap<string, CheckedObservation> {
+export function checkObservations(
+  given: unknown,
+  at: string,
+  refusals: Refusals,
+  keys: ReadonlySet<string>,
+): { readonly observations: ReadonlyMap<string, CheckedObservation>; readonly unnamed: readonly string[] } {
   const checked = new Map<string, CheckedObservation>()
-  if (given === undefined) return checked
+  const unnamed: string[] = []
+  if (given === undefined) return { observations: checked, unnamed }
   const add = (key: string, each: CheckedObservation) => {
     const twice = checked.get(key)
     checked.set(key, each)
@@ -180,11 +236,12 @@ export function checkObservations(given: unknown, at: string, refusals: Refusals
     refusals.add('unmapped', twice.at)
     refusals.add('unmapped', each.at)
   }
-  for (const [key, each] of definitionsAt(given, at, false, refusals)) {
+  const named = definitionsAt(given, at, false, refusals, keys, unnamed)
+  for (const [key, each] of named.checked) {
     add(key, each)
     for (const [part, component] of each.components) add(part, component)
   }
-  return checked
+  return { observations: checked, unnamed }
 }
 
 /** What a form says of its fields that a definition is held to: the item each becomes, and whether a person answers it. */
@@ -212,6 +269,7 @@ export function holdToFields(
   places: readonly Place[],
   { typeOf, asks }: Asked,
   refusals: Refusals,
+  unnamed: readonly string[] = [],
 ): void {
   const byKey = new Map(places.map((place) => [place.field.key, place]))
   /** The named groups `place` is inside, the nearest first. */
@@ -223,21 +281,26 @@ export function holdToFields(
     const type = typeOf(place)
     // A type the form's own mapping refuses is refused there, and says why.
     if (type === undefined) return
-    const parted = components.size > 0
+    const parted = components.size > 0 || unnamed.includes(member(at, 'components'))
     const grouped = isGroup(place, type)
     const placed = group === undefined || (around(place)[0] === group && !repeats(place.field))
     if (!placed || !(OBSERVED.has(type) || (grouped && parted)) || place.within.some(({ field }) => field.type === 'repeater'))
       return refusals.add('unmapped', at)
-    if (parted && !grouped) refusals.add('unmapped', member(at, 'components'))
+    if (components.size > 0 && !grouped) refusals.add('unmapped', member(at, 'components'))
     holdValue(place, type, observation, refusals)
     const handedDown = around(place).some(({ field }) => observations.get(field.key)?.category !== undefined)
     if (group === undefined && category === undefined && handedDown) refusals.add('absent', member(at, 'category'))
     if (!grouped) return
     for (const [part, component] of components) hold(part, component, place)
     const parts = [...components.keys()].map((part) => byKey.get(part))
-    if (parts.every((part) => part !== undefined && !asks(part))) refusals.add('unmapped', member(at, 'components'))
+    if (components.size > 0 && parts.every((part) => part !== undefined && !asks(part))) refusals.add('unmapped', member(at, 'components'))
   }
   for (const [key, observation] of observations) if (!observation.component) hold(key, observation)
+}
+
+/** A key the form does not have, refused at the object that holds it, without the name (0053). */
+export function holdUnnamed(unnamed: readonly string[], refusals: Refusals): void {
+  for (const at of unnamed) refusals.add('unmapped', at)
 }
 
 /**

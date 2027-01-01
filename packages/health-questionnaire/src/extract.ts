@@ -178,7 +178,9 @@ export function toObservations(form: FormSchema, answers: unknown, context: Resp
   const refusals = new Refusals()
   const from = derivedFromOf(derivedFrom, refusals)
   const { response, elements, observations, asked } = answeredOf(form, answers, context, refusals)
-  if (observations?.size === 0) refusals.add('absent', member(member(CONTEXT, 'questionnaire'), 'observations'))
+  const named = context.questionnaire?.observations
+  if (observations?.size === 0 && (named === undefined || Object.keys(named).length === 0))
+    refusals.add('absent', member(member(CONTEXT, 'questionnaire'), 'observations'))
   if (elements !== undefined) holdToObserved(elements, refusals)
   if (refusals.count > 0 || response?.subject === undefined || observations === undefined || from === undefined) return { ok: false, refusals: refusals.list }
   return { ok: true, observations: observationsOf(response, response.subject, observations, asked, from) }

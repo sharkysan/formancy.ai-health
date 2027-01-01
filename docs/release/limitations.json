@@ -65,7 +65,7 @@
       ]
     },
     "0004": {
-      "reviewed": "sha256:fad9eb3d47022878156faf84b1b72b75e4328f95c7d98f7a0375af3c062c0143",
+      "reviewed": "sha256:804b271aac5ddb0d50c97a2bf5faa8e44691fa385d61f4bbe5b1b85086987bd8",
       "limitations": [
         {
           "area": "json",
@@ -92,7 +92,7 @@
         },
         {
           "area": "json",
-          "says": "A refusal names a rule and a path and never a value, but the path repeats the document's names, so text that is not FHIR JSON can put a name of its own into a refusal."
+          "says": "A refusal of FHIR JSON names a rule and a path of the element's names, never a value."
         }
       ]
     },
@@ -271,7 +271,7 @@
       ]
     },
     "0009": {
-      "reviewed": "sha256:828aca5b3e9ad7d7a72bcf5d93c2a21024ccc50211995f31861d2dd474537fbd",
+      "reviewed": "sha256:ab6a42a1c4ae8dfa8f759e24767b8219327e4053f811fa9051d4bd5bfc78c7c9",
       "limitations": [
         {
           "area": "switzerland",
@@ -317,7 +317,8 @@
         },
         {
           "area": "switzerland",
-          "says": "A refusal inside a host's answers can carry, in its path, a name the host chose for a member below the response's own."
+          "says": "A name below a host's answers' own members that is not an element's of a QuestionnaireResponse is refused at the object that holds it, without the name.",
+          "heldBy": "packages/health-ch/src/response.test.ts"
         },
         {
           "area": "conformance",
@@ -1016,6 +1017,21 @@
         {
           "area": "json",
           "says": "Control characters, U+FFFE and U+FFFF stay unchecked in FHIR JSON: host texts refuse them, and JSON still carries a \\u0001 a host wrote."
+        }
+      ]
+    },
+    "0053": {
+      "reviewed": "sha256:ae7d16bce9e9b65a03efaf402cb64bbe7d6c58f4c19d90e48e0ccea06fc883c9",
+      "limitations": [
+        {
+          "area": "forms",
+          "says": "A refusal of an unknown name of a form gives the index that name stands at among the object's own names, not the name, so a host counting those names sees which property formancy refused.",
+          "heldBy": "packages/health-questionnaire/src/questionnaire.test.ts"
+        },
+        {
+          "area": "answers",
+          "says": "Two unknown observation keys, or two unknown members of one item of a host's answers, are refused once at the object that holds them, and the path does not say which.",
+          "heldBy": "packages/health-questionnaire/src/observations.test.ts"
         }
       ]
     }
