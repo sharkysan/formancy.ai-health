@@ -402,8 +402,17 @@ attachment and in a Binary, and fails when it does not comply, or when a
 plain letter beside it does. What that proves is the corpus letter's: a
 template of yours, drawn by the same renderer, is judged by no gate here,
 and health-document's check reads what the bytes say of themselves, not
-whether they conform. A plain PDF is attached as `'PDF'`, with no
-producer
+whether they conform. The PDF/A claim is yours. A recipient of the
+document checks the bytes themselves. Whoever promises PDF/A to a
+customer runs veraPDF on the producer they actually use -- that renderer,
+that template, those fonts and images -- and the corpus letter's verdict
+covers that letter. The packages open no PDF parser on the bytes you
+hand them: a plain PDF is told from an error page by its first and last
+lines, a PDF/A-2b by those and by what its metadata says of itself, and
+parsing untrusted PDFs is attack surface they do not take unless a
+decision says otherwise
+([the PDF](../packages/health-document/README.md#the-pdf)). A plain PDF
+is attached as `'PDF'`, with no producer
 ([0019](./decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 
 The Composition comes first, then your entries in your order, every
@@ -507,7 +516,11 @@ and what CH ORF asks of a document that this one does not write, is
 - **Archive what nothing proved.** A PDF is attached as a plain PDF,
   checked by its first and last lines, or as PDF/A-2b from a producer a
   gate here proved, whose own metadata says so; every other PDF/A is
-  refused, and a PDF/A-2b of a template of yours is proved by no gate here
+  refused. The PDF/A claim is yours, a recipient checks the bytes, and a
+  PDF/A-2b of a template of yours is proved by no gate here: whoever
+  promises PDF/A to a customer runs veraPDF on that producer, and the
+  corpus letter's verdict covers that letter. The packages open no PDF
+  parser on those bytes unless a decision says otherwise
   ([0008](./decisions/0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md),
   [0019](./decisions/0019-a-pdf-a-2b-is-attached-from-a-producer-the-validator-gate-proves-and-whose-own-metadata-says-so.md)).
 - **Decide anything clinical.** What a resource says is what your

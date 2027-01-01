@@ -83,8 +83,13 @@ expression and no decoding. It proves what the bytes say of themselves:
 not that the identification found is the one the catalog's `/Metadata`
 names, and not that the PDF conforms, which veraPDF shows of the corpus's
 letter alone, not of a template of yours. A forged identification passes,
-and the claim is the host's. Nothing writes a profile or a producer into a
-resource: the DocumentReference is the same for every profile.
+and the claim is the host's. A recipient of the document checks the bytes
+themselves. Whoever promises PDF/A to a customer runs veraPDF on the
+producer they actually use; the corpus letter's verdict covers that
+letter. The package opens no PDF parser on the bytes: parsing untrusted
+PDFs is attack surface it does not take, unless a decision says
+otherwise. Nothing writes a profile or a producer into a resource: the
+DocumentReference is the same for every profile.
 
 The context gives the DocumentReference's `status` (`current`,
 `superseded`, `entered-in-error`), `type` and `category` by one coding
@@ -177,6 +182,12 @@ offline.
 A resource the host hands over goes into the document as the host wrote it,
 its own narrative included: nothing here reads that XHTML or holds it to the
 markup R4 allows, and a host that did not write it checks it first (0049).
+
+A PDF attached as PDF/A-2b is the host's claim: the identification is what
+the bytes say of themselves, veraPDF in the gate judges the corpus's
+letter, and a recipient checks the bytes. Whoever promises PDF/A to a
+customer runs veraPDF on the producer they use. The package opens no PDF
+parser on those bytes unless a decision says otherwise.
 
 Not here: a narrative written for any resource but the Composition, or one of
 more than its titles; a Provenance or a stylesheet, which R4 admits in a
