@@ -178,7 +178,7 @@ bytes. It refuses, naming the path from `$`:
 - a string past R4's 1 MB (1024*1024 characters), as `too-long`, counted
   as characters. A value past that length is kept when it is canonical
   base64Binary, which R4 gives no upper limit and a PDF's bytes travel as
-  ([0051](../../docs/decisions/0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
+  ([0052](../../docs/decisions/0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
 
 `readJson(text)` reads FHIR JSON with a parser of its own, not
 `JSON.parse`, which reads every number into a double and keeps the last of
@@ -255,7 +255,7 @@ null in an array where it lines nothing up, an array of resources or
 datatypes included. Without an element's type, a string past R4's 1 MB
 that is canonical base64Binary is kept, even when the element is a FHIR
 string
-([0051](../../docs/decisions/0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
+([0052](../../docs/decisions/0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
 It types no resource yet. Decision
 [0004](../../docs/decisions/0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)
 says why, and what each costs.

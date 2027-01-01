@@ -17,7 +17,7 @@ later.
   kept when it is canonical base64Binary, which is how a PDF's bytes
   travel and which R4 gives no upper limit. A host whose JSON held either
   break is refused now, as `surrogate` or `too-long`.
-  ([0051](docs/decisions/0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md))
+  ([0052](docs/decisions/0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md))
 - **Every action in the workflows is pinned to a commit**, GitHub's own and
   `security.yml`'s among them, with the tag kept as a comment. A tag is a
   pointer its owner can move, and `release.yml`'s `sign` and `publish` jobs

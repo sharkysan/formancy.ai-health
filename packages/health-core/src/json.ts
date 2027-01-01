@@ -68,9 +68,9 @@ export const STRING_CHARACTERS = 1024 * 1024
 /**
  * A JSON string FHIR JSON can carry, or the refusal of one it cannot. A
  * name is never a base64Binary, so the length limit holds of every name.
- * A value past the limit is kept only when it is canonical base64, since
- * without the element's definition that is the one spelling R4 gives no
- * upper bound.
+ * A value past the limit is kept only when it is canonical base64: a PDF
+ * attachment would otherwise be refused, since its bytes travel as that
+ * spelling and R4 gives base64Binary no upper bound (0052).
  */
 export function holdJsonString(value: string, path: string, name = false): void {
   if (!paired(value)) throw new Refusal('surrogate', path)

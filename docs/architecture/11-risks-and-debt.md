@@ -130,7 +130,7 @@ is review's. This section names the larger costs without restating them.
   A lone surrogate and a string past R4's 1 MB are refused; a value past
   that length that is canonical base64Binary is kept, since without the
   element's type it cannot be told from a PDF's bytes
-  ([0051](../decisions/0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
+  ([0052](../decisions/0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
 - **The demo's browser gate runs Chromium, Firefox and WebKit**, WebKit as
   its Linux port, not Safari, and no screen reader; a browser added to
   [`scripts/browsers.mjs`](../../scripts/browsers.mjs) is a leg of the

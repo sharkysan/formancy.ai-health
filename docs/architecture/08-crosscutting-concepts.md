@@ -172,7 +172,7 @@ even when an administrator wrote them
   FHIR JSON holds a lone surrogate in every string, names included, and a
   string past R4's 1 MB of characters; a value past that length is kept
   when it is canonical base64Binary
-  ([0051](../decisions/0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
+  ([0052](../decisions/0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
   The Composition's narrative is made here, never taken from a host, its
   titles escaped, since a host's XHTML would need a reader of R4's allowed
   markup; a narrative in a resource the host hands over as an entry is
@@ -184,7 +184,7 @@ even when an administrator wrote them
   and the length of a document, which is the only bound on reading it. A
   JSON string past R4's 1 MB of characters is refused unless it is
   canonical base64Binary
-  ([0051](../decisions/0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
+  ([0052](../decisions/0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)).
 - **The gate's downloads are untrusted too.** Each is refused unless its
   hash is the registered one, and a package's tarball is unpacked by a
   reader that writes regular files and directories under its destination

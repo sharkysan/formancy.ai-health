@@ -1,6 +1,6 @@
 # 0004 — Write and read FHIR JSON exactly, with primitive types of this package's own, held as checked text
 
-- **Status:** accepted; a lone surrogate and a string past R4's 1 MB held in FHIR JSON by [0051](0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)
+- **Status:** accepted; a lone surrogate and a string past R4's 1 MB held in FHIR JSON by [0052](0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)
 - **Date:** 2026-10-17
 - **Deciders:** Daniel Bacher
 - **Verified by:** the tests of `@formancy/health-core`, run by its
@@ -23,7 +23,7 @@
     values, a null outside an array, an object that is not plain data, a
     value that contains itself, and nesting deeper than a call stack.
     A lone surrogate and a string past R4's 1 MB are held by
-    [0051](0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md).
+    [0052](0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md).
   - **No health data in a refusal**: `refusal.test.ts`, over synthetic
     values each refusal would otherwise quote.
   - **No conversion, clock or random source in a package's source**:
@@ -125,7 +125,7 @@ that build them, from H02 on.
   a value that contains itself; and FHIR JSON's breaks -- an empty object,
   array or string, a null outside an array, a name that is a whole number,
   which JavaScript would reorder. A lone surrogate and a string past R4's
-  1 MB are refused as [0051](0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)
+  1 MB are refused as [0052](0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md)
   decides.
 - **`readJson`** is a parser of this package's, not `JSON.parse`. It reads
   RFC 8259 left to right with its own stack, makes every number with
@@ -186,7 +186,7 @@ nested 100,000 deep, which a parser with its own stack reads.
   not at all; and whether a null in an array lines up with a repeating
   primitive, which needs the element's definition. A lone surrogate and a
   string's 1 MB limit are held by
-  [0051](0051-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md).
+  [0052](0052-fhir-json-refuses-a-lone-surrogate-and-a-string-past-r4s-1-mb.md).
 - **A path repeats the document's names.** In FHIR JSON each is an
   element's, which FHIR defines; text that is not FHIR JSON may use
   anything as a name, a person's too, and a refusal's path would carry it.

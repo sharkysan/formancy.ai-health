@@ -1,4 +1,4 @@
-# 0051 — Refuse a lone surrogate and a string past R4's 1 MB in FHIR JSON, and keep a canonical base64Binary past that length
+# 0052 — Refuse a lone surrogate and a string past R4's 1 MB in FHIR JSON, and keep a canonical base64Binary past that length
 
 - **Status:** accepted
 - **Date:** 2027-01-01
@@ -42,8 +42,9 @@ R4, read on 1 January 2027:
 
 [0008](0008-a-document-is-a-bundle-of-what-it-refers-to-and-a-pdf-its-own-bytes-never-an-unproved-pdf-a.md)
 sets no bound on a PDF's size. A PDF's bytes travel as a JSON string of
-`base64Binary`. Holding every JSON string to 1 MB would refuse a document
-0008 still writes.
+`base64Binary`: `toDocumentReference` writes them with `toBase64Binary`
+into `Attachment.data` or `Binary.data`, and health-document copies the
+resource by `writeJson` and `readJson`.
 
 `readJson` and `writeJson` do not know an element's type
 ([0004](0004-fhir-json-is-written-and-read-exactly-with-primitives-of-its-own.md)).
@@ -56,9 +57,14 @@ sets no bound on a PDF's size. A PDF's bytes travel as a JSON string of
 - **They refuse a string past 1 MB (1024*1024) of Unicode characters** as
   `too-long`, counted as characters: a pair is one, not two UTF-16 units.
 - **A value past that length is kept when it is canonical base64**, the
-  spelling `base64Binary` holds, since that is how a PDF's bytes travel
-  and R4 gives that type no upper limit. A name is never a base64Binary,
-  so the length holds of every name.
+  spelling `base64Binary` holds. The exception is kept because a PDF
+  attachment would otherwise be refused: 786,432 bytes encode to exactly
+  1,048,576 characters, and 786,433 bytes -- a PDF of that size, beginning
+  `%PDF-` and ending `%%EOF` -- encode to 1,048,580. With every JSON
+  string held to 1 MB, `writeJson` refused that attachment as `too-long`
+  at `$.data`; with the exception it wrote it. Measured on 1 January 2027
+  with health-core's `toBase64Binary` and `writeJson`. A name is never a
+  base64Binary, so the length holds of every name.
 - **Neither check cleans.** The string is refused, never rewritten.
 
 ## Consequences
@@ -75,7 +81,8 @@ JSON layer, where a host that never calls `string()` still meets it.
 - **Without the element's type, a string past 1 MB that happens to be
   canonical base64 is kept**, even when the element is a FHIR `string`.
   A later package that knows the type can refuse it as a string; this
-  layer cannot tell that string from a PDF's bytes.
+  layer cannot tell that string from a PDF's bytes, and holding every
+  JSON string to 1 MB would refuse a PDF attachment 0008 still writes.
 - **Control characters, U+FFFE and U+FFFF stay unchecked in FHIR JSON.**
   Host texts refuse them; JSON still carries a `\u0001` a host wrote, as
   0004 left it.
@@ -85,8 +92,10 @@ JSON layer, where a host that never calls `string()` still meets it.
 ## Alternatives considered
 
 - **Every JSON string held to 1 MB, base64Binary included.** Rejected: a
-  PDF whose base64 is longer than 1 MB would be refused, and 0008 set no
-  such bound.
+  PDF attachment whose base64 is longer than 1 MB would be refused. On
+  1 January 2027, `writeJson` of a 786,433-byte PDF's canonical base64
+  (1,048,580 characters) was refused as `too-long` at `$.data` when the
+  exception was taken out, and 0008 set no such bound.
 - **The 1 MB limit only in `string()` and `text()`.** Rejected: a host
   that reads or writes FHIR JSON without those primitives would still
   carry a string R4 refuses, which is the gap this record closes.

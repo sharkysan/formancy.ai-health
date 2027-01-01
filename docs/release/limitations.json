@@ -65,7 +65,7 @@
       ]
     },
     "0004": {
-      "reviewed": "sha256:8cf4cfb3bfb358010418af808bdc6d2e84eb00f7c4c9623429450f4e881b35cd",
+      "reviewed": "sha256:fad9eb3d47022878156faf84b1b72b75e4328f95c7d98f7a0375af3c062c0143",
       "limitations": [
         {
           "area": "json",
@@ -997,6 +997,25 @@
           "area": "release",
           "says": "Updating a workflow's action means reading what changed between two commits and writing a new hash; a tag is no longer enough.",
           "heldBy": "scripts/workflows.test.mjs"
+        }
+      ]
+    },
+    "0052": {
+      "reviewed": "sha256:9cb000890ae5a2c8574d01cfb06dfe5a432e2a21d6d59d364e21810b0ed35332",
+      "limitations": [
+        {
+          "area": "json",
+          "says": "A host whose FHIR JSON held a lone surrogate, or a string past R4's 1 MB that is not canonical base64Binary, is refused now: what it wrote before was a value R4 or UTF-8 does not carry.",
+          "heldBy": "packages/health-core/src/json-read.test.ts"
+        },
+        {
+          "area": "json",
+          "says": "Without the element's type, a string past R4's 1 MB that happens to be canonical base64Binary is kept, even when the element is a FHIR string: holding every JSON string to 1 MB would refuse a PDF attachment whose base64 is longer than that, and 0008 set no such bound.",
+          "heldBy": "packages/health-core/src/json-write.test.ts"
+        },
+        {
+          "area": "json",
+          "says": "Control characters, U+FFFE and U+FFFF stay unchecked in FHIR JSON: host texts refuse them, and JSON still carries a \\u0001 a host wrote."
         }
       ]
     }
